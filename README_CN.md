@@ -1,0 +1,133 @@
+# OntoFly
+
+> **面向 AI Agent 与企业决策的神经符号知识飞轮中间件**  
+> 轻本体（Lightweight Ontology）+ 三值逻辑 AST 左脑（L1 符号直出）+ 大模型右脑 + 真值驱动自进化飞轮。
+
+[![CI](https://github.com/chaoking320/OntoFly/actions/workflows/ci.yml/badge.svg)](https://github.com/chaoking320/OntoFly/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-ontofly.demo.shanyiai.site-brightgreen.svg)](https://ontofly.demo.shanyiai.site)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen.svg)](#5-分钟快速上手零外部依赖)
+[![License](https://img.shields.io/badge/license-Apache--2.0-orange.svg)](LICENSE)
+
+[English](README.md) | 简体中文 | [🚀 在线体验 Studio](https://ontofly.demo.shanyiai.site)
+
+---
+
+## 为什么做 OntoFly？
+
+AI 落地到业务审核、风控和 Agent 工具护栏时，经常卡在三难困境里：
+- **纯向量 RAG / 纯 Prompt**：`"VN"` 和 `"Vietnam"` 认不出来，发票总额对账、重复单号查重容易算错，所有规则每次都要烧大模型 Token，而且人工纠偏后不会越用越准。
+- **传统规则引擎（Drools / OPA）**：每条 `if/else` 都要工程师硬编码，遇到缺失字段要么报错要么静默跳过，也读不懂非结构化附件/备注。
+- **重型 OWL / 知识图谱**：动辄建模 6–12 个月，业务一变就陷入维护地狱。
+
+**OntoFly** 把两边优势合二为一，提供 **零外部依赖的 Python 中间件 + 内置中英双语 Studio 控制台**：
+
+| 维度 | 传统规则引擎 (Drools) | 朴素 RAG + LLM | **OntoFly（神经符号知识飞轮）** |
+| :--- | :--- | :--- | :--- |
+| **规则编写** | 手写 DSL / Java | 原始文本切片 | 自然语言前置条件，编译绑定到**轻本体** |
+| **缺失字段 / 未知词** | 报错或静默漏判 | 自由发挥产生幻觉 | **三值逻辑（`TRUE / FALSE / UNKNOWN`）**：只有明确 `FALSE` 才 0ms 剪枝；`UNKNOWN` 保守放行给右脑，**绝不误杀** |
+| **L1 符号直出** | 全部硬编码 | 简单比大小也要调 LLM | 支持可选 `check` 表达式，确定性规则由左脑 **0ms / 0 Token 直出结论**，仅语义规则送右脑 |
+| **算账与跨字段约束** | 手写校验代码 | LLM 算术不可靠 | 声明式 `ConstraintEngine`（总和相等 `sum_equals`、唯一性 `unique_field`、上限 `max_value`、条件必填 `required_if`） |
+| **自进化能力** | 人工改代码发版 | 人工玄学调 Prompt | **真值飞轮**：自动对账人机差异 → 基于真实事实生成提案 → 历史真值回归回测 → 一键采纳上线 |
+
+---
+
+## 内置可视化 Studio 预览
+
+![OntoFly Studio Preview](docs/assets/studio-preview.png)
+
+> 自带 **中文 / EN 一键切换**、`3 步看懂 OntoFly` 交互式引导、4 列左脑执行追踪、确定性约束预检与真值飞轮回测台。
+
+---
+
+## 5 分钟快速上手（零外部依赖）
+
+纯 Python 3.10+ 开箱即用（内置 SQLite + 内存检索 + 零 Key 启发式 / OpenAI 兼容 LLM）：
+
+```bash
+git clone https://github.com/chaoking320/OntoFly.git
+cd OntoFly
+pip install -e .
+
+# 1. 运行命令行端到端演示（差旅报销 / 设备工单 / 通用 JSON 领域包）
+python -m ontofly demo --domain expense
+python -m ontofly demo --pack examples/agent_guardrail_pack.json
+
+# 2. 运行 Benchmark：对比“全量规则直调 LLM” vs “OntoFly 双脑”
+python -m ontofly benchmark --domain expense
+
+# 3. 启动内置可视化 Studio Web UI（http://127.0.0.1:8765）
+python -m ontofly serve --domain expense --port 8765
+```
+
+如需接入真实大模型（任意 OpenAI 兼容接口）：
+```bash
+# Linux / macOS
+export OPENAI_API_KEY="sk-..."
+export OPENAI_BASE_URL="https://api.openai.com/v1"
+export ONTOFLY_MODEL="gpt-4o-mini"
+```
+Windows PowerShell 请使用 `$env:OPENAI_API_KEY = "sk-..."`。
+
+---
+
+## 声明式通用领域包（无需写 Python 代码）
+
+你可以用一份标准 JSON 文件定义任何场景（AI Agent 工具护栏、财务审核、合同风控、客服质检），参考 [examples/agent_guardrail_pack.json](examples/agent_guardrail_pack.json)：
+
+```python
+from ontofly import DualBrainEngine, load_domain_pack
+from ontofly.adapters.standalone import HeuristicLLMAdapter, PlainTextParserAdapter
+
+pack = load_domain_pack("examples/agent_guardrail_pack.json")
+engine = DualBrainEngine(pack["ontology"], HeuristicLLMAdapter(), PlainTextParserAdapter())
+engine.compile_rules(pack["rules"])
+
+result = engine.audit(pack["records"][0], pack["rules"])
+print(result.overall_decision, result.metrics)
+# FAIL {'total_rules': 3, 'pruned_count': 1, 'left_resolved_count': 1, 'right_brain_count': 1, 'llm_reduction_pct': 66.7}
+```
+
+---
+
+## 核心架构：Core + 5 个标准 SPI 接口
+
+```text
++-----------------------------------------------------------------------+
+|  内置 Studio UI (`ontofly serve`)  |  AI Agents / RAGFlow / 业务系统   |
++-----------------------------------------------------------------------+
+|  OntoFly Core（纯 Python，零外部依赖）                                  |
+|  - 轻本体（TBox + 别名映射 + 值归一化 + 热更新版本快照）                 |
+|  - 递归下降三值 AST 引擎（支持嵌套括号，输出 TRUE / FALSE / UNKNOWN）    |
+|  - L1 符号直出 + 瞬时 FactGraph 抽取 + 确定性 ConstraintEngine          |
+|  - DualBrainEngine（0ms 左脑门控 & L1 直出 + 大模型右脑精审）            |
+|  - Ground-Truth Flywheel（人机 Diff -> 规则提案 -> 历史真值回归回测）    |
++-----------------------------------------------------------------------+
+|  5 个可插拔 SPI 接口（Ports & Adapters）                                |
+|  1. StoragePort  (默认 SQLite / 可接 MySQL / PostgreSQL)              |
+|  2. SearchPort   (默认内存检索 / 可接 Elasticsearch / Qdrant)           |
+|  3. LLMPort      (默认启发式或 OpenAI 兼容 / 可接 RAGFlow LLMBundle)    |
+|  4. ParserPort   (默认纯文本 / 可接 RAGFlow DeepDoc OCR)               |
+|  5. LockPort     (默认线程锁 / 可接 Redis 分布式锁)                      |
++-----------------------------------------------------------------------+
+```
+
+---
+
+## 路线图（Roadmap）
+
+- [x] **v0.1**：轻本体、三值 AST 左脑、双脑引擎、真值飞轮、Studio UI、RAGFlow 适配器
+- [x] **v0.2**：支持括号嵌套的递归下降 AST、L1 符号直出（`0ms / 0 Token`）、带误杀回归检测的回测、JSON 领域包（含 `agent_guardrail` 案例）、中英双语 Studio 引导界面、`benchmark` CLI
+- [ ] **v0.3**：提供标准 **MCP Server（`ontofly mcp`）** 直接挂给 Claude / Cursor / LangGraph / Dify；支持 AST 跨字段算术表达式（如 `住宿费 > 天数 * 500`）；飞轮自动提议本体别名补全
+
+---
+
+## 交流与贡献
+
+- **提 Issue / PR**：[GitHub Issues](https://github.com/chaoking320/OntoFly/issues)
+- **技术讨论**：欢迎在 [GitHub Discussions](https://github.com/chaoking320/OntoFly/discussions) 分享你的领域包和 Agent 护栏规则。
+- **微信交流群**：欢迎关注公众号 **T-Superman**，或添加作者微信备注 `OntoFly` 拉入「神经符号 & AI Agent 工程交流群」一起交流探讨。
+
+## License
+
+[Apache-2.0](LICENSE)

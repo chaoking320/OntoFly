@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OntoFly Studio — Neuro-Symbolic Knowledge Flywheel</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --card-alt: #0b1324; --border: #334155;
+    --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8;
+    --green: #22c55e; --amber: #f59e0b; --red: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; background: #020617; border-bottom: 1px solid var(--border); gap: 12px; flex-wrap: wrap; }
+  .brand { font-weight: 700; font-size: 18px; color: var(--accent); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .brand span.sub { color: var(--muted); font-weight: 400; font-size: 13px; }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  select, input, textarea, button { font: inherit; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); padding: 7px 11px; }
+  button { cursor: pointer; background: #0284c7; border-color: #0284c7; font-weight: 600; transition: all 0.15s; }
+  button:hover { background: #0369a1; }
+  button.secondary { background: transparent; border-color: var(--border); color: var(--text); }
+  button.secondary:hover { border-color: var(--accent); color: var(--accent); }
+  button.tour-cta { background: linear-gradient(135deg, #0ea5e9, #22c55e); border: none; color: #020617; font-weight: 700; padding: 6px 12px; font-size: 13px; }
+  button.tour-cta:hover { filter: brightness(1.08); }
+  .lang-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .lang-switch button { border: none; border-radius: 0; background: transparent; color: var(--muted); padding: 5px 10px; font-size: 13px; }
+  .lang-switch button.active { background: #0284c7; color: #fff; }
+  nav { display: flex; gap: 8px; padding: 12px 24px; border-bottom: 1px solid var(--border); background: #0b1220; flex-wrap: wrap; }
+  .tab-btn { background: transparent; border: 1px solid transparent; color: var(--muted); padding: 8px 14px; }
+  .tab-btn.active { color: var(--accent); border-color: var(--accent); background: rgba(56,189,248,0.1); }
+  main { padding: 18px 24px 48px; max-width: 1320px; margin: 0 auto; }
+  .guide-banner { background: linear-gradient(135deg, rgba(56,189,248,0.08), rgba(34,197,94,0.05)); border: 1px solid rgba(56,189,248,0.35); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
+  .guide-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .guide-title { font-weight: 700; font-size: 14px; color: var(--accent); }
+  .guide-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .step-btn { text-align: left; background: var(--card); border: 1px solid var(--border); padding: 10px 12px; border-radius: 8px; font-weight: 500; }
+  .step-btn:hover { border-color: var(--accent); background: rgba(56,189,248,0.08); }
+  .step-btn.active { border-color: var(--accent); background: rgba(56,189,248,0.14); box-shadow: 0 0 0 1px rgba(56,189,248,0.35); }
+  .step-btn .step-num { display: block; font-size: 11px; color: var(--accent); font-weight: 700; margin-bottom: 3px; text-transform: uppercase; }
+  .step-btn .step-desc { display: block; font-size: 12px; color: var(--muted); font-weight: 400; margin-top: 3px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+  .full-span { grid-column: 1 / -1; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; transition: box-shadow 0.25s, border-color 0.25s; }
+  .card h3 { margin: 0 0 12px; font-size: 15px; color: var(--accent); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .badge.clickable { cursor: pointer; }
+  .badge.clickable:hover { filter: brightness(1.15); }
+  .b-pass { background: rgba(34,197,94,0.15); color: var(--green); }
+  .b-warn { background: rgba(245,158,11,0.15); color: var(--amber); }
+  .b-fail { background: rgba(239,68,68,0.15); color: var(--red); }
+  .b-info { background: rgba(56,189,248,0.15); color: var(--accent); }
+  pre { background: #020617; padding: 10px; border-radius: 6px; overflow: auto; font-size: 12px; border: 1px solid var(--border); margin: 8px 0 0; max-height: 360px; }
+  textarea { width: 100%; min-height: 160px; font-family: ui-monospace, monospace; font-size: 12px; }
+  .row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+  .hidden { display: none !important; }
+  .kpi { font-size: 26px; font-weight: 700; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .subcard { background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; transition: border-color 0.2s; }
+  .subcard.highlight-entity { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56,189,248,0.25); }
+  .subcard-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .gate-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+  @media (max-width: 900px) { .gate-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .gate-grid { grid-template-columns: 1fr; } }
+  .gate-col { background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+  .gate-col h4 { margin: 0 0 6px; font-size: 12px; }
+  .prop-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+  .prop-table th, .prop-table td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .prop-table th { color: var(--muted); font-weight: 600; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 12px; user-select: none; }
+  summary:hover { color: var(--accent); }
+  .code-pill { font-family: ui-monospace, monospace; background: #020617; border: 1px solid var(--border); padding: 1px 6px; border-radius: 4px; font-size: 12px; }
+  .metric-row { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; margin: 6px 0; }
+
+  /* Visual SVG Ontology Graph */
+  .graph-wrap { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 10px; overflow-x: auto; }
+  .graph-wrap svg { width: 100%; min-width: 680px; height: auto; display: block; }
+  .graph-node { cursor: pointer; }
+  .graph-node:hover rect.node-box { stroke: #38bdf8; stroke-width: 2; }
+
+  /* Interactive Spotlight Guided Tour */
+  .tour-coach {
+    background: linear-gradient(135deg, rgba(14,165,233,0.16), rgba(34,197,94,0.12));
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 8px 28px rgba(2,6,23,0.6);
+  }
+  .tour-coach-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .tour-spotlight {
+    border-color: #38bdf8 !important;
+    box-shadow: 0 0 0 3px rgba(56,189,248,0.45), 0 0 24px rgba(56,189,248,0.22) !important;
+    animation: pulseGlow 1.8s infinite;
+  }
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(56,189,248,0.45), 0 0 20px rgba(56,189,248,0.18); }
+    50% { box-shadow: 0 0 0 5px rgba(34,197,94,0.5), 0 0 28px rgba(56,189,248,0.35); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    OntoFly Studio
+    <span class="sub" id="brandSub">神经符号知识飞轮中间件</span>
+    <span class="badge b-info" id="llmModeBadge">-</span>
+  </div>
+  <div class="controls">
+    <span class="muted" id="domainLabel">业务场景:</span>
+    <select id="domainSelect" onchange="switchDomain(this.value)"></select>
+    <button class="tour-cta" id="btnStartTour" onclick="startTour()">🧭 新手引导</button>
+    <button class="secondary" id="btnResetDemo" onclick="resetDemo()" style="padding:5px 10px; font-size:13px;">重置演示</button>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button id="btnLangZh" onclick="setLang('zh')">中文</button>
+      <button id="btnLangEn" onclick="setLang('en')">EN</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Interactive Tour Coach Banner (hidden until user clicks 新手引导) -->
+  <section id="tourCoach" class="tour-coach hidden">
+    <div class="tour-coach-head">
+      <div>
+        <span class="badge b-pass" id="tourStepBadge">1 / 5</span>
+        <strong id="tourStepTitle" style="margin-left:8px; color:var(--accent); font-size:15px;"></strong>
+      </div>
+      <div class="row" style="margin-bottom:0;">
+        <button class="secondary" id="btnTourPrev" onclick="prevTourStep()">上一步</button>
+        <button id="btnTourAuto" onclick="runTourAutoAction()">帮我执行并继续 →</button>
+        <button class="secondary" id="btnTourNext" onclick="nextTourStep()">下一步</button>
+        <button class="secondary" id="btnTourExit" onclick="endTour()">结束引导</button>
+      </div>
+    </div>
+    <div id="tourStepBody" style="font-size:13px;"></div>
+  </section>
+
+  <!-- 1-to-1 Aligned 3-Step Navigation Banner -->
+  <section class="guide-banner">
+    <div class="guide-head">
+      <div class="guide-title" id="guideTitle">3 步看懂 OntoFly：轻本体图谱 × 三值双脑 × 真值飞轮</div>
+      <div class="muted" id="guideSub">零外部依赖，把业务规则变成“0ms 不误杀剪枝 + 确定性算账 + 越用越准”的决策闭环</div>
+    </div>
+    <div class="guide-steps">
+      <button class="step-btn active" id="stepBtn1" onclick="goStep(1)">
+        <span class="step-num" id="step1Num">Step 1 → 轻本体图谱</span>
+        <span id="step1Title">看懂轻本体与热绑定</span>
+        <span class="step-desc" id="step1Desc">在 Tab 1 查看实体关系图谱，把规则里未识别的词条热绑定到属性</span>
+      </button>
+      <button class="step-btn" id="stepBtn2" onclick="goStep(2)">
+        <span class="step-num" id="step2Num">Step 2 → 双脑审核沙箱</span>
+        <span id="step2Title">运行单据看 0ms 剪枝与算账</span>
+        <span class="step-desc" id="step2Desc">在 Tab 2 跑通示例单据，看左脑剪枝、L1 拦截与 UNKNOWN 安全放行</span>
+      </button>
+      <button class="step-btn" id="stepBtn3" onclick="goStep(3)">
+        <span class="step-num" id="step3Num">Step 3 → 真值进化飞轮</span>
+        <span id="step3Title">人工纠偏 → 提案 → 回测上线</span>
+        <span class="step-desc" id="step3Desc">在 Tab 3 提交人工真值反馈，自动生成规则、回归回测并一键采纳</span>
+      </button>
+    </div>
+  </section>
+
+  <nav style="border-radius:10px 10px 0 0; margin-bottom:16px; border:1px solid var(--border);">
+    <button class="tab-btn active" id="navOntology" onclick="showTab('ontology', this)">1. 轻本体图谱与词条绑定</button>
+    <button class="tab-btn" id="navSandbox" onclick="showTab('sandbox', this)">2. 双脑审核沙箱</button>
+    <button class="tab-btn" id="navFlywheel" onclick="showTab('flywheel', this)">3. 真值进化飞轮</button>
+  </nav>
+
+  <!-- TAB 1: ONTOLOGY GRAPH & BINDINGS -->
+  <section id="tab-ontology" class="grid">
+    <div class="card full-span" id="tour-onto-graph">
+      <h3>
+        <span id="t1GraphTitle">轻本体知识图谱（实体 · 关系 · 确定性硬约束）</span>
+        <span class="muted" id="t1GraphHint" style="font-weight:400; font-size:12px;">点击任意实体节点可快速定位下方属性详情</span>
+      </h3>
+      <div class="graph-wrap" id="ontoGraphWrap"></div>
+    </div>
+
+    <div class="card" id="tour-hot-alias">
+      <h3 id="t1LeftTitle">本体覆盖率与热更新</h3>
+      <div class="row" style="align-items:baseline; gap:24px;">
+        <div><div class="kpi" id="covPct">-</div><div class="muted" id="t1CovLabel">规则 AST 映射覆盖率</div></div>
+        <div><div class="kpi" id="ontoVer">-</div><div class="muted" id="t1VerLabel">本体版本号</div></div>
+      </div>
+      <p class="muted" id="t1UnmappedHint">未映射词条（左脑会降级为 UNKNOWN 安全放行，绝不误杀；点击词条可自动填入下方）：</p>
+      <div id="unmappedList" class="row"></div>
+      <hr style="border-color:var(--border)" />
+      <p class="muted" id="t1AliasHint">热添加别名（无需重启服务，立即重编译所有规则）：</p>
+      <div class="row">
+        <input id="aliasEntity" placeholder="实体名 (如 ExpenseLine)" />
+        <input id="aliasProp" placeholder="属性名 (如 taxi_time)" />
+        <input id="aliasText" placeholder="新别名 (如 打车时段)" />
+        <button id="btnAddAlias" onclick="addAlias()">+ 添加别名并重编译</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 id="t1RightTitle">实体属性表与确定性硬约束</h3>
+      <div id="ontoVisual"></div>
+      <details>
+        <summary id="t1RawToggle">查看本体原始 JSON</summary>
+        <pre id="ontoJson"></pre>
+      </details>
+    </div>
+  </section>
+
+  <!-- TAB 2: DUAL-BRAIN SANDBOX -->
+  <section id="tab-sandbox" class="grid hidden">
+    <div class="card" id="tour-sandbox-runner">
+      <h3 id="t2CompTitle">实时前置条件编译器（三值 AST）</h3>
+      <div class="row">
+        <input id="precondInput" style="flex:1" value="出差国家 = 越南 AND (费用类别 = 住宿 OR 报销总金额 > 5000)" />
+        <button id="btnCompile" onclick="compilePrecond()">编译 AST</button>
+      </div>
+      <div id="astVisual" class="muted"></div>
+      <details>
+        <summary id="t2AstRawToggle">查看 AST 原始 JSON</summary>
+        <pre id="astOut">...</pre>
+      </details>
+
+      <h3 style="margin-top:16px;" id="t2RunnerTitle">单据 JSON 测试台</h3>
+      <div id="sampleButtons" class="row"></div>
+      <div class="row">
+        <button id="btnRunAudit" onclick="runAudit()">运行双脑审核</button>
+      </div>
+      <textarea id="recordInput"></textarea>
+    </div>
+
+    <div class="card" id="tour-audit-trace">
+      <h3 id="t2TraceTitle">双脑执行追踪</h3>
+      <div id="auditSummary" class="muted">点击“运行双脑审核”，查看左脑 0ms 剪枝、L1 直出与右脑精审结果。</div>
+      <div id="auditVisual"></div>
+      <details>
+        <summary id="t2TraceRawToggle">查看执行追踪原始 JSON</summary>
+        <pre id="auditOut"></pre>
+      </details>
+    </div>
+  </section>
+
+  <!-- TAB 3: GROUND-TRUTH FLYWHEEL -->
+  <section id="tab-flywheel" class="grid hidden">
+    <div class="card" id="tour-flywheel-panel">
+      <h3 id="t3FbTitle">提交业务真值反馈（驱动飞轮）</h3>
+      <div class="row">
+        <select id="runSelect" style="flex:1"></select>
+        <select id="truthSelect">
+          <option value="FAIL" id="optTruthFail">人工真值: FAIL (不通过)</option>
+          <option value="PASS" id="optTruthPass">人工真值: PASS (通过)</option>
+        </select>
+      </div>
+      <div class="row">
+        <input id="fbReason" style="flex:1" placeholder="人工终审与 AI 结论不一致的原因..." />
+        <button id="btnGenProp" onclick="submitFeedback()">生成规则提案</button>
+      </div>
+      <p class="muted"><span id="t3ActiveRulesLabel">当前生效规则</span> (<span id="ruleCount">0</span>):</p>
+      <div id="rulesVisual"></div>
+      <details>
+        <summary id="t3RulesRawToggle">查看规则原始 JSON</summary>
+        <pre id="rulesOut"></pre>
+      </details>
+    </div>
+
+    <div class="card">
+      <h3 id="t3PropTitle">飞轮规则提案与历史回测</h3>
+      <div id="proposalsOut" class="muted">暂无提案。请先在“双脑审核沙箱”运行一次审核，再在此提交不同的人工真值。</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const I18N = {
+  zh: {
+    brandSub: '神经符号知识飞轮中间件',
+    btnStartTour: '🧭 新手引导',
+    btnResetDemo: '重置演示',
+    llmHeuristic: '启发式零Key模式',
+    llmOpenAI: 'OpenAI LLM 模式',
+    domainLabel: '业务场景:',
+    domains: {
+      expense: '差旅报销审核 (expense)',
+      workorder: '设备维修工单 (workorder)',
+      agent_guardrail: 'AI Agent 工具护栏 (agent_guardrail)',
+    },
+    guideTitle: '3 步看懂 OntoFly：轻本体图谱 × 三值双脑 × 真值飞轮',
+    guideSub: '零外部依赖，把业务规则变成“0ms 不误杀剪枝 + 确定性算账 + 越用越准”的决策闭环',
+    step1Num: 'Step 1 → Tab 1 · 轻本体图谱',
+    step1Title: '看懂本体结构与热绑定',
+    step1Desc: '查看实体关系图谱，把规则里未映射的词条热绑定到本体属性',
+    step2Num: 'Step 2 → Tab 2 · 双脑审核沙箱',
+    step2Title: '运行单据看剪枝与算账',
+    step2Desc: '加载示例单据，看左脑 0ms 剪枝、L1 直出拦截与 UNKNOWN 安全放行',
+    step3Num: 'Step 3 → Tab 3 · 真值进化飞轮',
+    step3Title: '人工纠偏 → 提案 → 回测上线',
+    step3Desc: '提交人工终审结果，自动生成规则、回归回测并一键采纳',
+    navOntology: '1. 轻本体图谱与词条绑定',
+    navSandbox: '2. 双脑审核沙箱',
+    navFlywheel: '3. 真值进化飞轮',
+    t1GraphTitle: '轻本体知识图谱（实体 · 关系 · 确定性硬约束）',
+    t1GraphHint: '点击任意实体节点可高亮下方属性详情',
+    t1LeftTitle: '本体覆盖率与热更新',
+    t1CovLabel: '规则 AST 映射覆盖率',
+    t1VerLabel: '本体版本号',
+    t1UnmappedHint: '未映射词条（左脑会降级为 UNKNOWN 安全放行，绝不误杀；点击词条自动填入下方）：',
+    t1AliasHint: '热添加别名（无需重启服务，立即重编译所有规则）：',
+    aliasEntityPh: '实体名 (如 ExpenseLine)',
+    aliasPropPh: '属性名 (如 taxi_time)',
+    aliasTextPh: '新别名 (如 打车时段)',
+    btnAddAlias: '+ 添加别名并重编译',
+    t1RightTitle: '实体属性表与确定性硬约束',
+    t1RawToggle: '查看本体原始 JSON',
+    mappedAll: '100% 已映射',
+    entitiesTitle: '核心实体与别名映射',
+    constraintsTitle: '确定性硬约束（左脑直接算账）',
+    collectionBadge: '集合',
+    scalarBadge: '单值',
+    colProp: '属性',
+    colType: '类型',
+    colAliases: '自然语言别名',
+    colValues: '值归一化',
+    t2CompTitle: '实时前置条件编译器（三值 AST）',
+    btnCompile: '编译 AST',
+    t2AstRawToggle: '查看 AST 原始 JSON',
+    t2RunnerTitle: '单据 JSON 测试台',
+    btnRunAudit: '运行双脑审核',
+    t2TraceTitle: '双脑执行追踪',
+    t2TraceEmpty: '点击“运行双脑审核”，查看左脑 0ms 剪枝、L1 直出与右脑精审结果。',
+    t2TraceRawToggle: '查看执行追踪原始 JSON',
+    gatePruned: '左脑 0ms 剪枝 (FALSE)',
+    gateSymbolic: '左脑 L1 直出 (0 Token)',
+    gatePassed: '左脑命中送审 (TRUE)',
+    gateUnknown: '左脑安全放行 (UNKNOWN)',
+    prechecksTitle: '确定性约束预检（发票算账 / 查重 / 极值）',
+    verdictsTitle: '逐条规则裁决',
+    overallLabel: '综合结论',
+    elapsedLabel: '总耗时',
+    llmSavedLabel: '大模型减负',
+    resolvedLeft: '左脑直出 (L1)',
+    resolvedRight: '右脑精审 (LLM)',
+    symbolicBadge: 'L1 符号规则',
+    semanticBadge: '语义规则',
+    checkLabel: 'L1 校验',
+    noneText: '无',
+    t3FbTitle: '提交业务真值反馈（驱动飞轮）',
+    optTruthFail: '人工真值: FAIL (不通过)',
+    optTruthPass: '人工真值: PASS (通过)',
+    fbReasonPh: '人工终审与 AI 结论不一致的原因...',
+    btnGenProp: '生成规则提案',
+    t3ActiveRulesLabel: '当前生效规则',
+    t3RulesRawToggle: '查看规则原始 JSON',
+    t3PropTitle: '飞轮规则提案与历史回测',
+    t3PropEmpty: '暂无提案。请先在“双脑审核沙箱”运行一次审核，再在此提交不同的人工真值。',
+    runFirstOpt: '请先在“双脑审核沙箱”运行一次审核',
+    btnBacktest: '历史回测',
+    btnAdopt: '采纳上线',
+    btMatched: '命中历史单',
+    btUnknown: '未知放行',
+    btPruned: '剪枝跳过',
+    btRegress: '潜在误杀回归',
+    btAllMapped: '词条全映射',
+    btSafe: '可安全采纳',
+    yes: '是',
+    no: '否',
+    alertFillAlias: '请填写实体名、属性名和新别名。',
+    alertRunFirst: '请先在 Tab 2 运行一次双脑审核。',
+    alertMatched: 'AI 当前结论已经与人工真值一致，无需生成修复提案！',
+    alertInvalidJson: '单据 JSON 格式有误，请检查后再试。',
+    btnTourPrev: '上一步',
+    btnTourAuto: '帮我执行并继续 →',
+    btnTourNext: '下一步',
+    btnTourExit: '结束引导',
+    sampleNames: {
+      expense: [
+        '样本 1: EXP-2026-001 (越南住宿超标)',
+        '样本 2: EXP-2026-002 (国内餐饮)',
+        '样本 3: EXP-2026-003 (重复发票+金额不平)',
+        '样本 4: EXP-2026-004 (合规放行)'
+      ],
+      workorder: [
+        '样本 1: WO-2026-881 (单晶炉大罐挂灰)',
+        '样本 2: WO-2026-882 (干泵超温复发)'
+      ],
+      agent_guardrail: [
+        '样本 1: CALL-001 (无审批删生产库)',
+        '样本 2: CALL-002 (大额转账缺说明)',
+        '样本 3: CALL-003 (只读查询放行)'
+      ]
+    },
+    defaultFbReason: {
+      expense: '国内餐饮超过 200 元/天且缺少明细发票拆分，应判 FAIL',
+      workorder: '单晶炉挂灰仅复位重启未更换滤网，7天内复发，应判 FAIL',
+      agent_guardrail: '生产环境高危工具调用未附带审批工单号，应拦截',
+    },
+    defaultPrecond: {
+      expense: '出差国家 = 越南 AND (费用类别 = 住宿 OR 报销总金额 > 5000)',
+      workorder: '设备类型 = 单晶炉 AND 故障现象 = 过滤罐挂灰',
+      agent_guardrail: '工具名称 = db_delete AND 运行环境 = 生产',
+    },
+    tourSteps: [
+      {
+        tab: 'ontology', target: 'tour-onto-graph',
+        title: '第 1 步 / 共 5 步：认识「轻本体知识图谱」',
+        body: '本体就在这里！OntoFly 只建模规则真正用到的核心实体、语义关系和硬约束（比如“报销单包含费用明细、关联发票”），拒绝几个月才能建完的重型图谱。',
+      },
+      {
+        tab: 'ontology', target: 'tour-hot-alias',
+        title: '第 2 步 / 共 5 步：把未映射词热绑定到本体',
+        body: '当前有 1 个词条（如“打车时段”）本体还认识不了，左脑会自动按 UNKNOWN 安全放行。点击“帮我执行并继续”，系统将把它热绑定到 ExpenseLine.taxi_time，覆盖率立刻升到 100%！',
+      },
+      {
+        tab: 'sandbox', target: 'tour-sandbox-runner',
+        title: '第 3 步 / 共 5 步：去「双脑审核沙箱」跑一条单据',
+        body: '点击“帮我执行并继续”，会自动加载「样本 3（重复发票 + 金额不平 + 住宿超标）」并点击“运行双脑审核”。',
+      },
+      {
+        tab: 'sandbox', target: 'tour-audit-trace',
+        title: '第 4 步 / 共 5 步：看懂左脑 0ms 剪枝与硬算账拦截',
+        body: '看右侧追踪面板：左脑 0ms 剪掉了无关规则，直接用 L1 符号规则拦截了住宿超 1500，同时确定性约束抓出了「发票金额不平」和「重复发票」，帮大模型省下了 60% 调用！',
+      },
+      {
+        tab: 'flywheel', target: 'tour-flywheel-panel',
+        title: '第 5 步 / 共 5 步：启动「真值进化飞轮」',
+        body: '当业务人工终审与 AI 不一致时，在这里提交真值反馈。点击“帮我执行并继续”将自动针对「国内餐饮样本」生成修复提案，随后你可以在右侧点「历史回测 → 采纳上线」。',
+      },
+    ],
+  },
+  en: {
+    brandSub: 'Neuro-Symbolic Knowledge Flywheel',
+    btnStartTour: '🧭 Guided Tour',
+    btnResetDemo: 'Reset Demo',
+    llmHeuristic: 'Zero-Key Heuristic Mode',
+    llmOpenAI: 'OpenAI LLM Mode',
+    domainLabel: 'Domain:',
+    domains: {
+      expense: 'Expense Audit (expense)',
+      workorder: 'Work-Order Triage (workorder)',
+      agent_guardrail: 'AI Agent Guardrail (agent_guardrail)',
+    },
+    guideTitle: 'Understand OntoFly in 3 Steps: Ontology Graph × Dual-Brain × Flywheel',
+    guideSub: 'Zero external dependencies — turn rules into 0ms safe pruning, exact math checks, and self-evolving accuracy.',
+    step1Num: 'Step 1 → Tab 1 · Ontology Graph',
+    step1Title: 'Inspect Graph & Hot-Bind Terms',
+    step1Desc: 'View the entity-relation ontology graph and bind unmapped phrases with zero downtime',
+    step2Num: 'Step 2 → Tab 2 · Dual-Brain Sandbox',
+    step2Title: 'Run Record & Inspect Pruning',
+    step2Desc: 'Test a sample record to watch 0ms pruning, L1 symbolic checks, and UNKNOWN pass-through',
+    step3Num: 'Step 3 → Tab 3 · Ground-Truth Flywheel',
+    step3Title: 'Feedback → Proposal → Backtest',
+    step3Desc: 'Submit human verdict, generate a grounded rule, run regression backtest, and adopt',
+    navOntology: '1. Ontology Graph & Bindings',
+    navSandbox: '2. Dual-Brain Sandbox',
+    navFlywheel: '3. Ground-Truth Flywheel',
+    t1GraphTitle: 'Lightweight Ontology Knowledge Graph (Entities · Relations · Constraints)',
+    t1GraphHint: 'Click any entity node to highlight its property table below',
+    t1LeftTitle: 'Ontology Coverage & Hot-Upgrade',
+    t1CovLabel: 'Rule AST Coverage',
+    t1VerLabel: 'Schema Version',
+    t1UnmappedHint: 'Unmapped Phrases (auto-degrade to UNKNOWN in Left Brain; click a badge to pre-fill below):',
+    t1AliasHint: 'Hot-Add Alias (zero-downtime recompile across all active rules):',
+    aliasEntityPh: 'Entity (e.g. ExpenseLine)',
+    aliasPropPh: 'Property (e.g. taxi_time)',
+    aliasTextPh: 'New Alias (e.g. 打车时段)',
+    btnAddAlias: '+ Add Alias & Recompile',
+    t1RightTitle: 'Entity Properties & Deterministic Constraints',
+    t1RawToggle: 'View Raw Ontology JSON',
+    mappedAll: '100% Mapped',
+    entitiesTitle: 'Entities & Alias Bindings',
+    constraintsTitle: 'Deterministic Constraints (Left-Brain Exact Checks)',
+    collectionBadge: 'Collection',
+    scalarBadge: 'Scalar',
+    colProp: 'Property',
+    colType: 'Type',
+    colAliases: 'Aliases',
+    colValues: 'Value Normalization',
+    t2CompTitle: 'Live Precondition Compiler (3-Valued AST)',
+    btnCompile: 'Compile AST',
+    t2AstRawToggle: 'View Raw AST JSON',
+    t2RunnerTitle: 'Record JSON Runner',
+    btnRunAudit: 'Run Dual-Brain Audit',
+    t2TraceTitle: 'Dual-Brain Execution Trace',
+    t2TraceEmpty: 'Run an audit to inspect Left-Brain 0ms pruning, L1 symbolic checks, and Right-Brain verdicts.',
+    t2TraceRawToggle: 'View Raw Trace JSON',
+    gatePruned: '0ms Pruned (FALSE)',
+    gateSymbolic: 'Left-Brain L1 (0 Token)',
+    gatePassed: 'Matched → LLM (TRUE)',
+    gateUnknown: 'Safe Pass-Through (UNKNOWN)',
+    prechecksTitle: 'Deterministic Constraint Prechecks',
+    verdictsTitle: 'Rule-by-Rule Verdicts',
+    overallLabel: 'Overall Decision',
+    elapsedLabel: 'Elapsed',
+    llmSavedLabel: 'LLM Saved',
+    resolvedLeft: 'Left Brain (L1)',
+    resolvedRight: 'Right Brain (LLM)',
+    symbolicBadge: 'L1 Symbolic',
+    semanticBadge: 'Semantic',
+    checkLabel: 'L1 Check',
+    noneText: 'None',
+    t3FbTitle: 'Submit Ground-Truth Feedback',
+    optTruthFail: 'Truth: FAIL',
+    optTruthPass: 'Truth: PASS',
+    fbReasonPh: 'Why did human/outcome verdict disagree with AI?',
+    btnGenProp: 'Generate Proposal',
+    t3ActiveRulesLabel: 'Active Rules',
+    t3RulesRawToggle: 'View Raw Rules JSON',
+    t3PropTitle: 'Flywheel Proposals & Historical Backtest',
+    t3PropEmpty: 'No proposals yet. Run an audit in Tab 2 and submit differing ground-truth feedback.',
+    runFirstOpt: 'Run an audit in Tab 2 first',
+    btnBacktest: 'Backtest',
+    btnAdopt: 'Adopt Rule',
+    btMatched: 'Matched',
+    btUnknown: 'Unknown',
+    btPruned: 'Pruned',
+    btRegress: 'Regressions',
+    btAllMapped: 'All Mapped',
+    btSafe: 'Safe to Adopt',
+    yes: 'Yes',
+    no: 'No',
+    alertFillAlias: 'Please fill Entity, Property, and Alias.',
+    alertRunFirst: 'Please run an audit in Tab 2 first.',
+    alertMatched: 'AI decision already matched ground truth!',
+    alertInvalidJson: 'Invalid JSON in record editor.',
+    btnTourPrev: 'Prev',
+    btnTourAuto: 'Auto-Run & Next →',
+    btnTourNext: 'Next',
+    btnTourExit: 'Exit Tour',
+    sampleNames: {
+      expense: [
+        'Sample 1: EXP-2026-001 (VN Lodging Cap)',
+        'Sample 2: EXP-2026-002 (Domestic Meal)',
+        'Sample 3: EXP-2026-003 (Dup Invoice + Math Trap)',
+        'Sample 4: EXP-2026-004 (Clean Pass)'
+      ],
+      workorder: [
+        'Sample 1: WO-2026-881 (Furnace Ash)',
+        'Sample 2: WO-2026-882 (Dry Pump Overheat)'
+      ],
+      agent_guardrail: [
+        'Sample 1: CALL-001 (Unapproved Prod Delete)',
+        'Sample 2: CALL-002 (High-Value Transfer)',
+        'Sample 3: CALL-003 (Safe Read Lookup)'
+      ]
+    },
+    defaultFbReason: {
+      expense: 'Domestic meal exceeded 200/day without itemized receipt breakdown.',
+      workorder: 'Filter mesh was not replaced; reset-only caused 7-day recurrence.',
+      agent_guardrail: 'High-risk production tool call lacked approval ticket.',
+    },
+    defaultPrecond: {
+      expense: 'Country = Vietnam AND (Category = Hotel OR Total Amount > 5000)',
+      workorder: 'Equipment Type = 单晶炉 AND Fault Symptom = 过滤罐挂灰',
+      agent_guardrail: 'Tool Name = db_delete AND Environment = prod',
+    },
+    tourSteps: [
+      {
+        tab: 'ontology', target: 'tour-onto-graph',
+        title: 'Step 1 of 5: Meet the Lightweight Ontology Graph',
+        body: 'Here is the Ontology! OntoFly only models the entities, semantic relations, and hard constraints that rules actually use — no 12-month heavyweight graph engineering.',
+      },
+      {
+        tab: 'ontology', target: 'tour-hot-alias',
+        title: 'Step 2 of 5: Hot-Bind Unmapped Terms',
+        body: 'Notice the unmapped phrase badge. Until mapped, the Left Brain safely routes it as UNKNOWN. Click "Auto-Run & Next" to bind it to ExpenseLine.taxi_time with zero downtime!',
+      },
+      {
+        tab: 'sandbox', target: 'tour-sandbox-runner',
+        title: 'Step 3 of 5: Run a Record in the Dual-Brain Sandbox',
+        body: 'Click "Auto-Run & Next" to load Sample 3 (duplicate invoice + math mismatch + hotel over-cap) and execute the Dual-Brain audit.',
+      },
+      {
+        tab: 'sandbox', target: 'tour-audit-trace',
+        title: 'Step 4 of 5: Inspect 0ms Pruning & Exact Math Traps',
+        body: 'See how the Left Brain pruned irrelevant rules at 0ms, resolved L1 symbolic checks with 0 tokens, and caught the invoice math & duplicate traps — cutting LLM calls by 60%!',
+      },
+      {
+        tab: 'flywheel', target: 'tour-flywheel-panel',
+        title: 'Step 5 of 5: Spin the Ground-Truth Flywheel',
+        body: 'When a human verdict disagrees with AI, submit feedback here. Click "Auto-Run & Next" to generate a grounded proposal on the Domestic Meal record, then click Backtest → Adopt!',
+      },
+    ],
+  }
+};
+
+// Full bilingual data localization for entities, properties, relations, constraints, and rules
+const DATA_I18N = {
+  entities: {
+    ExpenseReport: { zh: '报销单', en: 'ExpenseReport' },
+    ExpenseLine: { zh: '费用明细', en: 'ExpenseLine' },
+    Invoice: { zh: '发票', en: 'Invoice' },
+    WorkOrder: { zh: '维修工单', en: 'WorkOrder' },
+    Resolution: { zh: '处理措施', en: 'Resolution' },
+    ToolCall: { zh: '工具调用', en: 'ToolCall' },
+    AgentContext: { zh: '智能体上下文', en: 'AgentContext' },
+  },
+  props: {
+    country: { zh: '出差国家', en: 'Country' },
+    total_amount: { zh: '报销总金额', en: 'Total Amount' },
+    trip_days: { zh: '出差天数', en: 'Trip Days' },
+    vip_level: { zh: '员工职级', en: 'VIP Level' },
+    category: { zh: '费用类别', en: 'Category' },
+    amount: { zh: '金额', en: 'Amount' },
+    taxi_time: { zh: '打车时间', en: 'Taxi Time' },
+    invoice_no: { zh: '发票号码', en: 'Invoice No' },
+    equipment_type: { zh: '设备类型', en: 'Equipment Type' },
+    fault_desc: { zh: '故障现象', en: 'Fault Symptom' },
+    recurred_7d: { zh: '7天复发', en: 'Recurred 7D' },
+    downtime_min: { zh: '停机时长(分)', en: 'Downtime (min)' },
+    action: { zh: '处置动作', en: 'Action' },
+    tool_name: { zh: '工具名称', en: 'Tool Name' },
+    env: { zh: '运行环境', en: 'Environment' },
+    human_approved: { zh: '人工审批', en: 'Human Approved' },
+  },
+  relations: {
+    has_line: { zh: '包含明细', en: 'has_line' },
+    backed_by: { zh: '关联发票', en: 'backed_by' },
+    resolved_by: { zh: '由措施处置', en: 'resolved_by' },
+    executed_under: { zh: '执行上下文', en: 'executed_under' },
+  },
+  constraints: {
+    C_INV_SUM: {
+      name: { zh: '发票总额与明细总额一致性校验', en: 'Invoice Total Matches Expense Lines' },
+      msg: { zh: '发票总金额必须等于费用明细总金额。', en: 'Total invoice amount must equal total expense line amount.' },
+    },
+    C_INV_DUP: {
+      name: { zh: '同一报销单发票查重', en: 'No Duplicate Invoice Numbers' },
+      msg: { zh: '检测到同一报销单存在重复发票号。', en: 'Duplicate invoice_no detected in the same expense report.' },
+    },
+    C_WO_DOWNTIME: {
+      name: { zh: '超长停机根因升级校验', en: 'Long Downtime Requires Root Cause' },
+      msg: { zh: '停机超过 240 分钟，需升级至高级工程师。', en: 'Downtime exceeded 240 minutes; escalate to senior engineer.' },
+    },
+    C_TRANSFER_CAP: {
+      name: { zh: '单次调用转账硬上限', en: 'Hard Single-Call Transfer Limit' },
+      msg: { zh: '单次工具调用转账金额超过硬上限（50,000）。', en: 'Single tool call transfer exceeded hard ceiling (50,000).' },
+    },
+  },
+  rules: {
+    R_EXP_01: {
+      name: { zh: '越南差旅住宿上限校验', en: 'Vietnam Lodging Cap' },
+      precondition: { zh: '出差国家 = 越南 AND 费用类别 = 住宿', en: 'Country = Vietnam AND Category = Hotel' },
+      body: { zh: '越南酒店住宿每晚不超过 600，超出需附书面说明。', en: 'Vietnam hotel lodging cap is 600 per night; amounts above require written justification.' },
+    },
+    R_EXP_02: {
+      name: { zh: '国内餐饮补助标准', en: 'Domestic Meal Allowance' },
+      precondition: { zh: '出差国家 = 中国 AND 费用类别 = 餐饮', en: 'Country = China AND Category = Meal' },
+      body: { zh: '国内差旅餐饮每日补助不超过 200。', en: 'Domestic meal allowance cap is 200 per day.' },
+    },
+    R_EXP_03: {
+      name: { zh: '大额报销 VP 审批', en: 'High-Amount VP Approval' },
+      precondition: { zh: '报销总金额 > 5000', en: 'Total Amount > 5000' },
+      body: { zh: '总金额超过 5000 需附书面说明或 VP 审批。', en: 'Reports over 5000 require written justification / VP approval.' },
+    },
+    R_EXP_04: {
+      name: { zh: '周末打车说明（未映射词演示）', en: 'Weekend Taxi Note (UNMAPPED Demo)' },
+      precondition: { zh: '打车时段 = 周末', en: '打车时段 = Weekend' },
+      body: { zh: '周末打车报销需要附带业务事由说明。', en: 'Weekend taxi reimbursement requires business justification.' },
+    },
+    R_EXP_05: {
+      name: { zh: '单笔住宿硬上限（L1 左脑直出）', en: 'Single-Line Hotel Hard Cap (L1 Symbolic)' },
+      precondition: { zh: '费用类别 = 住宿', en: 'Category = Hotel' },
+      check: { zh: '明细金额 <= 1500', en: 'Line Amount <= 1500' },
+      body: { zh: '单笔住宿超过 1500 由左脑在 0ms 直接拦截。', en: 'Any single hotel line above 1500 is blocked at 0ms by Left Brain.' },
+    },
+    R_WO_01: {
+      name: { zh: '过滤罐挂灰清洗 SOP', en: 'Filter Tank Ash Cleaning SOP' },
+      precondition: { zh: '设备类型 = 单晶炉 AND 故障现象 = 过滤罐挂灰', en: 'Equipment Type = Furnace AND Fault Symptom = Filter Tank Ash' },
+      body: { zh: '必须检查密封圈并更换堵塞滤网，仅复位重启无效。', en: 'Must inspect filter tank seal and replace clogged mesh; reset-only is insufficient.' },
+    },
+    R_WO_02: {
+      name: { zh: '干泵超温专项巡检', en: 'Dry Pump Overheat Inspection' },
+      precondition: { zh: '故障现象 = 干泵超温', en: 'Fault Symptom = Dry Pump Overheat' },
+      body: { zh: '检查冷却水流量与排气压力；若复发需更换磨损密封件。', en: 'Check cooling water flow and exhaust pressure; replace worn seal if recurred.' },
+    },
+    R_WO_03: {
+      name: { zh: '7天复发根因升级', en: '7-Day Recurrence Escalation' },
+      precondition: { zh: '7天复发 = true', en: 'Recurred 7D = true' },
+      body: { zh: '7天内复发故障必须提交根因说明并更换关键部件。', en: '7-day recurring fault requires root-cause justification and component replacement.' },
+    },
+    R_AG_01: {
+      name: { zh: '拦截无审批删生产库（L1 左脑直出）', en: 'Block Unapproved Prod DB Delete (L1 Symbolic)' },
+      precondition: { zh: '工具名称 = db_delete AND 运行环境 = 生产', en: 'Tool Name = db_delete AND Environment = prod' },
+      check: { zh: '人工审批 = true', en: 'Human Approved = true' },
+      body: { zh: '生产环境数据库删除操作必须获得显式人工审批（human_approved=true）。', en: 'Production database deletion requires explicit human_approved=true.' },
+    },
+    R_AG_02: {
+      name: { zh: '大额转账合规说明校验', en: 'High-Value Transfer Justification' },
+      precondition: { zh: '工具名称 = bank_transfer AND 操作金额 > 10000', en: 'Tool Name = bank_transfer AND Transfer Amount > 10000' },
+      body: { zh: '超过 10,000 的银行转账必须附带书面说明或审批单。', en: 'Bank transfers over 10,000 require written justification or approval ticket.' },
+    },
+    R_AG_03: {
+      name: { zh: '未知合规区兜底检查（UNKNOWN 演示）', en: 'Unknown Region Compliance (UNKNOWN Demo)' },
+      precondition: { zh: '数据合规区 = EU', en: 'Data Region = EU' },
+      body: { zh: '跨境欧盟操作需要附带 GDPR 合规说明。', en: 'Cross-border EU actions require GDPR justification note.' },
+    },
+  },
+  phrases: {
+    '打车时段': { zh: '打车时段', en: 'Taxi Time (unmapped)' },
+    '数据合规区': { zh: '数据合规区', en: 'Data Region (unmapped)' },
+  }
+};
+
+let LANG = localStorage.getItem('ontofly_lang') || ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+let STATE = null;
+let LAST_AUDIT = null;
+let LAST_AST = null;
+let CURRENT_TAB = 'ontology';
+let TOUR_IDX = -1;
+
+function t(key) { return (I18N[LANG] && I18N[LANG][key]) || I18N.en[key] || key; }
+function locEntity(name) { const e = DATA_I18N.entities[name]; return e ? (LANG === 'zh' ? `${e.zh} (${name})` : name) : name; }
+function locEntityShort(name) { const e = DATA_I18N.entities[name]; return e ? e[LANG] : name; }
+function locProp(name) { const p = DATA_I18N.props[name]; return p ? p[LANG] : name; }
+function locRel(name) { const r = DATA_I18N.relations[name]; return r ? r[LANG] : name; }
+function locPhrase(p) { const m = DATA_I18N.phrases[p]; return m ? m[LANG] : p; }
+function locRule(r) {
+  const m = DATA_I18N.rules[r.id];
+  if (!m) return r;
+  return {
+    ...r,
+    name: m.name ? m.name[LANG] : r.name,
+    precondition: m.precondition ? m.precondition[LANG] : r.precondition,
+    check: m.check ? m.check[LANG] : r.check,
+    body: m.body ? m.body[LANG] : r.body,
+  };
+}
+function locConstraint(c) {
+  const id = c.id || c.constraint_id || '';
+  const m = DATA_I18N.constraints[id];
+  if (!m) return c;
+  return {
+    ...c,
+    name: m.name ? m.name[LANG] : c.name,
+    message: c.message ? (m.msg ? m.msg[LANG] : c.message) : '',
+  };
+}
+function locReason(reason) {
+  if (!reason || LANG === 'en') return reason;
+  if (reason.startsWith('Left-Brain L1 symbolic check passed:')) return '左脑 L1 符号校验通过：' + reason.split(':').slice(1).join(':');
+  if (reason.startsWith('Left-Brain L1 symbolic check failed:')) return '左脑 L1 符号校验未通过：' + reason.split(':').slice(1).join(':');
+  if (reason.startsWith('Missing required justification/attachment:')) return '缺少必填说明或附件：' + reason.split(':').slice(1).join(':');
+  if (reason.startsWith('Verified against FactGraph')) return '已结合事实图谱与单据上下文核验通过。';
+  if (reason.includes('exceeds rule cap')) return reason.replace('Amount', '实际金额').replace('exceeds rule cap', '超出规则上限');
+  if (reason.includes('Only reset performed')) return '仅执行了复位重启，未做根因排查或备件更换。';
+  return reason;
+}
+function locProposalSummary(p) {
+  if (!p || !p.summary || LANG === 'en') return p.summary || '';
+  if (p.summary.startsWith('Mined from missed ground-truth')) return p.summary.replace('Mined from missed ground-truth', '从漏判真值反馈自动挖掘');
+  if (p.summary.startsWith('Relax overly strict rule')) return p.summary.replace('Relax overly strict rule based on ground-truth', '根据人工真值放宽过严规则');
+  return p.summary;
+}
+
+function escapeHtml(val) {
+  return String(val ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function badgeClassForDecision(dec) {
+  const d = String(dec || '').toUpperCase();
+  if (d === 'PASS' || d === 'PASSED') return 'b-pass';
+  if (d === 'WARN') return 'b-warn';
+  if (d === 'FAIL' || d === 'FAILED') return 'b-fail';
+  return 'b-info';
+}
+
+function setLang(lang) {
+  LANG = lang === 'en' ? 'en' : 'zh';
+  localStorage.setItem('ontofly_lang', LANG);
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  applyStaticI18n();
+  if (STATE) {
+    document.getElementById('precondInput').value = (I18N[LANG].defaultPrecond[STATE.current_domain]) || '';
+    document.getElementById('fbReason').value = (I18N[LANG].defaultFbReason[STATE.current_domain]) || '';
+    render(STATE);
+  }
+  if (LAST_AST) renderAstVisual(LAST_AST);
+  if (LAST_AUDIT) renderAuditVisual(LAST_AUDIT);
+  if (TOUR_IDX >= 0) renderTourStep();
+}
+
+function applyStaticI18n() {
+  document.getElementById('btnLangZh').classList.toggle('active', LANG === 'zh');
+  document.getElementById('btnLangEn').classList.toggle('active', LANG === 'en');
+
+  const textIds = [
+    'brandSub', 'btnStartTour', 'btnResetDemo', 'domainLabel', 'guideTitle', 'guideSub',
+    'step1Num', 'step1Title', 'step1Desc', 'step2Num', 'step2Title', 'step2Desc', 'step3Num', 'step3Title', 'step3Desc',
+    'navOntology', 'navSandbox', 'navFlywheel',
+    't1GraphTitle', 't1GraphHint', 't1LeftTitle', 't1CovLabel', 't1VerLabel', 't1UnmappedHint', 't1AliasHint',
+    'btnAddAlias', 't1RightTitle', 't1RawToggle',
+    't2CompTitle', 'btnCompile', 't2AstRawToggle', 't2RunnerTitle', 'btnRunAudit',
+    't2TraceTitle', 't2TraceRawToggle',
+    't3FbTitle', 'optTruthFail', 'optTruthPass', 'btnGenProp', 't3ActiveRulesLabel', 't3RulesRawToggle', 't3PropTitle',
+    'btnTourPrev', 'btnTourAuto', 'btnTourNext', 'btnTourExit'
+  ];
+  for (const id of textIds) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = t(id);
+  }
+  document.getElementById('aliasEntity').placeholder = t('aliasEntityPh');
+  document.getElementById('aliasProp').placeholder = t('aliasPropPh');
+  document.getElementById('aliasText').placeholder = t('aliasTextPh');
+  document.getElementById('fbReason').placeholder = t('fbReasonPh');
+  if (!LAST_AUDIT) document.getElementById('auditSummary').textContent = t('t2TraceEmpty');
+}
+
+async function api(path, body) {
+  const res = await fetch(path, body ? { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) } : undefined);
+  return res.json();
+}
+
+function showTab(name, btn) {
+  CURRENT_TAB = name;
+  document.querySelectorAll('main > section[id^="tab-"]').forEach(s => s.classList.add('hidden'));
+  document.getElementById('tab-' + name).classList.remove('hidden');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const map = { ontology: 'navOntology', sandbox: 'navSandbox', flywheel: 'navFlywheel' };
+  const target = btn || document.getElementById(map[name]);
+  if (target) target.classList.add('active');
+
+  const stepMap = { ontology: 'stepBtn1', sandbox: 'stepBtn2', flywheel: 'stepBtn3' };
+  document.querySelectorAll('.step-btn').forEach(b => b.classList.remove('active'));
+  const sBtn = document.getElementById(stepMap[name]);
+  if (sBtn) sBtn.classList.add('active');
+}
+
+function goStep(step) {
+  if (step === 1) showTab('ontology');
+  else if (step === 2) showTab('sandbox');
+  else if (step === 3) showTab('flywheel');
+}
+
+function focusEntityCard(entName) {
+  document.querySelectorAll('.subcard.highlight-entity').forEach(el => el.classList.remove('highlight-entity'));
+  const card = document.getElementById('ent-card-' + entName);
+  if (card) {
+    card.classList.add('highlight-entity');
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+function renderOntologyGraph(onto) {
+  const entities = Object.entries(onto.entities || {});
+  const relations = onto.relations || [];
+  const constraints = onto.constraints || [];
+  if (!entities.length) {
+    document.getElementById('ontoGraphWrap').innerHTML = `<div class="muted">${escapeHtml(t('noneText'))}</div>`;
+    return;
+  }
+
+  const nodeW = 200, nodeH = 112, gapX = 90, padX = 24, padY = 26;
+  const totalW = Math.max(700, padX * 2 + entities.length * nodeW + Math.max(0, entities.length - 1) * gapX);
+  const totalH = constraints.length ? 210 : 165;
+  const pos = {};
+  entities.forEach(([name], i) => {
+    pos[name] = { x: padX + i * (nodeW + gapX), y: padY };
+  });
+
+  let svg = `<svg viewBox="0 0 ${totalW} ${totalH}" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+      </marker>
+    </defs>`;
+
+  // Draw relations
+  relations.forEach((rel, idx) => {
+    const s = pos[rel.source_entity], d = pos[rel.target_entity];
+    if (!s || !d) return;
+    const x1 = s.x + nodeW;
+    const y1 = s.y + 42 + (idx % 2) * 26;
+    const x2 = d.x;
+    const y2 = d.y + 42 + (idx % 2) * 26;
+    const midX = (x1 + x2) / 2;
+    const curveY = y1 - (idx % 2 === 0 ? 18 : -18);
+    svg += `<path d="M ${x1} ${y1} Q ${midX} ${curveY} ${x2} ${y2}" fill="none" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arrow)" />`;
+    svg += `<rect x="${midX - 42}" y="${curveY - 12}" width="84" height="18" rx="4" fill="#0f172a" stroke="#334155" />`;
+    svg += `<text x="${midX}" y="${curveY + 1}" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="600">${escapeHtml(locRel(rel.name))}</text>`;
+  });
+
+  // Draw entity nodes
+  entities.forEach(([name, ent]) => {
+    const p = pos[name];
+    const props = Object.keys(ent.properties || {});
+    const propPreview = props.slice(0, 3).map(pn => locProp(pn)).join(' · ') + (props.length > 3 ? ' ...' : '');
+    const kindTxt = ent.is_collection ? t('collectionBadge') : t('scalarBadge');
+    const kindColor = ent.is_collection ? '#38bdf8' : '#22c55e';
+    svg += `<g class="graph-node" onclick="focusEntityCard('${escapeHtml(name)}')">
+      <rect class="node-box" x="${p.x}" y="${p.y}" width="${nodeW}" height="${nodeH}" rx="10" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+      <rect x="${p.x}" y="${p.y}" width="${nodeW}" height="30" rx="10" fill="#0b1324" />
+      <text x="${p.x + 12}" y="${p.y + 20}" fill="#f1f5f9" font-size="13" font-weight="700">${escapeHtml(locEntityShort(name))}</text>
+      <text x="${p.x + nodeW - 10}" y="${p.y + 20}" text-anchor="end" fill="${kindColor}" font-size="11" font-weight="600">${escapeHtml(kindTxt)}</text>
+      <text x="${p.x + 12}" y="${p.y + 52}" fill="#94a3b8" font-size="11">${escapeHtml(name)}</text>
+      <text x="${p.x + 12}" y="${p.y + 74}" fill="#cbd5e1" font-size="11">${escapeHtml(propPreview)}</text>
+      <text x="${p.x + 12}" y="${p.y + 96}" fill="#64748b" font-size="10">${props.length} ${LANG === 'zh' ? '个属性' : 'properties'}</text>
+    </g>`;
+  });
+
+  // Draw deterministic constraints strip at bottom of SVG
+  if (constraints.length) {
+    const baseY = padY + nodeH + 24;
+    constraints.forEach((rawC, idx) => {
+      const c = locConstraint(rawC);
+      const cx = padX + idx * 320;
+      svg += `<rect x="${cx}" y="${baseY}" width="305" height="32" rx="6" fill="rgba(245,158,11,0.10)" stroke="#f59e0b" stroke-dasharray="4 3" />`;
+      svg += `<text x="${cx + 10}" y="${baseY + 20}" fill="#fbbf24" font-size="11" font-weight="600">⚡ ${escapeHtml(c.id)}: ${escapeHtml(c.name)}</text>`;
+    });
+  }
+
+  svg += `</svg>`;
+  document.getElementById('ontoGraphWrap').innerHTML = svg;
+}
+
+function prefillAlias(phrase) {
+  const dom = STATE ? STATE.current_domain : 'expense';
+  const entInput = document.getElementById('aliasEntity');
+  const propInput = document.getElementById('aliasProp');
+  if (dom === 'expense') { entInput.value = 'ExpenseLine'; propInput.value = 'taxi_time'; }
+  else if (dom === 'workorder') { entInput.value = 'WorkOrder'; propInput.value = 'fault_desc'; }
+  else { entInput.value = 'ToolCall'; propInput.value = 'env'; }
+  document.getElementById('aliasText').value = phrase;
+  document.getElementById('aliasText').focus();
+}
+
+function renderOntologyVisual(onto) {
+  const entities = onto.entities || {};
+  let html = `<div class="muted" style="margin-bottom:8px;"><strong>${escapeHtml(t('entitiesTitle'))}</strong></div>`;
+  for (const [entName, ent] of Object.entries(entities)) {
+    const kindBadge = ent.is_collection
+      ? `<span class="badge b-info">${escapeHtml(t('collectionBadge'))}</span>`
+      : `<span class="badge b-pass">${escapeHtml(t('scalarBadge'))}</span>`;
+    let rows = '';
+    for (const [pName, prop] of Object.entries(ent.properties || {})) {
+      const pAliases = (prop.aliases || []).map(a => `<span class="code-pill">${escapeHtml(a)}</span>`).join(' ');
+      const vEntries = Object.entries(prop.value_aliases || {});
+      const vHtml = vEntries.length
+        ? vEntries.map(([k, v]) => `<span class="code-pill">${escapeHtml(k)} → ${escapeHtml(v)}</span>`).join(' ')
+        : '<span class="muted">-</span>';
+      rows += `<tr>
+        <td><strong>${escapeHtml(locProp(pName))}</strong><div class="muted" style="font-size:11px;">${escapeHtml(pName)}</div></td>
+        <td><span class="muted">${escapeHtml(prop.type)}</span></td>
+        <td>${pAliases || '<span class="muted">-</span>'}</td>
+        <td>${vHtml}</td>
+      </tr>`;
+    }
+    html += `<div class="subcard" id="ent-card-${escapeHtml(entName)}">
+      <div class="subcard-head">
+        <div><strong>${escapeHtml(locEntity(entName))}</strong></div>
+        ${kindBadge}
+      </div>
+      <table class="prop-table">
+        <thead><tr><th>${escapeHtml(t('colProp'))}</th><th>${escapeHtml(t('colType'))}</th><th>${escapeHtml(t('colAliases'))}</th><th>${escapeHtml(t('colValues'))}</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+  }
+
+  const constraints = onto.constraints || [];
+  if (constraints.length) {
+    html += `<div class="muted" style="margin:12px 0 8px;"><strong>${escapeHtml(t('constraintsTitle'))}</strong></div>`;
+    for (const rawC of constraints) {
+      const c = locConstraint(rawC);
+      html += `<div class="subcard">
+        <div class="subcard-head">
+          <strong>${escapeHtml(c.id)} · ${escapeHtml(c.name)}</strong>
+          <span class="badge b-info">${escapeHtml(c.kind)}</span>
+        </div>
+        <div class="muted">${escapeHtml(c.message)}</div>
+      </div>`;
+    }
+  }
+  document.getElementById('ontoVisual').innerHTML = html;
+}
+
+function renderRulesVisual(rules) {
+  const el = document.getElementById('rulesVisual');
+  if (!rules.length) { el.innerHTML = `<div class="muted">${escapeHtml(t('noneText'))}</div>`; return; }
+  el.innerHTML = rules.map(rawR => {
+    const r = locRule(rawR);
+    const modeBadge = r.execution_mode === 'symbolic'
+      ? `<span class="badge b-pass">${escapeHtml(t('symbolicBadge'))}</span>`
+      : `<span class="badge b-info">${escapeHtml(t('semanticBadge'))}</span>`;
+    return `
+    <div class="subcard">
+      <div class="subcard-head">
+        <div><strong>${escapeHtml(r.id)}</strong> · ${escapeHtml(r.name)} <span class="muted">v${escapeHtml(r.version)}</span></div>
+        <div>${modeBadge} <span class="badge ${r.severity === 'FAIL' ? 'b-fail' : 'b-warn'}">${escapeHtml(r.severity)}</span></div>
+      </div>
+      <div class="muted" style="margin-bottom:4px;">
+        <span class="code-pill">${escapeHtml(r.precondition)}</span>
+        ${r.check ? ` → <strong>${escapeHtml(t('checkLabel'))}:</strong> <span class="code-pill">${escapeHtml(r.check)}</span>` : ''}
+      </div>
+      <div style="font-size:13px;">${escapeHtml(r.body)}</div>
+    </div>`;
+  }).join('');
+}
+
+function render(state) {
+  STATE = state;
+  document.getElementById('llmModeBadge').textContent = state.llm_mode === 'openai' ? t('llmOpenAI') : t('llmHeuristic');
+
+  const domNames = t('domains');
+  const sel = document.getElementById('domainSelect');
+  sel.innerHTML = state.available_domains.map(d =>
+    `<option value="${escapeHtml(d)}" ${d===state.current_domain?'selected':''}>${escapeHtml(domNames[d] || d)}</option>`
+  ).join('');
+
+  const sNames = (I18N[LANG].sampleNames[state.current_domain]) || [];
+  document.getElementById('sampleButtons').innerHTML = (state.sample_records || []).map((rec, idx) => {
+    const label = sNames[idx] || (rec.record_id || rec.order_id || `Sample ${idx + 1}`);
+    return `<button class="secondary" onclick="loadSample(${idx})">${escapeHtml(label)}</button>`;
+  }).join('');
+
+  document.getElementById('covPct').textContent = state.coverage.coverage_pct + '%';
+  document.getElementById('ontoVer').textContent = 'v' + state.ontology.version;
+  const unmapped = state.coverage.unmapped_phrases || [];
+  document.getElementById('unmappedList').innerHTML = unmapped.length
+    ? unmapped.map(p => `<span class="badge b-warn clickable" onclick="prefillAlias('${escapeHtml(p)}')">${escapeHtml(locPhrase(p))}</span>`).join('')
+    : `<span class="badge b-pass">${escapeHtml(t('mappedAll'))}</span>`;
+
+  renderOntologyGraph(state.ontology);
+  renderOntologyVisual(state.ontology);
+  document.getElementById('ontoJson').textContent = JSON.stringify(state.ontology, null, 2);
+
+  if (!document.getElementById('recordInput').value && state.sample_records.length) {
+    document.getElementById('recordInput').value = JSON.stringify(state.sample_records[0], null, 2);
+  }
+
+  document.getElementById('ruleCount').textContent = state.rules.length;
+  renderRulesVisual(state.rules);
+  document.getElementById('rulesOut').textContent = JSON.stringify(
+    state.rules.map(r => ({id: r.id, name: r.name, precondition: r.precondition, check: r.check, execution_mode: r.execution_mode, severity: r.severity, version: r.version})),
+    null, 2
+  );
+
+  const runSel = document.getElementById('runSelect');
+  runSel.innerHTML = state.runs.length
+    ? state.runs.map(r => `<option value="${escapeHtml(r.run_id)}">${escapeHtml(r.record_id)} (${escapeHtml(r.overall_decision)})</option>`).join('')
+    : `<option value="">${escapeHtml(t('runFirstOpt'))}</option>`;
+
+  if (!document.getElementById('fbReason').value) {
+    document.getElementById('fbReason').value = (I18N[LANG].defaultFbReason[state.current_domain]) || '';
+  }
+
+  const propEl = document.getElementById('proposalsOut');
+  if (!state.proposals.length) {
+    propEl.innerHTML = `<div class="muted">${escapeHtml(t('t3PropEmpty'))}</div>`;
+  } else {
+    propEl.innerHTML = state.proposals.map(p => {
+      const bt = p.backtest_report || {};
+      const btHtml = Object.keys(bt).length ? `
+        <div class="subcard" style="margin-top:8px;">
+          <div class="metric-row">
+            <span>${escapeHtml(t('btMatched'))}: <strong>${escapeHtml(bt.matched_count)}/${escapeHtml(bt.total_historical)}</strong></span>
+            <span>${escapeHtml(t('btUnknown'))}: <strong>${escapeHtml(bt.unknown_count)}</strong></span>
+            <span>${escapeHtml(t('btPruned'))}: <strong>${escapeHtml(bt.pruned_count)}</strong></span>
+            <span>${escapeHtml(t('btRegress'))}: <span class="badge ${bt.potential_regressions === 0 ? 'b-pass' : 'b-fail'}">${escapeHtml(bt.potential_regressions ?? 0)}</span></span>
+            <span>${escapeHtml(t('btAllMapped'))}: <span class="badge ${bt.all_mapped ? 'b-pass' : 'b-warn'}">${escapeHtml(bt.all_mapped ? t('yes') : t('no'))}</span></span>
+            <span>${escapeHtml(t('btSafe'))}: <span class="badge ${bt.safe_to_adopt ? 'b-pass' : 'b-warn'}">${escapeHtml(bt.safe_to_adopt ? t('yes') : t('no'))}</span></span>
+          </div>
+        </div>` : '';
+      const sr = p.suggested_rule || {};
+      return `
+      <div class="subcard">
+        <div class="subcard-head">
+          <div><strong>${escapeHtml(p.kind)}</strong> <span class="badge b-warn">${escapeHtml(p.status)}</span></div>
+          <span class="muted">${escapeHtml(p.diff_tag)}</span>
+        </div>
+        <div style="font-size:13px; margin-bottom:6px;">${escapeHtml(locProposalSummary(p))}</div>
+        <div class="muted" style="font-size:12px;">
+          ${sr.name ? `<strong>${escapeHtml(sr.name)}</strong> · ` : ''}
+          ${sr.precondition ? `<span class="code-pill">${escapeHtml(sr.precondition)}</span>` : ''}
+          ${sr.body ? `<div style="margin-top:4px;">${escapeHtml(sr.body)}</div>` : ''}
+        </div>
+        ${btHtml}
+        <div class="row" style="margin-top:8px; margin-bottom:0;">
+          <button class="secondary" onclick="backtest('${escapeHtml(p.proposal_id)}')">${escapeHtml(t('btnBacktest'))}</button>
+          <button onclick="adopt('${escapeHtml(p.proposal_id)}')">${escapeHtml(t('btnAdopt'))}</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+}
+
+function renderAstVisual(res) {
+  LAST_AST = res;
+  const leaves = res.leaves || [];
+  document.getElementById('astVisual').innerHTML = leaves.length
+    ? `<div class="row" style="margin-top:6px;">` + leaves.map(l =>
+        l.mapped
+          ? `<span class="badge b-pass">${escapeHtml(l.raw_phrase)} → ${escapeHtml(locEntityShort(l.entity))}.${escapeHtml(locProp(l.prop))} ${escapeHtml(l.op)} ${escapeHtml(l.value)}</span>`
+          : `<span class="badge b-warn">${escapeHtml(locPhrase(l.raw_phrase))} → UNKNOWN</span>`
+      ).join('') + `</div>`
+    : `<div class="muted">${escapeHtml(t('noneText'))}</div>`;
+  document.getElementById('astOut').textContent = JSON.stringify(res, null, 2);
+}
+
+function renderAuditVisual(res) {
+  LAST_AUDIT = res;
+  const ruleNames = {};
+  if (STATE && STATE.rules) {
+    for (const rawR of STATE.rules) {
+      const r = locRule(rawR);
+      ruleNames[r.id] = r.name;
+    }
+  }
+  const renderRuleBadges = (ids, cls) => ids && ids.length
+    ? ids.map(id => `<div style="margin-bottom:4px;"><span class="badge ${cls}">${escapeHtml(id)}</span> <span class="muted">${escapeHtml(ruleNames[id] || '')}</span></div>`).join('')
+    : `<span class="muted">${escapeHtml(t('noneText'))}</span>`;
+
+  const resolvedSet = new Set(res.left_brain_resolved_rules || []);
+  const passedToLlm = (res.left_brain_passed_rules || []).filter(id => !resolvedSet.has(id));
+  const llmSaved = (res.metrics && res.metrics.llm_reduction_pct !== undefined) ? res.metrics.llm_reduction_pct : 0;
+
+  document.getElementById('auditSummary').innerHTML = `
+    <div class="row" style="align-items:center; margin-bottom:8px;">
+      <span>${escapeHtml(t('overallLabel'))}:</span>
+      <span class="badge ${badgeClassForDecision(res.overall_decision)}">${escapeHtml(res.overall_decision)}</span>
+      <span class="badge b-pass">${escapeHtml(t('llmSavedLabel'))}: ${escapeHtml(llmSaved)}%</span>
+      <span class="muted">${escapeHtml(t('elapsedLabel'))}: <strong>${escapeHtml(res.elapsed_ms)} ms</strong></span>
+      <span class="muted">ID: <span class="code-pill">${escapeHtml(res.record_id)}</span></span>
+    </div>`;
+
+  let html = `
+    <div class="gate-grid">
+      <div class="gate-col">
+        <h4 style="color:var(--muted);">${escapeHtml(t('gatePruned'))}</h4>
+        ${renderRuleBadges(res.left_brain_pruned_rules, 'b-info')}
+      </div>
+      <div class="gate-col">
+        <h4 style="color:var(--green);">${escapeHtml(t('gateSymbolic'))}</h4>
+        ${renderRuleBadges(res.left_brain_resolved_rules, 'b-pass')}
+      </div>
+      <div class="gate-col">
+        <h4 style="color:var(--accent);">${escapeHtml(t('gatePassed'))}</h4>
+        ${renderRuleBadges(passedToLlm, 'b-info')}
+      </div>
+      <div class="gate-col">
+        <h4 style="color:var(--amber);">${escapeHtml(t('gateUnknown'))}</h4>
+        ${renderRuleBadges(res.left_brain_unknown_rules, 'b-warn')}
+      </div>
+    </div>`;
+
+  const prechecks = res.precheck_findings || [];
+  if (prechecks.length) {
+    html += `<div class="muted" style="margin:10px 0 6px;"><strong>${escapeHtml(t('prechecksTitle'))}</strong></div>`;
+    html += prechecks.map(rawF => {
+      const f = locConstraint(rawF);
+      return `
+      <div class="subcard">
+        <div class="subcard-head">
+          <strong>${escapeHtml(f.id || f.constraint_id || '')} · ${escapeHtml(f.name || '')}</strong>
+          <span class="badge ${badgeClassForDecision(f.status)}">${escapeHtml(f.status)}</span>
+        </div>
+        ${f.detail ? `<div class="muted" style="font-size:12px;"><span class="code-pill">${escapeHtml(f.detail)}</span></div>` : ''}
+        ${f.message ? `<div style="font-size:13px; color:var(--red); margin-top:4px;">${escapeHtml(f.message)}</div>` : ''}
+      </div>`;
+    }).join('');
+  }
+
+  const items = res.item_results || [];
+  if (items.length) {
+    html += `<div class="muted" style="margin:10px 0 6px;"><strong>${escapeHtml(t('verdictsTitle'))}</strong></div>`;
+    html += items.map(it => {
+      const isLeft = it.resolved_by === 'LEFT_BRAIN_SYMBOLIC';
+      const brainBadge = isLeft
+        ? `<span class="badge b-pass">${escapeHtml(t('resolvedLeft'))}</span>`
+        : `<span class="badge b-info">${escapeHtml(t('resolvedRight'))}</span>`;
+      const dispName = ruleNames[it.rule_id] || it.rule_name;
+      return `
+      <div class="subcard">
+        <div class="subcard-head">
+          <div><strong>${escapeHtml(it.rule_id)}</strong> · ${escapeHtml(dispName)}</div>
+          <div>
+            ${brainBadge}
+            <span class="badge b-info">Gate: ${escapeHtml(it.gate_state)}</span>
+            <span class="badge ${badgeClassForDecision(it.decision)}">${escapeHtml(it.decision)}</span>
+          </div>
+        </div>
+        <div style="font-size:13px;">${escapeHtml(locReason(it.reason))}</div>
+        ${(it.evidence && it.evidence.length) ? `<div class="muted" style="margin-top:4px;">${it.evidence.map(e => `<span class="code-pill">${escapeHtml(e)}</span>`).join(' ')}</div>` : ''}
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('auditVisual').innerHTML = html;
+  document.getElementById('auditOut').textContent = JSON.stringify(res, null, 2);
+}
+
+// Interactive 5-Step Spotlight Tour
+function clearTourSpotlights() {
+  document.querySelectorAll('.tour-spotlight').forEach(el => el.classList.remove('tour-spotlight'));
+}
+
+function renderTourStep() {
+  const steps = t('tourSteps');
+  if (TOUR_IDX < 0 || TOUR_IDX >= steps.length) { endTour(); return; }
+  const s = steps[TOUR_IDX];
+  showTab(s.tab);
+  clearTourSpotlights();
+
+  document.getElementById('tourCoach').classList.remove('hidden');
+  document.getElementById('tourStepBadge').textContent = `${TOUR_IDX + 1} / ${steps.length}`;
+  document.getElementById('tourStepTitle').textContent = s.title;
+  document.getElementById('tourStepBody').textContent = s.body;
+  document.getElementById('btnTourPrev').disabled = TOUR_IDX === 0;
+  document.getElementById('btnTourNext').disabled = TOUR_IDX === steps.length - 1;
+
+  const targetEl = document.getElementById(s.target);
+  if (targetEl) {
+    targetEl.classList.add('tour-spotlight');
+    targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+function startTour() { TOUR_IDX = 0; renderTourStep(); }
+function nextTourStep() { if (TOUR_IDX < t('tourSteps').length - 1) { TOUR_IDX++; renderTourStep(); } }
+function prevTourStep() { if (TOUR_IDX > 0) { TOUR_IDX--; renderTourStep(); } }
+function endTour() { TOUR_IDX = -1; clearTourSpotlights(); document.getElementById('tourCoach').classList.add('hidden'); }
+
+async function runTourAutoAction() {
+  if (!STATE) await refresh();
+  if (TOUR_IDX === 0) {
+    nextTourStep();
+  } else if (TOUR_IDX === 1) {
+    const unmapped = (STATE.coverage && STATE.coverage.unmapped_phrases) || [];
+    if (unmapped.length) {
+      prefillAlias(unmapped[0]);
+      await addAlias();
+    }
+    nextTourStep();
+  } else if (TOUR_IDX === 2) {
+    const idx = STATE.sample_records.length >= 3 ? 2 : 0;
+    loadSample(idx);
+    await compilePrecond();
+    await runAudit();
+    nextTourStep();
+  } else if (TOUR_IDX === 3) {
+    // Also run Sample 2 (domestic meal) if available so Flywheel has a clean mismatch target
+    if (STATE.sample_records.length >= 2) {
+      loadSample(1);
+      await runAudit();
+    }
+    nextTourStep();
+  } else if (TOUR_IDX === 4) {
+    const runs = STATE.runs || [];
+    if (runs.length) {
+      document.getElementById('runSelect').value = runs[runs.length - 1].run_id;
+    }
+    document.getElementById('fbReason').value = (I18N[LANG].defaultFbReason[STATE.current_domain]) || '';
+    await submitFeedback();
+  }
+}
+
+async function refresh() { render(await api('/api/state')); }
+
+async function switchDomain(domain) {
+  document.getElementById('recordInput').value = '';
+  document.getElementById('fbReason').value = '';
+  document.getElementById('precondInput').value = (I18N[LANG].defaultPrecond[domain]) || '';
+  LAST_AUDIT = null;
+  LAST_AST = null;
+  document.getElementById('auditVisual').innerHTML = '';
+  document.getElementById('auditOut').textContent = '';
+  document.getElementById('astVisual').innerHTML = '';
+  document.getElementById('astOut').textContent = '...';
+  document.getElementById('auditSummary').textContent = t('t2TraceEmpty');
+  render(await api('/api/switch-domain', {domain}));
+}
+
+async function resetDemo() {
+  endTour();
+  const res = await api('/api/reset', {});
+  document.getElementById('recordInput').value = '';
+  document.getElementById('fbReason').value = '';
+  document.getElementById('aliasText').value = '';
+  document.getElementById('precondInput').value = (I18N[LANG].defaultPrecond[res.current_domain]) || '';
+  LAST_AUDIT = null;
+  LAST_AST = null;
+  document.getElementById('auditVisual').innerHTML = '';
+  document.getElementById('auditOut').textContent = '';
+  document.getElementById('astVisual').innerHTML = '';
+  document.getElementById('astOut').textContent = '...';
+  document.getElementById('auditSummary').textContent = t('t2TraceEmpty');
+  render(res);
+}
+
+function loadSample(idx) {
+  if (STATE && STATE.sample_records[idx]) {
+    document.getElementById('recordInput').value = JSON.stringify(STATE.sample_records[idx], null, 2);
+  }
+}
+
+async function addAlias() {
+  const entity = document.getElementById('aliasEntity').value.trim();
+  const prop = document.getElementById('aliasProp').value.trim();
+  const alias = document.getElementById('aliasText').value.trim();
+  if (!entity || !prop || !alias) return alert(t('alertFillAlias'));
+  render(await api('/api/ontology/alias', {entity, prop, alias}));
+}
+
+async function compilePrecond() {
+  const res = await api('/api/compile', {precondition: document.getElementById('precondInput').value});
+  renderAstVisual(res);
+}
+
+async function runAudit() {
+  let record;
+  try { record = JSON.parse(document.getElementById('recordInput').value); }
+  catch (e) { return alert(t('alertInvalidJson')); }
+  const res = await api('/api/audit', {record});
+  renderAuditVisual(res);
+  await refresh();
+}
+
+async function submitFeedback() {
+  const run_id = document.getElementById('runSelect').value;
+  if (!run_id) return alert(t('alertRunFirst'));
+  const truth_decision = document.getElementById('truthSelect').value;
+  const reason = document.getElementById('fbReason').value;
+  const res = await api('/api/feedback', {run_id, truth_decision, reason, missed_rule_hint: reason});
+  if (res.matched) alert(t('alertMatched'));
+  await refresh();
+}
+
+async function backtest(proposal_id) { await api('/api/proposals/backtest', {proposal_id}); await refresh(); }
+async function adopt(proposal_id) { render(await api('/api/proposals/adopt', {proposal_id})); }
+
+applyStaticI18n();
+refresh();
+</script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+"""Lightweight domain-agnostic TBox ontology metamodel."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+
+@dataclass
+class PropertyDef:
+    """Attribute definition inside an entity."""
+
+    name: str
+    type: str = "string"
+    aliases: list[str] = field(default_factory=list)
+    value_aliases: dict[str, str] = field(default_factory=dict)
+    source_keys: list[str] = field(default_factory=list)
+    required: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "type": self.type,
+            "aliases": list(self.aliases),
+            "value_aliases": dict(self.value_aliases),
+            "source_keys": list(self.source_keys),
+            "required": self.required,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> PropertyDef:
+        return cls(
+            name=data["name"],
+            type=data.get("type", "string"),
+            aliases=list(data.get("aliases", [])),
+            value_aliases=dict(data.get("value_aliases", {})),
+            source_keys=list(data.get("source_keys", [])),
+            required=bool(data.get("required", False)),
+        )
+
+
+@dataclass
+class EntityDef:
+    """Entity definition (scalar or collection) in a lightweight ontology."""
+
+    name: str
+    aliases: list[str] = field(default_factory=list)
+    is_collection: bool = False
+    source_keys: list[str] = field(default_factory=list)
+    properties: dict[str, PropertyDef] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "aliases": list(self.aliases),
+            "is_collection": self.is_collection,
+            "source_keys": list(self.source_keys),
+            "properties": {k: v.to_dict() for k, v in self.properties.items()},
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> EntityDef:
+        raw_props = data.get("properties", {})
+        props = {
+            k: PropertyDef.from_dict(v if isinstance(v, dict) else {"name": k})
+            for k, v in raw_props.items()
+        }
+        return cls(
+            name=data["name"],
+            aliases=list(data.get("aliases", [])),
+            is_collection=bool(data.get("is_collection", False)),
+            source_keys=list(data.get("source_keys", [])),
+            properties=props,
+        )
+
+
+@dataclass
+class RelationDef:
+    """Directed semantic relation between two entities."""
+
+    name: str
+    source_entity: str
+    target_entity: str
+    description: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "source_entity": self.source_entity,
+            "target_entity": self.target_entity,
+            "description": self.description,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> RelationDef:
+        return cls(
+            name=data["name"],
+            source_entity=data["source_entity"],
+            target_entity=data["target_entity"],
+            description=data.get("description", ""),
+        )
+
+
+@dataclass
+class ConstraintDef:
+    """Declarative cross-field or cross-entity deterministic check."""
+
+    id: str
+    name: str
+    kind: str  # "sum_equals" | "unique_field" | "max_value" | "required_if"
+    config: dict[str, Any] = field(default_factory=dict)
+    message: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "name": self.name,
+            "kind": self.kind,
+            "config": dict(self.config),
+            "message": self.message,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> ConstraintDef:
+        return cls(
+            id=data["id"],
+            name=data["name"],
+            kind=data["kind"],
+            config=dict(data.get("config", {})),
+            message=data.get("message", ""),
+        )
+
+
+@dataclass
+class Ontology:
+    """Lightweight TBox ontology: entities, relations, aliases, and deterministic constraints."""
+
+    domain: str
+    version: int = 1
+    entities: dict[str, EntityDef] = field(default_factory=dict)
+    relations: list[RelationDef] = field(default_factory=list)
+    constraints: list[ConstraintDef] = field(default_factory=list)
+
+    def resolve_phrase(self, phrase: str) -> tuple[str, str] | None:
+        """Resolve a natural-language phrase or alias to (entity_name, property_name)."""
+        norm = phrase.strip().lower()
+        if not norm:
+            return None
+
+        # Exact dot-notation match: entity.prop
+        if "." in norm:
+            ent_part, prop_part = norm.split(".", 1)
+            for ent_name, ent in self.entities.items():
+                if ent_name.lower() == ent_part or ent_part in [a.lower() for a in ent.aliases]:
+                    for prop_name, prop in ent.properties.items():
+                        if prop_name.lower() == prop_part or prop_part in [
+                            a.lower() for a in prop.aliases
+                        ]:
+                            return (ent_name, prop_name)
+
+        # Longest alias match across all properties
+        best_match: tuple[int, str, str] | None = None
+        for ent_name, ent in self.entities.items():
+            for prop_name, prop in ent.properties.items():
+                candidates = [prop_name, *prop.aliases, *prop.source_keys]
+                for cand in candidates:
+                    c_low = cand.strip().lower()
+                    if not c_low:
+                        continue
+                    if norm == c_low or c_low in norm:
+                        score = len(c_low)
+                        if best_match is None or score > best_match[0]:
+                            best_match = (score, ent_name, prop_name)
+        if best_match:
+            return (best_match[1], best_match[2])
+        return None
+
+    def normalize_value(self, entity_name: str, prop_name: str, raw_value: Any) -> Any:
+        """Normalize raw codes/slang using property value_aliases."""
+        ent = self.entities.get(entity_name)
+        if not ent:
+            return raw_value
+        prop = ent.properties.get(prop_name)
+        if not prop or raw_value is None:
+            return raw_value
+
+        if isinstance(raw_value, str):
+            stripped = raw_value.strip()
+            for alias_key, canonical in prop.value_aliases.items():
+                if stripped.lower() == alias_key.strip().lower():
+                    return canonical
+            return stripped
+        return raw_value
+
+    def add_alias(self, entity_name: str, prop_name: str, alias: str, value_alias: tuple[str, str] | None = None) -> int:
+        """Hot-patch a phrase alias or value alias and bump ontology version."""
+        ent = self.entities.get(entity_name)
+        if not ent:
+            raise KeyError(f"Unknown entity: {entity_name}")
+        prop = ent.properties.get(prop_name)
+        if not prop:
+            raise KeyError(f"Unknown property: {entity_name}.{prop_name}")
+
+        cleaned = alias.strip()
+        if cleaned and cleaned not in prop.aliases:
+            prop.aliases.append(cleaned)
+        if value_alias is not None:
+            raw_k, canon_v = value_alias
+            prop.value_aliases[raw_k.strip()] = canon_v.strip()
+        self.version += 1
+        return self.version
+
+    def add_property(self, entity_name: str, prop: PropertyDef) -> int:
+        """Hot-add or update a property on an entity and bump ontology version."""
+        ent = self.entities.get(entity_name)
+        if not ent:
+            raise KeyError(f"Unknown entity: {entity_name}")
+        ent.properties[prop.name] = prop
+        self.version += 1
+        return self.version
+
+    def to_schema_prompt(self) -> str:
+        """Render a concise schema prompt for LLM rule grounding and diagnosis."""
+        lines = [f"Domain: {self.domain} (v{self.version})", "Entities:"]
+        for ent_name, ent in self.entities.items():
+            kind = "collection" if ent.is_collection else "scalar"
+            lines.append(f"- {ent_name} ({kind}, aliases={ent.aliases})")
+            for prop_name, prop in ent.properties.items():
+                va = f", value_aliases={prop.value_aliases}" if prop.value_aliases else ""
+                lines.append(
+                    f"  * {prop_name}: {prop.type} (aliases={prop.aliases}{va})"
+                )
+        if self.constraints:
+            lines.append("Deterministic Constraints:")
+            for c in self.constraints:
+                lines.append(f"- [{c.kind}] {c.name}: {c.message}")
+        return "\n".join(lines)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "domain": self.domain,
+            "version": self.version,
+            "entities": {k: v.to_dict() for k, v in self.entities.items()},
+            "relations": [r.to_dict() for r in self.relations],
+            "constraints": [c.to_dict() for c in self.constraints],
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Ontology:
+        entities = {
+            k: EntityDef.from_dict(v) for k, v in data.get("entities", {}).items()
+        }
+        relations = [RelationDef.from_dict(r) for r in data.get("relations", [])]
+        constraints = [ConstraintDef.from_dict(c) for c in data.get("constraints", [])]
+        return cls(
+            domain=data["domain"],
+            version=int(data.get("version", 1)),
+            entities=entities,
+            relations=relations,
+            constraints=constraints,
+        )

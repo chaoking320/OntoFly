@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ontofly"
+version = "0.2.0"
+description = "Zero-dependency Neuro-Symbolic rule & guardrail middleware for AI Agents: Lightweight Ontology, 0ms 3-valued AST pruning, L1 symbolic execution, and a ground-truth self-evolving flywheel."
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.10"
+authors = [
+  {name = "chaoking320"}
+]
+keywords = ["ontology", "knowledge-flywheel", "neuro-symbolic", "ai-agents", "guardrails", "llm", "rag", "rule-engine", "ragflow"]
+dependencies = []
+
+[project.optional-dependencies]
+openai = []
+studio = []
+ragflow = []
+yaml = ["pyyaml>=6.0"]
+dev = ["pytest>=7.0"]
+
+[project.urls]
+Homepage = "https://github.com/chaoking320/OntoFly"
+Repository = "https://github.com/chaoking320/OntoFly"
+Issues = "https://github.com/chaoking320/OntoFly/issues"
+
+[project.scripts]
+ontofly = "ontofly.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ontofly = ["studio/*.html"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
