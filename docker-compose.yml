@@ -1,0 +1,16 @@
+services:
+  ontofly:
+    build: .
+    container_name: ontofly-studio
+    ports:
+      - "8765:8765"
+    volumes:
+      - ./data:/data
+      # - ./examples:/app/examples
+    environment:
+      - PYTHONUNBUFFERED=1
+      # Optional: enable a real OpenAI-compatible LLM (defaults to zero-key heuristic mode)
+      # - OPENAI_API_KEY=sk-...
+      # - OPENAI_BASE_URL=https://api.openai.com/v1
+      # - ONTOFLY_MODEL=gpt-4o-mini
+    restart: unless-stopped

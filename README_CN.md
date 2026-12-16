@@ -1,10 +1,12 @@
 # OntoFly
 
 > **面向 AI Agent 与企业决策的神经符号知识飞轮中间件**  
-> 轻本体（Lightweight Ontology）+ 三值逻辑 AST 左脑（L1 符号直出）+ 大模型右脑 + 真值驱动自进化飞轮。
+> 轻本体知识图谱 + 三值逻辑 AST 左脑（L1 符号直出）+ 大模型右脑 + 真值自进化飞轮 + 内置 MCP Server。
 
 [![CI](https://github.com/chaoking320/OntoFly/actions/workflows/ci.yml/badge.svg)](https://github.com/chaoking320/OntoFly/actions/workflows/ci.yml)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-ontofly.demo.shanyiai.site-brightgreen.svg)](https://ontofly.demo.shanyiai.site)
+[![MCP Ready](https://img.shields.io/badge/MCP-stdio%20Server-blueviolet.svg)](#2-mcp-server直接接入-claude-desktop--cursor--任意-agent)
+[![Docker Ready](https://img.shields.io/badge/Docker-Compose%20Ready-2496ED.svg)](#3-docker-一键部署)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen.svg)](#5-分钟快速上手零外部依赖)
 [![License](https://img.shields.io/badge/license-Apache--2.0-orange.svg)](LICENSE)
@@ -20,7 +22,7 @@ AI 落地到业务审核、风控和 Agent 工具护栏时，经常卡在三难�
 - **传统规则引擎（Drools / OPA）**：每条 `if/else` 都要工程师硬编码，遇到缺失字段要么报错要么静默跳过，也读不懂非结构化附件/备注。
 - **重型 OWL / 知识图谱**：动辄建模 6–12 个月，业务一变就陷入维护地狱。
 
-**OntoFly** 把两边优势合二为一，提供 **零外部依赖的 Python 中间件 + 内置中英双语 Studio 控制台**：
+**OntoFly** 把两边优势合二为一，提供 **零外部依赖的 Python 中间件 + 暗黑蓝图 Studio 控制台 + 标准 MCP Server**：
 
 | 维度 | 传统规则引擎 (Drools) | 朴素 RAG + LLM | **OntoFly（神经符号知识飞轮）** |
 | :--- | :--- | :--- | :--- |
@@ -32,11 +34,13 @@ AI 落地到业务审核、风控和 Agent 工具护栏时，经常卡在三难�
 
 ---
 
-## 内置可视化 Studio 预览
+## Studio 控制台预览
 
-![OntoFly Studio Preview](docs/assets/studio-preview.png)
+### 1. 轻本体知识图谱（实体 · 流动语义关系 · 跨实体硬约束桥）
+![OntoFly Ontology Blueprint Graph](docs/assets/studio-ontology.png)
 
-> 自带 **中文 / EN 一键切换**、`3 步看懂 OntoFly` 交互式引导、4 列左脑执行追踪、确定性约束预检与真值飞轮回测台。
+### 2. 双脑执行流水线（0ms 剪枝 · L1 符号直出 · 确定性算账拦截）
+![OntoFly Dual-Brain Pipeline](docs/assets/studio-dualbrain.png)
 
 ---
 
@@ -60,9 +64,8 @@ python -m ontofly benchmark --domain expense
 python -m ontofly serve --domain expense --port 8765
 ```
 
-如需接入真实大模型（任意 OpenAI 兼容接口）：
+如需接入真实大模型（OpenAI / DeepSeek / 通义千问等任意 OpenAI 兼容接口）：
 ```bash
-# Linux / macOS
 export OPENAI_API_KEY="sk-..."
 export OPENAI_BASE_URL="https://api.openai.com/v1"
 export ONTOFLY_MODEL="gpt-4o-mini"
@@ -71,21 +74,74 @@ Windows PowerShell 请使用 `$env:OPENAI_API_KEY = "sk-..."`。
 
 ---
 
-## 声明式通用领域包（无需写 Python 代码）
+## 4 种开箱即用的接入与部署方式
 
-你可以用一份标准 JSON 文件定义任何场景（AI Agent 工具护栏、财务审核、合同风控、客服质检），参考 [examples/agent_guardrail_pack.json](examples/agent_guardrail_pack.json)：
+### 1. Python SDK（5 行代码嵌入任意 Python 应用 / LangGraph / FastAPI）
+用一份可移植 JSON 领域包定义本体与规则（参考 [examples/agent_guardrail_pack.json](examples/agent_guardrail_pack.json)）：
 
 ```python
-from ontofly import DualBrainEngine, load_domain_pack
-from ontofly.adapters.standalone import HeuristicLLMAdapter, PlainTextParserAdapter
+from ontofly import DualBrainEngine, FlywheelLoop, GroundTruthFeedback, load_domain_pack
+from ontofly.adapters.standalone import OpenAICompatLLMAdapter, PlainTextParserAdapter
 
 pack = load_domain_pack("examples/agent_guardrail_pack.json")
-engine = DualBrainEngine(pack["ontology"], HeuristicLLMAdapter(), PlainTextParserAdapter())
+llm = OpenAICompatLLMAdapter()  # 未配置 OPENAI_API_KEY 时自动降级为启发式兜底
+engine = DualBrainEngine(pack["ontology"], llm, PlainTextParserAdapter())
 engine.compile_rules(pack["rules"])
 
-result = engine.audit(pack["records"][0], pack["rules"])
-print(result.overall_decision, result.metrics)
+# 1) 执行双脑护栏审核
+res = engine.audit(pack["records"][0], pack["rules"])
+print(res.overall_decision, res.metrics)
 # FAIL {'total_rules': 3, 'pruned_count': 1, 'left_resolved_count': 1, 'right_brain_count': 1, 'llm_reduction_pct': 66.7}
+
+# 2) 真值反馈驱动飞轮进化
+fw = FlywheelLoop(pack["ontology"], llm)
+proposal = fw.record_feedback(res, GroundTruthFeedback(res.run_id, res.record_id, "PASS", "紧急变更已获口头特批"), pack["rules"])
+```
+
+### 2. MCP Server（直接接入 Claude Desktop / Cursor / 任意 MCP Agent）
+OntoFly 内置**零外部依赖的 JSON-RPC 2.0 MCP stdio 服务端**，暴露 `ontofly_get_ontology`、`ontofly_compile_precondition`、`ontofly_audit`、`ontofly_submit_feedback` 四个标准工具。
+
+直接启动：
+```bash
+python -m ontofly mcp --domain agent_guardrail
+```
+
+或粘贴到 `claude_desktop_config.json` / Cursor `mcp.json`：
+```json
+{
+  "mcpServers": {
+    "ontofly": {
+      "command": "python",
+      "args": ["-m", "ontofly", "mcp", "--domain", "agent_guardrail"],
+      "env": {
+        "PYTHONPATH": "/path/to/OntoFly/src"
+      }
+    }
+  }
+}
+```
+
+### 3. Docker 一键部署
+支持容器化一键拉起 Studio 与 HTTP 服务，数据自动持久化到 `./data/ontofly.db`：
+
+```bash
+docker compose up -d
+# 访问 http://localhost:8765
+```
+
+### 4. HTTP REST API（Java / Go / Node.js 等跨语言系统直接调用）
+启动 `ontofly serve` 或 Docker 后，任意语言可通过标准 HTTP 接口调用：
+
+```bash
+# 审核一条业务单据
+curl -s -X POST http://127.0.0.1:8765/api/audit \
+  -H "Content-Type: application/json" \
+  -d '{"record": {"record_id": "EXP-1", "header": {"dest_country": "VN", "total_amount": 1800}, "lines": [{"category": "lodging", "amount": 1800}], "invoices": [{"invoice_no": "INV-1", "amount": 1800}]}}'
+
+# 实时编译自然语言规则前置条件
+curl -s -X POST http://127.0.0.1:8765/api/compile \
+  -H "Content-Type: application/json" \
+  -d '{"precondition": "出差国家 = 越南 AND 费用类别 = 住宿"}'
 ```
 
 ---
@@ -93,23 +149,23 @@ print(result.overall_decision, result.metrics)
 ## 核心架构：Core + 5 个标准 SPI 接口
 
 ```text
-+-----------------------------------------------------------------------+
-|  内置 Studio UI (`ontofly serve`)  |  AI Agents / RAGFlow / 业务系统   |
-+-----------------------------------------------------------------------+
-|  OntoFly Core（纯 Python，零外部依赖）                                  |
-|  - 轻本体（TBox + 别名映射 + 值归一化 + 热更新版本快照）                 |
-|  - 递归下降三值 AST 引擎（支持嵌套括号，输出 TRUE / FALSE / UNKNOWN）    |
-|  - L1 符号直出 + 瞬时 FactGraph 抽取 + 确定性 ConstraintEngine          |
-|  - DualBrainEngine（0ms 左脑门控 & L1 直出 + 大模型右脑精审）            |
-|  - Ground-Truth Flywheel（人机 Diff -> 规则提案 -> 历史真值回归回测）    |
-+-----------------------------------------------------------------------+
-|  5 个可插拔 SPI 接口（Ports & Adapters）                                |
-|  1. StoragePort  (默认 SQLite / 可接 MySQL / PostgreSQL)              |
-|  2. SearchPort   (默认内存检索 / 可接 Elasticsearch / Qdrant)           |
-|  3. LLMPort      (默认启发式或 OpenAI 兼容 / 可接 RAGFlow LLMBundle)    |
-|  4. ParserPort   (默认纯文本 / 可接 RAGFlow DeepDoc OCR)               |
-|  5. LockPort     (默认线程锁 / 可接 Redis 分布式锁)                      |
-+-----------------------------------------------------------------------+
++-------------------------------------------------------------------------+
+|  内置 Studio (`ontofly serve`) | MCP (`ontofly mcp`) | REST / SDK       |
++-------------------------------------------------------------------------+
+|  OntoFly Core（纯 Python，零外部依赖）                                    |
+|  - 轻本体（TBox + 别名映射 + 值归一化 + 热更新版本快照）                   |
+|  - 递归下降三值 AST 引擎（支持嵌套括号，输出 TRUE / FALSE / UNKNOWN）      |
+|  - L1 符号直出 + 瞬时 FactGraph 抽取 + 确定性 ConstraintEngine            |
+|  - DualBrainEngine（0ms 左脑门控 & L1 直出 + 大模型右脑精审）              |
+|  - Ground-Truth Flywheel（人机 Diff -> 规则提案 -> 历史真值回归回测）      |
++-------------------------------------------------------------------------+
+|  5 个可插拔 SPI 接口（Ports & Adapters）                                  |
+|  1. StoragePort  (默认 SQLite / 可接 MySQL / PostgreSQL)                |
+|  2. SearchPort   (默认内存检索 / 可接 Elasticsearch / Qdrant)             |
+|  3. LLMPort      (默认启发式或 OpenAI 兼容 / 可接 RAGFlow LLMBundle)      |
+|  4. ParserPort   (默认纯文本 / 可接 RAGFlow DeepDoc OCR)                 |
+|  5. LockPort     (默认线程锁 / 可接 Redis 分布式锁)                        |
++-------------------------------------------------------------------------+
 ```
 
 ---
@@ -117,8 +173,9 @@ print(result.overall_decision, result.metrics)
 ## 路线图（Roadmap）
 
 - [x] **v0.1**：轻本体、三值 AST 左脑、双脑引擎、真值飞轮、Studio UI、RAGFlow 适配器
-- [x] **v0.2**：支持括号嵌套的递归下降 AST、L1 符号直出（`0ms / 0 Token`）、带误杀回归检测的回测、JSON 领域包（含 `agent_guardrail` 案例）、中英双语 Studio 引导界面、`benchmark` CLI
-- [ ] **v0.3**：提供标准 **MCP Server（`ontofly mcp`）** 直接挂给 Claude / Cursor / LangGraph / Dify；支持 AST 跨字段算术表达式（如 `住宿费 > 天数 * 500`）；飞轮自动提议本体别名补全
+- [x] **v0.2**：支持括号嵌套的递归下降 AST、L1 符号直出（`0ms / 0 Token`）、带误杀回归检测的回测、JSON 领域包（含 `agent_guardrail` 案例）、`benchmark` CLI
+- [x] **v0.3**：零依赖 **MCP stdio Server（`ontofly mcp`）**、**Dockerfile & Docker Compose 一键部署**、Obsidian 蓝图本体图谱 UI、5 步交互式新手引导、全量中英双语数据本地化
+- [ ] **v0.4**：支持 AST 跨字段算术表达式（如 `住宿费 > 天数 * 500`）、YAML 原生领域包、飞轮自动提议本体别名补全
 
 ---
 

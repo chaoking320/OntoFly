@@ -11,6 +11,7 @@ from .core.dual_brain import DualBrainEngine
 from .core.flywheel import FlywheelLoop
 from .core.pack import load_domain_pack
 from .demos import get_expense_demo, get_workorder_demo
+from .mcp_server import serve_mcp
 from .studio.server import serve_studio
 
 
@@ -125,6 +126,11 @@ def main(argv: list[str] | None = None) -> int:
     p_bench.add_argument("--domain", choices=["expense", "workorder"], default="expense")
     p_bench.add_argument("--pack", default=None, help="Path to a JSON/YAML domain pack")
 
+    p_mcp = sub.add_parser("mcp", help="Run the built-in zero-dependency MCP stdio server")
+    p_mcp.add_argument("--domain", default="expense")
+    p_mcp.add_argument("--pack", default=None, help="Optional JSON/YAML domain pack to load")
+    p_mcp.add_argument("--db", default=":memory:", help="SQLite DB path (default :memory:)")
+
     args = parser.parse_args(argv)
     if args.command == "demo":
         return run_demo(args.domain, pack=args.pack)
@@ -133,6 +139,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "benchmark":
         return run_benchmark(args.domain, pack=args.pack)
+    if args.command == "mcp":
+        serve_mcp(domain=args.domain, pack_path=args.pack, db_path=args.db)
+        return 0
     return 1
 
 

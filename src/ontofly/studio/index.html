@@ -6,112 +6,330 @@
 <title>OntoFly Studio — Neuro-Symbolic Knowledge Flywheel</title>
 <style>
   :root {
-    --bg: #0f172a; --card: #1e293b; --card-alt: #0b1324; --border: #334155;
-    --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8;
-    --green: #22c55e; --amber: #f59e0b; --red: #ef4444;
+    --bg: #060913;
+    --surface: #0d1424;
+    --surface-2: #111b30;
+    --surface-glass: rgba(13, 20, 36, 0.78);
+    --border: rgba(148, 163, 184, 0.14);
+    --border-bright: rgba(56, 189, 248, 0.42);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --indigo: #818cf8;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #f43f5e;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; }
-  header { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; background: #020617; border-bottom: 1px solid var(--border); gap: 12px; flex-wrap: wrap; }
-  .brand { font-weight: 700; font-size: 18px; color: var(--accent); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .brand span.sub { color: var(--muted); font-weight: 400; font-size: 13px; }
+  body {
+    margin: 0;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background:
+      radial-gradient(900px 420px at 18% -10%, rgba(56, 189, 248, 0.12), transparent 60%),
+      radial-gradient(760px 380px at 85% -8%, rgba(129, 140, 248, 0.10), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    background: rgba(6, 9, 19, 0.82);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .logo-mark {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(135deg, #38bdf8, #818cf8);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 14px; color: #060913;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+  }
+  .brand-name { font-weight: 700; font-size: 16px; letter-spacing: -0.02em; color: #fff; }
+  .brand-sub { color: var(--muted); font-size: 12.5px; }
   .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  select, input, textarea, button { font: inherit; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); padding: 7px 11px; }
-  button { cursor: pointer; background: #0284c7; border-color: #0284c7; font-weight: 600; transition: all 0.15s; }
-  button:hover { background: #0369a1; }
-  button.secondary { background: transparent; border-color: var(--border); color: var(--text); }
+
+  select, input, textarea, button {
+    font: inherit;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 7px 11px;
+    font-size: 13px;
+  }
+  select:focus, input:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.16);
+  }
+  button {
+    cursor: pointer;
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    font-weight: 600;
+    color: #fff;
+    transition: transform 0.12s ease, filter 0.15s ease, border-color 0.15s ease;
+  }
+  button:hover { filter: brightness(1.1); }
+  button:active { transform: translateY(1px); }
+  button.secondary {
+    background: rgba(15, 23, 42, 0.7);
+    border-color: var(--border);
+    color: var(--text);
+  }
   button.secondary:hover { border-color: var(--accent); color: var(--accent); }
-  button.tour-cta { background: linear-gradient(135deg, #0ea5e9, #22c55e); border: none; color: #020617; font-weight: 700; padding: 6px 12px; font-size: 13px; }
-  button.tour-cta:hover { filter: brightness(1.08); }
-  .lang-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
-  .lang-switch button { border: none; border-radius: 0; background: transparent; color: var(--muted); padding: 5px 10px; font-size: 13px; }
+  button.tour-cta {
+    background: linear-gradient(135deg, #38bdf8, #10b981);
+    border: none;
+    color: #04101f;
+    font-weight: 700;
+    padding: 6px 13px;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.25);
+  }
+  .lang-switch {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .lang-switch button {
+    border: none; border-radius: 0; background: transparent;
+    color: var(--muted); padding: 5px 10px; font-size: 12px;
+  }
   .lang-switch button.active { background: #0284c7; color: #fff; }
-  nav { display: flex; gap: 8px; padding: 12px 24px; border-bottom: 1px solid var(--border); background: #0b1220; flex-wrap: wrap; }
-  .tab-btn { background: transparent; border: 1px solid transparent; color: var(--muted); padding: 8px 14px; }
-  .tab-btn.active { color: var(--accent); border-color: var(--accent); background: rgba(56,189,248,0.1); }
-  main { padding: 18px 24px 48px; max-width: 1320px; margin: 0 auto; }
-  .guide-banner { background: linear-gradient(135deg, rgba(56,189,248,0.08), rgba(34,197,94,0.05)); border: 1px solid rgba(56,189,248,0.35); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
-  .guide-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
-  .guide-title { font-weight: 700; font-size: 14px; color: var(--accent); }
-  .guide-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-  .step-btn { text-align: left; background: var(--card); border: 1px solid var(--border); padding: 10px 12px; border-radius: 8px; font-weight: 500; }
-  .step-btn:hover { border-color: var(--accent); background: rgba(56,189,248,0.08); }
-  .step-btn.active { border-color: var(--accent); background: rgba(56,189,248,0.14); box-shadow: 0 0 0 1px rgba(56,189,248,0.35); }
-  .step-btn .step-num { display: block; font-size: 11px; color: var(--accent); font-weight: 700; margin-bottom: 3px; text-transform: uppercase; }
-  .step-btn .step-desc { display: block; font-size: 12px; color: var(--muted); font-weight: 400; margin-top: 3px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+
+  main { padding: 18px 24px 48px; max-width: 1360px; margin: 0 auto; }
+
+  /* Unified 3-Stage Stepper Bar */
+  .stepper {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 780px) { .stepper { grid-template-columns: 1fr; } }
+  .step-pill {
+    text-align: left;
+    background: var(--surface-glass);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 15px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    position: relative;
+    transition: all 0.2s ease;
+  }
+  .step-pill:hover { border-color: rgba(56, 189, 248, 0.45); background: rgba(17, 27, 48, 0.85); }
+  .step-pill.active {
+    border-color: var(--accent);
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(129, 140, 248, 0.08));
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25), 0 10px 28px rgba(2, 6, 23, 0.45);
+  }
+  .step-idx {
+    width: 28px; height: 28px; flex-shrink: 0;
+    border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 12px;
+    background: rgba(148, 163, 184, 0.12);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .step-pill.active .step-idx {
+    background: linear-gradient(135deg, #38bdf8, #818cf8);
+    color: #060913;
+    border-color: transparent;
+  }
+  .step-title { font-size: 13.5px; font-weight: 700; color: #f8fafc; display: block; }
+  .step-sub { font-size: 12px; color: var(--muted); font-weight: 400; display: block; margin-top: 2px; }
+
+  /* Grid & Cards */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(390px, 1fr)); gap: 16px; }
   .full-span { grid-column: 1 / -1; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; transition: box-shadow 0.25s, border-color 0.25s; }
-  .card h3 { margin: 0 0 12px; font-size: 15px; color: var(--accent); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .card {
+    background: var(--surface-glass);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    box-shadow: 0 12px 32px rgba(2, 6, 23, 0.35);
+    transition: box-shadow 0.25s, border-color 0.25s;
+  }
+  .card h3 {
+    margin: 0 0 12px;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 9px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 600; letter-spacing: 0.01em;
+  }
   .badge.clickable { cursor: pointer; }
-  .badge.clickable:hover { filter: brightness(1.15); }
-  .b-pass { background: rgba(34,197,94,0.15); color: var(--green); }
-  .b-warn { background: rgba(245,158,11,0.15); color: var(--amber); }
-  .b-fail { background: rgba(239,68,68,0.15); color: var(--red); }
-  .b-info { background: rgba(56,189,248,0.15); color: var(--accent); }
-  pre { background: #020617; padding: 10px; border-radius: 6px; overflow: auto; font-size: 12px; border: 1px solid var(--border); margin: 8px 0 0; max-height: 360px; }
-  textarea { width: 100%; min-height: 160px; font-family: ui-monospace, monospace; font-size: 12px; }
+  .badge.clickable:hover { filter: brightness(1.18); }
+  .b-pass { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.28); }
+  .b-warn { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.28); }
+  .b-fail { background: rgba(244, 63, 94, 0.15); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.28); }
+  .b-info { background: rgba(56, 189, 248, 0.14); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25); }
+
+  pre {
+    background: #040711;
+    padding: 10px 12px;
+    border-radius: 8px;
+    overflow: auto;
+    font-size: 12px;
+    border: 1px solid var(--border);
+    margin: 8px 0 0;
+    max-height: 360px;
+    color: #cbd5e1;
+  }
+  textarea {
+    width: 100%; min-height: 170px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; background: #040711;
+  }
   .row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
   .hidden { display: none !important; }
-  .kpi { font-size: 26px; font-weight: 700; }
-  .muted { color: var(--muted); font-size: 13px; }
-  .subcard { background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; transition: border-color 0.2s; }
-  .subcard.highlight-entity { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56,189,248,0.25); }
+  .kpi { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  .subcard {
+    background: rgba(6, 10, 20, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 13px;
+    margin-bottom: 10px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .subcard.highlight-entity {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.28);
+  }
   .subcard-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+
   .gate-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
-  @media (max-width: 900px) { .gate-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 960px) { .gate-grid { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 560px) { .gate-grid { grid-template-columns: 1fr; } }
-  .gate-col { background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
-  .gate-col h4 { margin: 0 0 6px; font-size: 12px; }
+  .gate-col {
+    background: rgba(6, 10, 20, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .gate-col h4 { margin: 0 0 7px; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.03em; }
+
   .prop-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
-  .prop-table th, .prop-table td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
-  .prop-table th { color: var(--muted); font-weight: 600; }
+  .prop-table th, .prop-table td { text-align: left; padding: 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .prop-table th { color: var(--muted); font-weight: 600; font-size: 11.5px; }
   details { margin-top: 10px; }
   summary { cursor: pointer; color: var(--muted); font-size: 12px; user-select: none; }
   summary:hover { color: var(--accent); }
-  .code-pill { font-family: ui-monospace, monospace; background: #020617; border: 1px solid var(--border); padding: 1px 6px; border-radius: 4px; font-size: 12px; }
-  .metric-row { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; margin: 6px 0; }
+  .code-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: rgba(2, 6, 23, 0.9);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    color: #e2e8f0;
+  }
+  .metric-row { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; margin: 4px 0; }
 
-  /* Visual SVG Ontology Graph */
-  .graph-wrap { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 10px; overflow-x: auto; }
-  .graph-wrap svg { width: 100%; min-width: 680px; height: auto; display: block; }
-  .graph-node { cursor: pointer; }
-  .graph-node:hover rect.node-box { stroke: #38bdf8; stroke-width: 2; }
+  /* Blueprint SVG Ontology Canvas */
+  .graph-toolbar {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .graph-wrap {
+    background-color: #050811;
+    background-image: radial-gradient(rgba(56, 189, 248, 0.16) 1px, transparent 1px);
+    background-size: 20px 20px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    overflow-x: auto;
+    position: relative;
+  }
+  .graph-wrap svg { width: 100%; min-width: 760px; height: auto; display: block; }
+  .graph-node { cursor: pointer; transition: opacity 0.2s; }
+  .graph-node:hover rect.node-frame { stroke: #38bdf8; stroke-width: 2; }
+  .flow-line {
+    stroke-dasharray: 7 5;
+    animation: dashFlow 1.8s linear infinite;
+  }
+  @keyframes dashFlow {
+    from { stroke-dashoffset: 24; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* Dual-Brain Flow Header */
+  .brain-flow {
+    display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center;
+    background: rgba(6, 10, 20, 0.78);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 640px) { .brain-flow { grid-template-columns: 1fr; text-align: center; } }
+  .brain-box { font-size: 12px; }
+  .brain-box strong { display: block; font-size: 13px; }
 
   /* Interactive Spotlight Guided Tour */
   .tour-coach {
-    background: linear-gradient(135deg, rgba(14,165,233,0.16), rgba(34,197,94,0.12));
-    border: 2px solid var(--accent);
-    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(16, 185, 129, 0.12));
+    border: 1.5px solid var(--accent);
+    border-radius: 12px;
     padding: 14px 18px;
     margin-bottom: 16px;
-    box-shadow: 0 8px 28px rgba(2,6,23,0.6);
+    box-shadow: 0 14px 36px rgba(2, 6, 23, 0.65);
   }
   .tour-coach-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
   .tour-spotlight {
     border-color: #38bdf8 !important;
-    box-shadow: 0 0 0 3px rgba(56,189,248,0.45), 0 0 24px rgba(56,189,248,0.22) !important;
     animation: pulseGlow 1.8s infinite;
   }
   @keyframes pulseGlow {
-    0%, 100% { box-shadow: 0 0 0 3px rgba(56,189,248,0.45), 0 0 20px rgba(56,189,248,0.18); }
-    50% { box-shadow: 0 0 0 5px rgba(34,197,94,0.5), 0 0 28px rgba(56,189,248,0.35); }
+    0%, 100% { box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45), 0 0 22px rgba(56, 189, 248, 0.22); }
+    50% { box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.50), 0 0 32px rgba(56, 189, 248, 0.38); }
   }
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
-    OntoFly Studio
-    <span class="sub" id="brandSub">神经符号知识飞轮中间件</span>
-    <span class="badge b-info" id="llmModeBadge">-</span>
+    <span class="logo-mark">OF</span>
+    <div>
+      <div class="brand-name">OntoFly Studio <span class="badge b-info" id="llmModeBadge" style="margin-left:6px;">-</span></div>
+      <div class="brand-sub" id="brandSub">神经符号知识飞轮中间件</div>
+    </div>
   </div>
   <div class="controls">
     <span class="muted" id="domainLabel">业务场景:</span>
     <select id="domainSelect" onchange="switchDomain(this.value)"></select>
     <button class="tour-cta" id="btnStartTour" onclick="startTour()">🧭 新手引导</button>
-    <button class="secondary" id="btnResetDemo" onclick="resetDemo()" style="padding:5px 10px; font-size:13px;">重置演示</button>
+    <button class="secondary" id="btnResetDemo" onclick="resetDemo()" style="padding:6px 10px;">重置演示</button>
     <div class="lang-switch" role="group" aria-label="Language">
       <button id="btnLangZh" onclick="setLang('zh')">中文</button>
       <button id="btnLangEn" onclick="setLang('en')">EN</button>
@@ -120,12 +338,12 @@
 </header>
 
 <main>
-  <!-- Interactive Tour Coach Banner (hidden until user clicks 新手引导) -->
+  <!-- Interactive Tour Coach -->
   <section id="tourCoach" class="tour-coach hidden">
     <div class="tour-coach-head">
       <div>
         <span class="badge b-pass" id="tourStepBadge">1 / 5</span>
-        <strong id="tourStepTitle" style="margin-left:8px; color:var(--accent); font-size:15px;"></strong>
+        <strong id="tourStepTitle" style="margin-left:8px; color:var(--accent); font-size:14.5px;"></strong>
       </div>
       <div class="row" style="margin-bottom:0;">
         <button class="secondary" id="btnTourPrev" onclick="prevTourStep()">上一步</button>
@@ -134,59 +352,64 @@
         <button class="secondary" id="btnTourExit" onclick="endTour()">结束引导</button>
       </div>
     </div>
-    <div id="tourStepBody" style="font-size:13px;"></div>
+    <div id="tourStepBody" style="font-size:13px; color:#e2e8f0;"></div>
   </section>
 
-  <!-- 1-to-1 Aligned 3-Step Navigation Banner -->
-  <section class="guide-banner">
-    <div class="guide-head">
-      <div class="guide-title" id="guideTitle">3 步看懂 OntoFly：轻本体图谱 × 三值双脑 × 真值飞轮</div>
-      <div class="muted" id="guideSub">零外部依赖，把业务规则变成“0ms 不误杀剪枝 + 确定性算账 + 越用越准”的决策闭环</div>
-    </div>
-    <div class="guide-steps">
-      <button class="step-btn active" id="stepBtn1" onclick="goStep(1)">
-        <span class="step-num" id="step1Num">Step 1 → 轻本体图谱</span>
-        <span id="step1Title">看懂轻本体与热绑定</span>
-        <span class="step-desc" id="step1Desc">在 Tab 1 查看实体关系图谱，把规则里未识别的词条热绑定到属性</span>
-      </button>
-      <button class="step-btn" id="stepBtn2" onclick="goStep(2)">
-        <span class="step-num" id="step2Num">Step 2 → 双脑审核沙箱</span>
-        <span id="step2Title">运行单据看 0ms 剪枝与算账</span>
-        <span class="step-desc" id="step2Desc">在 Tab 2 跑通示例单据，看左脑剪枝、L1 拦截与 UNKNOWN 安全放行</span>
-      </button>
-      <button class="step-btn" id="stepBtn3" onclick="goStep(3)">
-        <span class="step-num" id="step3Num">Step 3 → 真值进化飞轮</span>
-        <span id="step3Title">人工纠偏 → 提案 → 回测上线</span>
-        <span class="step-desc" id="step3Desc">在 Tab 3 提交人工真值反馈，自动生成规则、回归回测并一键采纳</span>
-      </button>
-    </div>
+  <!-- Unified 1-to-1 Stepper Navigation -->
+  <section class="stepper" role="tablist">
+    <button class="step-pill active" id="stepBtn1" onclick="showTab('ontology')">
+      <span class="step-idx">01</span>
+      <div>
+        <span class="step-title" id="navOntology">轻本体知识图谱</span>
+        <span class="step-sub" id="step1Desc">查看实体关系拓扑与硬约束，热绑定未映射词条</span>
+      </div>
+    </button>
+    <button class="step-pill" id="stepBtn2" onclick="showTab('sandbox')">
+      <span class="step-idx">02</span>
+      <div>
+        <span class="step-title" id="navSandbox">双脑审核沙箱</span>
+        <span class="step-sub" id="step2Desc">左脑 0ms 剪枝与 L1 算账拦截，UNKNOWN 安全放行</span>
+      </div>
+    </button>
+    <button class="step-pill" id="stepBtn3" onclick="showTab('flywheel')">
+      <span class="step-idx">03</span>
+      <div>
+        <span class="step-title" id="navFlywheel">真值进化飞轮</span>
+        <span class="step-sub" id="step3Desc">提交人工终审真值，生成修复规则并回归回测上线</span>
+      </div>
+    </button>
   </section>
 
-  <nav style="border-radius:10px 10px 0 0; margin-bottom:16px; border:1px solid var(--border);">
-    <button class="tab-btn active" id="navOntology" onclick="showTab('ontology', this)">1. 轻本体图谱与词条绑定</button>
-    <button class="tab-btn" id="navSandbox" onclick="showTab('sandbox', this)">2. 双脑审核沙箱</button>
-    <button class="tab-btn" id="navFlywheel" onclick="showTab('flywheel', this)">3. 真值进化飞轮</button>
-  </nav>
-
-  <!-- TAB 1: ONTOLOGY GRAPH & BINDINGS -->
+  <!-- TAB 1: BLUEPRINT ONTOLOGY GRAPH & BINDINGS -->
   <section id="tab-ontology" class="grid">
     <div class="card full-span" id="tour-onto-graph">
-      <h3>
-        <span id="t1GraphTitle">轻本体知识图谱（实体 · 关系 · 确定性硬约束）</span>
-        <span class="muted" id="t1GraphHint" style="font-weight:400; font-size:12px;">点击任意实体节点可快速定位下方属性详情</span>
-      </h3>
+      <div class="graph-toolbar">
+        <div>
+          <strong style="font-size:15px; color:#f8fafc;" id="t1GraphTitle">轻本体知识图谱（Blueprint Ontology Graph）</strong>
+          <span class="muted" id="t1GraphHint" style="margin-left:10px;">点击任意实体节点可快速定位下方属性详情</span>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:#10b981;"></span><span id="legScalar">根实体 (Scalar)</span></span>
+          <span class="legend-item"><span class="dot" style="background:#38bdf8;"></span><span id="legColl">集合实体 (Collection)</span></span>
+          <span class="legend-item" style="color:#38bdf8;">──▶ <span id="legRel" style="color:var(--muted);">语义关系</span></span>
+          <span class="legend-item" style="color:#fbbf24;">⚡ <span id="legConst" style="color:var(--muted);">硬约束桥</span></span>
+        </div>
+      </div>
       <div class="graph-wrap" id="ontoGraphWrap"></div>
     </div>
 
     <div class="card" id="tour-hot-alias">
-      <h3 id="t1LeftTitle">本体覆盖率与热更新</h3>
+      <h3>
+        <span id="t1LeftTitle">本体覆盖率与热更新</span>
+        <span class="badge b-info" id="ontoVerBadge">v1</span>
+      </h3>
       <div class="row" style="align-items:baseline; gap:24px;">
         <div><div class="kpi" id="covPct">-</div><div class="muted" id="t1CovLabel">规则 AST 映射覆盖率</div></div>
         <div><div class="kpi" id="ontoVer">-</div><div class="muted" id="t1VerLabel">本体版本号</div></div>
       </div>
-      <p class="muted" id="t1UnmappedHint">未映射词条（左脑会降级为 UNKNOWN 安全放行，绝不误杀；点击词条可自动填入下方）：</p>
+      <p class="muted" id="t1UnmappedHint">未映射词条（左脑会降级为 UNKNOWN 安全放行，绝不误杀；点击词条自动填入下方）：</p>
       <div id="unmappedList" class="row"></div>
-      <hr style="border-color:var(--border)" />
+      <hr style="border-color:var(--border); margin:12px 0;" />
       <p class="muted" id="t1AliasHint">热添加别名（无需重启服务，立即重编译所有规则）：</p>
       <div class="row">
         <input id="aliasEntity" placeholder="实体名 (如 ExpenseLine)" />
@@ -230,6 +453,17 @@
 
     <div class="card" id="tour-audit-trace">
       <h3 id="t2TraceTitle">双脑执行追踪</h3>
+      <div class="brain-flow">
+        <div class="brain-box">
+          <strong style="color:#34d399;" id="flowLeftTitle">左脑 · 符号引擎 (0ms)</strong>
+          <span class="muted" id="flowLeftDesc">三值剪枝 + L1 直出 + 硬算账</span>
+        </div>
+        <div style="color:var(--accent); font-weight:800;">──▶</div>
+        <div class="brain-box">
+          <strong style="color:#38bdf8;" id="flowRightTitle">右脑 · 大模型精审</strong>
+          <span class="muted" id="flowRightDesc">仅处理语义规则与 UNKNOWN</span>
+        </div>
+      </div>
       <div id="auditSummary" class="muted">点击“运行双脑审核”，查看左脑 0ms 剪枝、L1 直出与右脑精审结果。</div>
       <div id="auditVisual"></div>
       <details>
@@ -272,7 +506,7 @@
 <script>
 const I18N = {
   zh: {
-    brandSub: '神经符号知识飞轮中间件',
+    brandSub: '神经符号知识飞轮中间件 · 零外部依赖',
     btnStartTour: '🧭 新手引导',
     btnResetDemo: '重置演示',
     llmHeuristic: '启发式零Key模式',
@@ -283,22 +517,18 @@ const I18N = {
       workorder: '设备维修工单 (workorder)',
       agent_guardrail: 'AI Agent 工具护栏 (agent_guardrail)',
     },
-    guideTitle: '3 步看懂 OntoFly：轻本体图谱 × 三值双脑 × 真值飞轮',
-    guideSub: '零外部依赖，把业务规则变成“0ms 不误杀剪枝 + 确定性算账 + 越用越准”的决策闭环',
-    step1Num: 'Step 1 → Tab 1 · 轻本体图谱',
-    step1Title: '看懂本体结构与热绑定',
-    step1Desc: '查看实体关系图谱，把规则里未映射的词条热绑定到本体属性',
-    step2Num: 'Step 2 → Tab 2 · 双脑审核沙箱',
-    step2Title: '运行单据看剪枝与算账',
-    step2Desc: '加载示例单据，看左脑 0ms 剪枝、L1 直出拦截与 UNKNOWN 安全放行',
-    step3Num: 'Step 3 → Tab 3 · 真值进化飞轮',
-    step3Title: '人工纠偏 → 提案 → 回测上线',
-    step3Desc: '提交人工终审结果，自动生成规则、回归回测并一键采纳',
-    navOntology: '1. 轻本体图谱与词条绑定',
-    navSandbox: '2. 双脑审核沙箱',
-    navFlywheel: '3. 真值进化飞轮',
-    t1GraphTitle: '轻本体知识图谱（实体 · 关系 · 确定性硬约束）',
+    navOntology: '轻本体知识图谱',
+    step1Desc: '查看实体关系拓扑与硬约束，热绑定未映射词条',
+    navSandbox: '双脑审核沙箱',
+    step2Desc: '左脑 0ms 剪枝与 L1 算账拦截，UNKNOWN 安全放行',
+    navFlywheel: '真值进化飞轮',
+    step3Desc: '提交人工终审真值，生成修复规则并回归回测上线',
+    t1GraphTitle: '轻本体知识图谱（Blueprint Ontology Graph）',
     t1GraphHint: '点击任意实体节点可高亮下方属性详情',
+    legScalar: '根实体 (Scalar)',
+    legColl: '集合实体 (Collection)',
+    legRel: '语义关系',
+    legConst: '硬约束桥',
     t1LeftTitle: '本体覆盖率与热更新',
     t1CovLabel: '规则 AST 映射覆盖率',
     t1VerLabel: '本体版本号',
@@ -325,6 +555,10 @@ const I18N = {
     t2RunnerTitle: '单据 JSON 测试台',
     btnRunAudit: '运行双脑审核',
     t2TraceTitle: '双脑执行追踪',
+    flowLeftTitle: '左脑 · 符号引擎 (0ms)',
+    flowLeftDesc: '三值剪枝 + L1 直出 + 硬算账',
+    flowRightTitle: '右脑 · 大模型精审',
+    flowRightDesc: '仅处理语义规则与 UNKNOWN',
     t2TraceEmpty: '点击“运行双脑审核”，查看左脑 0ms 剪枝、L1 直出与右脑精审结果。',
     t2TraceRawToggle: '查看执行追踪原始 JSON',
     gatePruned: '左脑 0ms 剪枝 (FALSE)',
@@ -363,7 +597,7 @@ const I18N = {
     yes: '是',
     no: '否',
     alertFillAlias: '请填写实体名、属性名和新别名。',
-    alertRunFirst: '请先在 Tab 2 运行一次双脑审核。',
+    alertRunFirst: '请先在“双脑审核沙箱”运行一次审核。',
     alertMatched: 'AI 当前结论已经与人工真值一致，无需生成修复提案！',
     alertInvalidJson: '单据 JSON 格式有误，请检查后再试。',
     btnTourPrev: '上一步',
@@ -401,32 +635,32 @@ const I18N = {
       {
         tab: 'ontology', target: 'tour-onto-graph',
         title: '第 1 步 / 共 5 步：认识「轻本体知识图谱」',
-        body: '本体就在这里！OntoFly 只建模规则真正用到的核心实体、语义关系和硬约束（比如“报销单包含费用明细、关联发票”），拒绝几个月才能建完的重型图谱。',
+        body: '这就是轻本体！OntoFly 只建模规则真正用到的核心实体、流动的语义关系和跨实体硬约束桥（如“发票总额 = 费用明细总额”），拒绝重型图谱的半年建设周期。',
       },
       {
         tab: 'ontology', target: 'tour-hot-alias',
         title: '第 2 步 / 共 5 步：把未映射词热绑定到本体',
-        body: '当前有 1 个词条（如“打车时段”）本体还认识不了，左脑会自动按 UNKNOWN 安全放行。点击“帮我执行并继续”，系统将把它热绑定到 ExpenseLine.taxi_time，覆盖率立刻升到 100%！',
+        body: '当前有 1 个词条（如“打车时段”）本体还不认识，左脑会按 UNKNOWN 安全放行。点击“帮我执行并继续”，系统将把它热绑定到 ExpenseLine.taxi_time，覆盖率立刻升到 100%！',
       },
       {
         tab: 'sandbox', target: 'tour-sandbox-runner',
-        title: '第 3 步 / 共 5 步：去「双脑审核沙箱」跑一条单据',
-        body: '点击“帮我执行并继续”，会自动加载「样本 3（重复发票 + 金额不平 + 住宿超标）」并点击“运行双脑审核”。',
+        title: '第 3 步 / 共 5 步：在「双脑审核沙箱」跑一条单据',
+        body: '点击“帮我执行并继续”，自动加载「样本 3（重复发票 + 金额不平 + 住宿超标）」并运行双脑审核。',
       },
       {
         tab: 'sandbox', target: 'tour-audit-trace',
         title: '第 4 步 / 共 5 步：看懂左脑 0ms 剪枝与硬算账拦截',
-        body: '看右侧追踪面板：左脑 0ms 剪掉了无关规则，直接用 L1 符号规则拦截了住宿超 1500，同时确定性约束抓出了「发票金额不平」和「重复发票」，帮大模型省下了 60% 调用！',
+        body: '右侧追踪面板已出结果：左脑 0ms 剪掉无关规则、L1 直接拦截超 1500 住宿、硬约束抓出“发票金额不平”和“重复发票”，帮大模型省下 60% 调用！',
       },
       {
         tab: 'flywheel', target: 'tour-flywheel-panel',
         title: '第 5 步 / 共 5 步：启动「真值进化飞轮」',
-        body: '当业务人工终审与 AI 不一致时，在这里提交真值反馈。点击“帮我执行并继续”将自动针对「国内餐饮样本」生成修复提案，随后你可以在右侧点「历史回测 → 采纳上线」。',
+        body: '当人工终审与 AI 不一致时，在这里提交真值反馈。点击“帮我执行并继续”将基于真实事实生成规则提案，随后可在右侧点「历史回测 → 采纳上线」。',
       },
     ],
   },
   en: {
-    brandSub: 'Neuro-Symbolic Knowledge Flywheel',
+    brandSub: 'Neuro-Symbolic Knowledge Flywheel · Zero Dependencies',
     btnStartTour: '🧭 Guided Tour',
     btnResetDemo: 'Reset Demo',
     llmHeuristic: 'Zero-Key Heuristic Mode',
@@ -437,22 +671,18 @@ const I18N = {
       workorder: 'Work-Order Triage (workorder)',
       agent_guardrail: 'AI Agent Guardrail (agent_guardrail)',
     },
-    guideTitle: 'Understand OntoFly in 3 Steps: Ontology Graph × Dual-Brain × Flywheel',
-    guideSub: 'Zero external dependencies — turn rules into 0ms safe pruning, exact math checks, and self-evolving accuracy.',
-    step1Num: 'Step 1 → Tab 1 · Ontology Graph',
-    step1Title: 'Inspect Graph & Hot-Bind Terms',
-    step1Desc: 'View the entity-relation ontology graph and bind unmapped phrases with zero downtime',
-    step2Num: 'Step 2 → Tab 2 · Dual-Brain Sandbox',
-    step2Title: 'Run Record & Inspect Pruning',
-    step2Desc: 'Test a sample record to watch 0ms pruning, L1 symbolic checks, and UNKNOWN pass-through',
-    step3Num: 'Step 3 → Tab 3 · Ground-Truth Flywheel',
-    step3Title: 'Feedback → Proposal → Backtest',
-    step3Desc: 'Submit human verdict, generate a grounded rule, run regression backtest, and adopt',
-    navOntology: '1. Ontology Graph & Bindings',
-    navSandbox: '2. Dual-Brain Sandbox',
-    navFlywheel: '3. Ground-Truth Flywheel',
-    t1GraphTitle: 'Lightweight Ontology Knowledge Graph (Entities · Relations · Constraints)',
+    navOntology: 'Ontology Blueprint',
+    step1Desc: 'Inspect entity topology, hard constraint bridges & hot-bind terms',
+    navSandbox: 'Dual-Brain Sandbox',
+    step2Desc: '0ms Left-Brain pruning, L1 checks & safe UNKNOWN pass-through',
+    navFlywheel: 'Ground-Truth Flywheel',
+    step3Desc: 'Submit human verdict, generate grounded rule & backtest',
+    t1GraphTitle: 'Lightweight Ontology Blueprint Graph',
     t1GraphHint: 'Click any entity node to highlight its property table below',
+    legScalar: 'Root Entity (Scalar)',
+    legColl: 'Collection Entity',
+    legRel: 'Semantic Relation',
+    legConst: 'Constraint Bridge',
     t1LeftTitle: 'Ontology Coverage & Hot-Upgrade',
     t1CovLabel: 'Rule AST Coverage',
     t1VerLabel: 'Schema Version',
@@ -479,6 +709,10 @@ const I18N = {
     t2RunnerTitle: 'Record JSON Runner',
     btnRunAudit: 'Run Dual-Brain Audit',
     t2TraceTitle: 'Dual-Brain Execution Trace',
+    flowLeftTitle: 'Left Brain · Symbolic (0ms)',
+    flowLeftDesc: '3-Valued Pruning + L1 + Exact Math',
+    flowRightTitle: 'Right Brain · LLM Semantic',
+    flowRightDesc: 'Semantic Rules & UNKNOWN Only',
     t2TraceEmpty: 'Run an audit to inspect Left-Brain 0ms pruning, L1 symbolic checks, and Right-Brain verdicts.',
     t2TraceRawToggle: 'View Raw Trace JSON',
     gatePruned: '0ms Pruned (FALSE)',
@@ -517,7 +751,7 @@ const I18N = {
     yes: 'Yes',
     no: 'No',
     alertFillAlias: 'Please fill Entity, Property, and Alias.',
-    alertRunFirst: 'Please run an audit in Tab 2 first.',
+    alertRunFirst: 'Please run an audit in Dual-Brain Sandbox first.',
     alertMatched: 'AI decision already matched ground truth!',
     alertInvalidJson: 'Invalid JSON in record editor.',
     btnTourPrev: 'Prev',
@@ -554,17 +788,17 @@ const I18N = {
     tourSteps: [
       {
         tab: 'ontology', target: 'tour-onto-graph',
-        title: 'Step 1 of 5: Meet the Lightweight Ontology Graph',
-        body: 'Here is the Ontology! OntoFly only models the entities, semantic relations, and hard constraints that rules actually use — no 12-month heavyweight graph engineering.',
+        title: 'Step 1 of 5: Meet the Lightweight Ontology Blueprint',
+        body: 'Here is the Ontology! OntoFly only models entities, flowing semantic relations, and hard constraint bridges (like Invoice Sum = Line Sum) — zero 12-month graph overhead.',
       },
       {
         tab: 'ontology', target: 'tour-hot-alias',
         title: 'Step 2 of 5: Hot-Bind Unmapped Terms',
-        body: 'Notice the unmapped phrase badge. Until mapped, the Left Brain safely routes it as UNKNOWN. Click "Auto-Run & Next" to bind it to ExpenseLine.taxi_time with zero downtime!',
+        body: 'Notice the unmapped phrase badge. Until mapped, Left Brain safely routes it as UNKNOWN. Click "Auto-Run & Next" to bind it to ExpenseLine.taxi_time with zero downtime!',
       },
       {
         tab: 'sandbox', target: 'tour-sandbox-runner',
-        title: 'Step 3 of 5: Run a Record in the Dual-Brain Sandbox',
+        title: 'Step 3 of 5: Run a Record in Dual-Brain Sandbox',
         body: 'Click "Auto-Run & Next" to load Sample 3 (duplicate invoice + math mismatch + hotel over-cap) and execute the Dual-Brain audit.',
       },
       {
@@ -575,13 +809,12 @@ const I18N = {
       {
         tab: 'flywheel', target: 'tour-flywheel-panel',
         title: 'Step 5 of 5: Spin the Ground-Truth Flywheel',
-        body: 'When a human verdict disagrees with AI, submit feedback here. Click "Auto-Run & Next" to generate a grounded proposal on the Domestic Meal record, then click Backtest → Adopt!',
+        body: 'When a human verdict disagrees with AI, submit feedback here. Click "Auto-Run & Next" to generate a grounded proposal on Domestic Meal, then click Backtest → Adopt!',
       },
     ],
   }
 };
 
-// Full bilingual data localization for entities, properties, relations, constraints, and rules
 const DATA_I18N = {
   entities: {
     ExpenseReport: { zh: '报销单', en: 'ExpenseReport' },
@@ -618,19 +851,19 @@ const DATA_I18N = {
   },
   constraints: {
     C_INV_SUM: {
-      name: { zh: '发票总额与明细总额一致性校验', en: 'Invoice Total Matches Expense Lines' },
+      name: { zh: '发票总额与明细总额一致', en: 'Invoice Sum = Line Sum' },
       msg: { zh: '发票总金额必须等于费用明细总金额。', en: 'Total invoice amount must equal total expense line amount.' },
     },
     C_INV_DUP: {
-      name: { zh: '同一报销单发票查重', en: 'No Duplicate Invoice Numbers' },
+      name: { zh: '同一报销单发票查重', en: 'No Duplicate Invoices' },
       msg: { zh: '检测到同一报销单存在重复发票号。', en: 'Duplicate invoice_no detected in the same expense report.' },
     },
     C_WO_DOWNTIME: {
-      name: { zh: '超长停机根因升级校验', en: 'Long Downtime Requires Root Cause' },
+      name: { zh: '超长停机根因升级校验', en: 'Downtime <= 240m Cap' },
       msg: { zh: '停机超过 240 分钟，需升级至高级工程师。', en: 'Downtime exceeded 240 minutes; escalate to senior engineer.' },
     },
     C_TRANSFER_CAP: {
-      name: { zh: '单次调用转账硬上限', en: 'Hard Single-Call Transfer Limit' },
+      name: { zh: '单次调用转账硬上限', en: 'Transfer <= 50,000 Cap' },
       msg: { zh: '单次工具调用转账金额超过硬上限（50,000）。', en: 'Single tool call transfer exceeded hard ceiling (50,000).' },
     },
   },
@@ -652,7 +885,7 @@ const DATA_I18N = {
     },
     R_EXP_04: {
       name: { zh: '周末打车说明（未映射词演示）', en: 'Weekend Taxi Note (UNMAPPED Demo)' },
-      precondition: { zh: '打车时段 = 周末', en: '打车时段 = Weekend' },
+      precondition: { zh: '打车时段 = 周末', en: 'Taxi Time Slot (unmapped) = Weekend' },
       body: { zh: '周末打车报销需要附带业务事由说明。', en: 'Weekend taxi reimbursement requires business justification.' },
     },
     R_EXP_05: {
@@ -689,12 +922,12 @@ const DATA_I18N = {
     },
     R_AG_03: {
       name: { zh: '未知合规区兜底检查（UNKNOWN 演示）', en: 'Unknown Region Compliance (UNKNOWN Demo)' },
-      precondition: { zh: '数据合规区 = EU', en: 'Data Region = EU' },
+      precondition: { zh: '数据合规区 = EU', en: 'Data Region (unmapped) = EU' },
       body: { zh: '跨境欧盟操作需要附带 GDPR 合规说明。', en: 'Cross-border EU actions require GDPR justification note.' },
     },
   },
   phrases: {
-    '打车时段': { zh: '打车时段', en: 'Taxi Time (unmapped)' },
+    '打车时段': { zh: '打车时段', en: 'Taxi Time Slot (unmapped)' },
     '数据合规区': { zh: '数据合规区', en: 'Data Region (unmapped)' },
   }
 };
@@ -703,7 +936,6 @@ let LANG = localStorage.getItem('ontofly_lang') || ((navigator.language || '').t
 let STATE = null;
 let LAST_AUDIT = null;
 let LAST_AST = null;
-let CURRENT_TAB = 'ontology';
 let TOUR_IDX = -1;
 
 function t(key) { return (I18N[LANG] && I18N[LANG][key]) || I18N.en[key] || key; }
@@ -734,7 +966,12 @@ function locConstraint(c) {
   };
 }
 function locReason(reason) {
-  if (!reason || LANG === 'en') return reason;
+  if (!reason) return reason;
+  if (LANG === 'en') {
+    return reason
+      .replace('明细金额 <= 1500', 'Line Amount <= 1500')
+      .replace('人工审批 = true', 'Human Approved = true');
+  }
   if (reason.startsWith('Left-Brain L1 symbolic check passed:')) return '左脑 L1 符号校验通过：' + reason.split(':').slice(1).join(':');
   if (reason.startsWith('Left-Brain L1 symbolic check failed:')) return '左脑 L1 符号校验未通过：' + reason.split(':').slice(1).join(':');
   if (reason.startsWith('Missing required justification/attachment:')) return '缺少必填说明或附件：' + reason.split(':').slice(1).join(':');
@@ -782,13 +1019,13 @@ function applyStaticI18n() {
   document.getElementById('btnLangEn').classList.toggle('active', LANG === 'en');
 
   const textIds = [
-    'brandSub', 'btnStartTour', 'btnResetDemo', 'domainLabel', 'guideTitle', 'guideSub',
-    'step1Num', 'step1Title', 'step1Desc', 'step2Num', 'step2Title', 'step2Desc', 'step3Num', 'step3Title', 'step3Desc',
-    'navOntology', 'navSandbox', 'navFlywheel',
-    't1GraphTitle', 't1GraphHint', 't1LeftTitle', 't1CovLabel', 't1VerLabel', 't1UnmappedHint', 't1AliasHint',
+    'brandSub', 'btnStartTour', 'btnResetDemo', 'domainLabel',
+    'navOntology', 'step1Desc', 'navSandbox', 'step2Desc', 'navFlywheel', 'step3Desc',
+    't1GraphTitle', 't1GraphHint', 'legScalar', 'legColl', 'legRel', 'legConst',
+    't1LeftTitle', 't1CovLabel', 't1VerLabel', 't1UnmappedHint', 't1AliasHint',
     'btnAddAlias', 't1RightTitle', 't1RawToggle',
     't2CompTitle', 'btnCompile', 't2AstRawToggle', 't2RunnerTitle', 'btnRunAudit',
-    't2TraceTitle', 't2TraceRawToggle',
+    't2TraceTitle', 'flowLeftTitle', 'flowLeftDesc', 'flowRightTitle', 'flowRightDesc', 't2TraceRawToggle',
     't3FbTitle', 'optTruthFail', 'optTruthPass', 'btnGenProp', 't3ActiveRulesLabel', 't3RulesRawToggle', 't3PropTitle',
     'btnTourPrev', 'btnTourAuto', 'btnTourNext', 'btnTourExit'
   ];
@@ -808,25 +1045,13 @@ async function api(path, body) {
   return res.json();
 }
 
-function showTab(name, btn) {
-  CURRENT_TAB = name;
+function showTab(name) {
   document.querySelectorAll('main > section[id^="tab-"]').forEach(s => s.classList.add('hidden'));
   document.getElementById('tab-' + name).classList.remove('hidden');
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  const map = { ontology: 'navOntology', sandbox: 'navSandbox', flywheel: 'navFlywheel' };
-  const target = btn || document.getElementById(map[name]);
-  if (target) target.classList.add('active');
-
   const stepMap = { ontology: 'stepBtn1', sandbox: 'stepBtn2', flywheel: 'stepBtn3' };
-  document.querySelectorAll('.step-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.step-pill').forEach(b => b.classList.remove('active'));
   const sBtn = document.getElementById(stepMap[name]);
   if (sBtn) sBtn.classList.add('active');
-}
-
-function goStep(step) {
-  if (step === 1) showTab('ontology');
-  else if (step === 2) showTab('sandbox');
-  else if (step === 3) showTab('flywheel');
 }
 
 function focusEntityCard(entName) {
@@ -847,64 +1072,120 @@ function renderOntologyGraph(onto) {
     return;
   }
 
-  const nodeW = 200, nodeH = 112, gapX = 90, padX = 24, padY = 26;
-  const totalW = Math.max(700, padX * 2 + entities.length * nodeW + Math.max(0, entities.length - 1) * gapX);
-  const totalH = constraints.length ? 210 : 165;
+  // Hub-and-Spoke Layout: first entity on left-center, remaining entities stacked on right
+  const nodeW = 248, nodeH = 114;
   const pos = {};
-  entities.forEach(([name], i) => {
-    pos[name] = { x: padX + i * (nodeW + gapX), y: padY };
-  });
+  let totalW = 860;
+  let totalH = 290;
+
+  if (entities.length === 1) {
+    pos[entities[0][0]] = { x: 280, y: 70 };
+    totalH = 240;
+  } else if (entities.length === 2) {
+    pos[entities[0][0]] = { x: 64, y: 78 };
+    pos[entities[1][0]] = { x: 520, y: 78 };
+    totalH = 260;
+  } else {
+    const rightCount = entities.length - 1;
+    const rightGapY = 26;
+    const rightTotalH = rightCount * nodeH + (rightCount - 1) * rightGapY;
+    totalH = Math.max(290, rightTotalH + 64);
+    pos[entities[0][0]] = { x: 52, y: Math.round((totalH - nodeH) / 2) };
+    entities.slice(1).forEach(([name], idx) => {
+      pos[name] = { x: 470, y: 28 + idx * (nodeH + rightGapY) };
+    });
+    totalW = constraints.length ? 990 : 800;
+  }
 
   let svg = `<svg viewBox="0 0 ${totalW} ${totalH}" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-        <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+      <radialGradient id="hubGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="rgba(56,189,248,0.22)" />
+        <stop offset="100%" stop-color="rgba(56,189,248,0)" />
+      </radialGradient>
+      <linearGradient id="edgeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#38bdf8" />
+        <stop offset="100%" stop-color="#818cf8" />
+      </linearGradient>
+      <marker id="arrowCyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#818cf8" />
       </marker>
     </defs>`;
 
-  // Draw relations
-  relations.forEach((rel, idx) => {
+  // Ambient glow behind root hub entity
+  const hubPos = pos[entities[0][0]];
+  svg += `<circle cx="${hubPos.x + nodeW / 2}" cy="${hubPos.y + nodeH / 2}" r="145" fill="url(#hubGlow)" />`;
+
+  // Directed semantic relations (curved Bezier + animated flow)
+  relations.forEach((rel) => {
     const s = pos[rel.source_entity], d = pos[rel.target_entity];
     if (!s || !d) return;
     const x1 = s.x + nodeW;
-    const y1 = s.y + 42 + (idx % 2) * 26;
+    const y1 = s.y + nodeH / 2;
     const x2 = d.x;
-    const y2 = d.y + 42 + (idx % 2) * 26;
+    const y2 = d.y + nodeH / 2;
+    const cx1 = x1 + (x2 - x1) * 0.45;
+    const cx2 = x1 + (x2 - x1) * 0.55;
     const midX = (x1 + x2) / 2;
-    const curveY = y1 - (idx % 2 === 0 ? 18 : -18);
-    svg += `<path d="M ${x1} ${y1} Q ${midX} ${curveY} ${x2} ${y2}" fill="none" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arrow)" />`;
-    svg += `<rect x="${midX - 42}" y="${curveY - 12}" width="84" height="18" rx="4" fill="#0f172a" stroke="#334155" />`;
-    svg += `<text x="${midX}" y="${curveY + 1}" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="600">${escapeHtml(locRel(rel.name))}</text>`;
+    const midY = (y1 + y2) / 2;
+    svg += `<path d="M ${x1} ${y1} C ${cx1} ${y1}, ${cx2} ${y2}, ${x2} ${y2}" fill="none" stroke="rgba(56,189,248,0.22)" stroke-width="4" />`;
+    svg += `<path class="flow-line" d="M ${x1} ${y1} C ${cx1} ${y1}, ${cx2} ${y2}, ${x2} ${y2}" fill="none" stroke="url(#edgeGrad)" stroke-width="2" marker-end="url(#arrowCyan)" />`;
+    svg += `<rect x="${midX - 48}" y="${midY - 12}" width="96" height="22" rx="11" fill="#0b1324" stroke="#38bdf8" stroke-width="1" />`;
+    svg += `<text x="${midX}" y="${midY + 3}" text-anchor="middle" fill="#e0f2fe" font-size="11" font-weight="600">${escapeHtml(locRel(rel.name))}</text>`;
   });
 
-  // Draw entity nodes
+  // Cross-entity or single-entity deterministic constraint bridges
+  constraints.forEach((rawC, idx) => {
+    const c = locConstraint(rawC);
+    const cfg = rawC.config || {};
+    if (rawC.kind === 'sum_equals' && pos[cfg.left_entity] && pos[cfg.right_entity]) {
+      const p1 = pos[cfg.left_entity], p2 = pos[cfg.right_entity];
+      const bx = Math.max(p1.x, p2.x) + nodeW + 18;
+      const y1 = p1.y + nodeH / 2;
+      const y2 = p2.y + nodeH / 2;
+      const midY = (y1 + y2) / 2;
+      svg += `<path d="M ${p1.x + nodeW} ${y1} C ${bx + 26} ${y1}, ${bx + 26} ${y2}, ${p2.x + nodeW} ${y2}" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="5 4" />`;
+      svg += `<rect x="${bx - 6}" y="${midY - 16}" width="246" height="32" rx="8" fill="#181207" stroke="#f59e0b" stroke-width="1.2" />`;
+      svg += `<text x="${bx + 117}" y="${midY + 4}" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="700">⚡ ${escapeHtml(c.id)} · ${escapeHtml(c.name)}</text>`;
+    } else {
+      const targetEnt = cfg.entity && pos[cfg.entity] ? pos[cfg.entity] : hubPos;
+      const pillX = targetEnt.x + nodeW + 18;
+      const pillY = targetEnt.y + 18 + (idx % 2) * 42;
+      if (pillX + 245 <= totalW) {
+        svg += `<line x1="${targetEnt.x + nodeW}" y1="${pillY + 14}" x2="${pillX}" y2="${pillY + 14}" stroke="#f59e0b" stroke-width="1.4" stroke-dasharray="4 3" />`;
+        svg += `<rect x="${pillX}" y="${pillY}" width="240" height="28" rx="8" fill="#181207" stroke="#f59e0b" stroke-width="1.1" />`;
+        svg += `<text x="${pillX + 120}" y="${pillY + 18}" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="600">⚡ ${escapeHtml(c.id)} · ${escapeHtml(c.name)}</text>`;
+      }
+    }
+  });
+
+  // Entity cards
   entities.forEach(([name, ent]) => {
     const p = pos[name];
     const props = Object.keys(ent.properties || {});
-    const propPreview = props.slice(0, 3).map(pn => locProp(pn)).join(' · ') + (props.length > 3 ? ' ...' : '');
-    const kindTxt = ent.is_collection ? t('collectionBadge') : t('scalarBadge');
-    const kindColor = ent.is_collection ? '#38bdf8' : '#22c55e';
-    svg += `<g class="graph-node" onclick="focusEntityCard('${escapeHtml(name)}')">
-      <rect class="node-box" x="${p.x}" y="${p.y}" width="${nodeW}" height="${nodeH}" rx="10" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
-      <rect x="${p.x}" y="${p.y}" width="${nodeW}" height="30" rx="10" fill="#0b1324" />
-      <text x="${p.x + 12}" y="${p.y + 20}" fill="#f1f5f9" font-size="13" font-weight="700">${escapeHtml(locEntityShort(name))}</text>
-      <text x="${p.x + nodeW - 10}" y="${p.y + 20}" text-anchor="end" fill="${kindColor}" font-size="11" font-weight="600">${escapeHtml(kindTxt)}</text>
-      <text x="${p.x + 12}" y="${p.y + 52}" fill="#94a3b8" font-size="11">${escapeHtml(name)}</text>
-      <text x="${p.x + 12}" y="${p.y + 74}" fill="#cbd5e1" font-size="11">${escapeHtml(propPreview)}</text>
-      <text x="${p.x + 12}" y="${p.y + 96}" fill="#64748b" font-size="10">${props.length} ${LANG === 'zh' ? '个属性' : 'properties'}</text>
-    </g>`;
-  });
+    const isColl = !!ent.is_collection;
+    const accent = isColl ? '#38bdf8' : '#10b981';
+    const kindTxt = isColl ? t('collectionBadge') : t('scalarBadge');
+    const chips = props.slice(0, 3);
 
-  // Draw deterministic constraints strip at bottom of SVG
-  if (constraints.length) {
-    const baseY = padY + nodeH + 24;
-    constraints.forEach((rawC, idx) => {
-      const c = locConstraint(rawC);
-      const cx = padX + idx * 320;
-      svg += `<rect x="${cx}" y="${baseY}" width="305" height="32" rx="6" fill="rgba(245,158,11,0.10)" stroke="#f59e0b" stroke-dasharray="4 3" />`;
-      svg += `<text x="${cx + 10}" y="${baseY + 20}" fill="#fbbf24" font-size="11" font-weight="600">⚡ ${escapeHtml(c.id)}: ${escapeHtml(c.name)}</text>`;
+    svg += `<g class="graph-node" onclick="focusEntityCard('${escapeHtml(name)}')">
+      <rect class="node-frame" x="${p.x}" y="${p.y}" width="${nodeW}" height="${nodeH}" rx="12" fill="#0d1424" stroke="${accent}" stroke-opacity="0.55" stroke-width="1.4" />
+      <rect x="${p.x + 1}" y="${p.y + 1}" width="${nodeW - 2}" height="32" rx="11" fill="#131e36" />
+      <circle cx="${p.x + 16}" cy="${p.y + 17}" r="4.5" fill="${accent}" />
+      <text x="${p.x + 28}" y="${p.y + 21}" fill="#f8fafc" font-size="13.5" font-weight="700">${escapeHtml(locEntityShort(name))}</text>
+      <rect x="${p.x + nodeW - 56}" y="${p.y + 8}" width="46" height="18" rx="9" fill="rgba(56,189,248,0.12)" />
+      <text x="${p.x + nodeW - 33}" y="${p.y + 20}" text-anchor="middle" fill="${accent}" font-size="10.5" font-weight="700">${escapeHtml(kindTxt)}</text>
+      <text x="${p.x + 14}" y="${p.y + 52}" fill="#94a3b8" font-size="11">${escapeHtml(name)} · ${props.length} ${LANG === 'zh' ? '字段' : 'fields'}</text>`;
+
+    chips.forEach((pn, ci) => {
+      const chipX = p.x + 12 + ci * 76;
+      const chipLabel = locProp(pn).slice(0, 6);
+      svg += `<rect x="${chipX}" y="${p.y + 66}" width="70" height="22" rx="6" fill="#060913" stroke="rgba(148,163,184,0.22)" />`;
+      svg += `<text x="${chipX + 35}" y="${p.y + 81}" text-anchor="middle" fill="#cbd5e1" font-size="10.5">${escapeHtml(chipLabel)}</text>`;
     });
-  }
+
+    svg += `</g>`;
+  });
 
   svg += `</svg>`;
   document.getElementById('ontoGraphWrap').innerHTML = svg;
@@ -1012,6 +1293,7 @@ function render(state) {
 
   document.getElementById('covPct').textContent = state.coverage.coverage_pct + '%';
   document.getElementById('ontoVer').textContent = 'v' + state.ontology.version;
+  document.getElementById('ontoVerBadge').textContent = 'v' + state.ontology.version;
   const unmapped = state.coverage.unmapped_phrases || [];
   document.getElementById('unmappedList').innerHTML = unmapped.length
     ? unmapped.map(p => `<span class="badge b-warn clickable" onclick="prefillAlias('${escapeHtml(p)}')">${escapeHtml(locPhrase(p))}</span>`).join('')
@@ -1152,7 +1434,7 @@ function renderAuditVisual(res) {
           <span class="badge ${badgeClassForDecision(f.status)}">${escapeHtml(f.status)}</span>
         </div>
         ${f.detail ? `<div class="muted" style="font-size:12px;"><span class="code-pill">${escapeHtml(f.detail)}</span></div>` : ''}
-        ${f.message ? `<div style="font-size:13px; color:var(--red); margin-top:4px;">${escapeHtml(f.message)}</div>` : ''}
+        ${f.message ? `<div style="font-size:13px; color:#fb7185; margin-top:4px;">${escapeHtml(f.message)}</div>` : ''}
       </div>`;
     }).join('');
   }
@@ -1186,32 +1468,26 @@ function renderAuditVisual(res) {
   document.getElementById('auditOut').textContent = JSON.stringify(res, null, 2);
 }
 
-// Interactive 5-Step Spotlight Tour
-function clearTourSpotlights() {
-  document.querySelectorAll('.tour-spotlight').forEach(el => el.classList.remove('tour-spotlight'));
-}
-
+// 5-Step Spotlight Tour
+function clearTourSpotlights() { document.querySelectorAll('.tour-spotlight').forEach(el => el.classList.remove('tour-spotlight')); }
 function renderTourStep() {
   const steps = t('tourSteps');
   if (TOUR_IDX < 0 || TOUR_IDX >= steps.length) { endTour(); return; }
   const s = steps[TOUR_IDX];
   showTab(s.tab);
   clearTourSpotlights();
-
   document.getElementById('tourCoach').classList.remove('hidden');
   document.getElementById('tourStepBadge').textContent = `${TOUR_IDX + 1} / ${steps.length}`;
   document.getElementById('tourStepTitle').textContent = s.title;
   document.getElementById('tourStepBody').textContent = s.body;
   document.getElementById('btnTourPrev').disabled = TOUR_IDX === 0;
   document.getElementById('btnTourNext').disabled = TOUR_IDX === steps.length - 1;
-
   const targetEl = document.getElementById(s.target);
   if (targetEl) {
     targetEl.classList.add('tour-spotlight');
     targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 }
-
 function startTour() { TOUR_IDX = 0; renderTourStep(); }
 function nextTourStep() { if (TOUR_IDX < t('tourSteps').length - 1) { TOUR_IDX++; renderTourStep(); } }
 function prevTourStep() { if (TOUR_IDX > 0) { TOUR_IDX--; renderTourStep(); } }
@@ -1223,10 +1499,7 @@ async function runTourAutoAction() {
     nextTourStep();
   } else if (TOUR_IDX === 1) {
     const unmapped = (STATE.coverage && STATE.coverage.unmapped_phrases) || [];
-    if (unmapped.length) {
-      prefillAlias(unmapped[0]);
-      await addAlias();
-    }
+    if (unmapped.length) { prefillAlias(unmapped[0]); await addAlias(); }
     nextTourStep();
   } else if (TOUR_IDX === 2) {
     const idx = STATE.sample_records.length >= 3 ? 2 : 0;
@@ -1235,17 +1508,11 @@ async function runTourAutoAction() {
     await runAudit();
     nextTourStep();
   } else if (TOUR_IDX === 3) {
-    // Also run Sample 2 (domestic meal) if available so Flywheel has a clean mismatch target
-    if (STATE.sample_records.length >= 2) {
-      loadSample(1);
-      await runAudit();
-    }
+    if (STATE.sample_records.length >= 2) { loadSample(1); await runAudit(); }
     nextTourStep();
   } else if (TOUR_IDX === 4) {
     const runs = STATE.runs || [];
-    if (runs.length) {
-      document.getElementById('runSelect').value = runs[runs.length - 1].run_id;
-    }
+    if (runs.length) document.getElementById('runSelect').value = runs[runs.length - 1].run_id;
     document.getElementById('fbReason').value = (I18N[LANG].defaultFbReason[STATE.current_domain]) || '';
     await submitFeedback();
   }
@@ -1257,8 +1524,7 @@ async function switchDomain(domain) {
   document.getElementById('recordInput').value = '';
   document.getElementById('fbReason').value = '';
   document.getElementById('precondInput').value = (I18N[LANG].defaultPrecond[domain]) || '';
-  LAST_AUDIT = null;
-  LAST_AST = null;
+  LAST_AUDIT = null; LAST_AST = null;
   document.getElementById('auditVisual').innerHTML = '';
   document.getElementById('auditOut').textContent = '';
   document.getElementById('astVisual').innerHTML = '';
@@ -1274,8 +1540,7 @@ async function resetDemo() {
   document.getElementById('fbReason').value = '';
   document.getElementById('aliasText').value = '';
   document.getElementById('precondInput').value = (I18N[LANG].defaultPrecond[res.current_domain]) || '';
-  LAST_AUDIT = null;
-  LAST_AST = null;
+  LAST_AUDIT = null; LAST_AST = null;
   document.getElementById('auditVisual').innerHTML = '';
   document.getElementById('auditOut').textContent = '';
   document.getElementById('astVisual').innerHTML = '';
