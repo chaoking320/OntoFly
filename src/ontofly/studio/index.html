@@ -6,12 +6,12 @@
 <title>OntoFly Studio — Neuro-Symbolic Knowledge Flywheel</title>
 <style>
   :root {
-    --bg: #060913;
-    --surface: #0d1424;
-    --surface-2: #111b30;
-    --surface-glass: rgba(13, 20, 36, 0.78);
+    --bg: #050811;
+    --surface: #0b1120;
+    --surface-2: #111a2e;
+    --surface-glass: rgba(11, 17, 32, 0.84);
     --border: rgba(148, 163, 184, 0.14);
-    --border-bright: rgba(56, 189, 248, 0.42);
+    --border-bright: rgba(56, 189, 248, 0.45);
     --text: #f8fafc;
     --muted: #94a3b8;
     --accent: #38bdf8;
@@ -25,11 +25,11 @@
     margin: 0;
     font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background:
-      radial-gradient(900px 420px at 18% -10%, rgba(56, 189, 248, 0.12), transparent 60%),
-      radial-gradient(760px 380px at 85% -8%, rgba(129, 140, 248, 0.10), transparent 60%),
+      radial-gradient(960px 440px at 14% -10%, rgba(56, 189, 248, 0.13), transparent 62%),
+      radial-gradient(800px 380px at 88% -8%, rgba(129, 140, 248, 0.11), transparent 62%),
       var(--bg);
     color: var(--text);
-    line-height: 1.5;
+    line-height: 1.48;
     min-height: 100vh;
   }
 
@@ -38,11 +38,11 @@
     position: sticky;
     top: 0;
     z-index: 40;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    background: rgba(6, 9, 19, 0.82);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    background: rgba(5, 8, 17, 0.88);
     border-bottom: 1px solid var(--border);
-    padding: 12px 24px;
+    padding: 10px 24px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -51,14 +51,23 @@
   }
   .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .logo-mark {
-    width: 28px; height: 28px; border-radius: 8px;
+    width: 30px; height: 30px; border-radius: 8px;
     background: linear-gradient(135deg, #38bdf8, #818cf8);
     display: inline-flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 14px; color: #060913;
-    box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+    font-weight: 800; font-size: 13px; color: #050811;
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
   }
-  .brand-name { font-weight: 700; font-size: 16px; letter-spacing: -0.02em; color: #fff; }
-  .brand-sub { color: var(--muted); font-size: 12.5px; }
+  .brand-name { font-weight: 700; font-size: 15.5px; letter-spacing: -0.02em; color: #fff; display: flex; align-items: center; gap: 8px; }
+  .brand-sub { color: var(--muted); font-size: 12px; }
+  .live-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+    display: inline-block; box-shadow: 0 0 8px var(--green);
+    animation: livePulse 2s infinite;
+  }
+  @keyframes livePulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.82); }
+  }
   .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
   select, input, textarea, button {
@@ -67,9 +76,11 @@
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
-    padding: 7px 11px;
-    font-size: 13px;
+    padding: 6px 11px;
+    font-size: 12.5px;
   }
+  select, button { height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+  input { height: 32px; }
   select:focus, input:focus, textarea:focus {
     outline: none;
     border-color: var(--accent);
@@ -86,59 +97,71 @@
   button:hover { filter: brightness(1.1); }
   button:active { transform: translateY(1px); }
   button.secondary {
-    background: rgba(15, 23, 42, 0.7);
+    background: rgba(15, 23, 42, 0.72);
     border-color: var(--border);
     color: var(--text);
   }
-  button.secondary:hover { border-color: var(--accent); color: var(--accent); }
+  button.secondary:hover, button.secondary.active-sample {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(56, 189, 248, 0.10);
+  }
   button.tour-cta {
     background: linear-gradient(135deg, #38bdf8, #10b981);
     border: none;
     color: #04101f;
     font-weight: 700;
-    padding: 6px 13px;
-    box-shadow: 0 0 18px rgba(56, 189, 248, 0.25);
+    padding: 0 13px;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.28);
   }
+  button.mini-btn {
+    height: 22px; padding: 0 8px; font-size: 11px; border-radius: 6px;
+    background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.28); color: var(--accent);
+  }
+  button.mini-btn:hover { background: rgba(56, 189, 248, 0.22); }
+
   .lang-switch {
     display: inline-flex;
     border: 1px solid var(--border);
     border-radius: 8px;
     overflow: hidden;
     background: var(--surface);
+    height: 32px;
   }
   .lang-switch button {
     border: none; border-radius: 0; background: transparent;
-    color: var(--muted); padding: 5px 10px; font-size: 12px;
+    color: var(--muted); padding: 0 10px; font-size: 12px; height: 100%;
   }
   .lang-switch button.active { background: #0284c7; color: #fff; }
 
-  main { padding: 18px 24px 48px; max-width: 1360px; margin: 0 auto; }
+  main { padding: 14px 24px 40px; max-width: 1440px; margin: 0 auto; }
 
-  /* Unified 3-Stage Stepper Bar */
+  /* Unified 3-Stage Stepper */
   .stepper {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 10px;
-    margin-bottom: 18px;
+    margin-bottom: 14px;
   }
-  @media (max-width: 780px) { .stepper { grid-template-columns: 1fr; } }
+  @media (max-width: 820px) { .stepper { grid-template-columns: 1fr; } }
   .step-pill {
     text-align: left;
+    height: auto;
+    justify-content: flex-start;
     background: var(--surface-glass);
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 12px 15px;
+    padding: 10px 14px;
     display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    position: relative;
+    align-items: center;
+    gap: 11px;
     transition: all 0.2s ease;
   }
-  .step-pill:hover { border-color: rgba(56, 189, 248, 0.45); background: rgba(17, 27, 48, 0.85); }
+  .step-pill:hover { border-color: rgba(56, 189, 248, 0.45); background: rgba(17, 26, 46, 0.9); }
   .step-pill.active {
     border-color: var(--accent);
     background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(129, 140, 248, 0.08));
-    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25), 0 10px 28px rgba(2, 6, 23, 0.45);
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.24), 0 8px 24px rgba(2, 6, 23, 0.45);
   }
   .step-idx {
     width: 28px; height: 28px; flex-shrink: 0;
@@ -151,26 +174,46 @@
   }
   .step-pill.active .step-idx {
     background: linear-gradient(135deg, #38bdf8, #818cf8);
-    color: #060913;
+    color: #050811;
     border-color: transparent;
   }
   .step-title { font-size: 13.5px; font-weight: 700; color: #f8fafc; display: block; }
-  .step-sub { font-size: 12px; color: var(--muted); font-weight: 400; display: block; margin-top: 2px; }
+  .step-sub { font-size: 11.5px; color: var(--muted); font-weight: 400; display: block; margin-top: 1px; }
 
-  /* Grid & Cards */
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(390px, 1fr)); gap: 16px; }
-  .full-span { grid-column: 1 / -1; }
+  /* Split-Pane Workbench Layouts */
+  .workbench {
+    display: grid;
+    grid-template-columns: minmax(0, 1.42fr) minmax(370px, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+  .sandbox-grid {
+    display: grid;
+    grid-template-columns: minmax(340px, 0.95fr) minmax(0, 1.25fr);
+    gap: 14px;
+    align-items: start;
+  }
+  .flywheel-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+  @media (max-width: 1024px) {
+    .workbench, .sandbox-grid, .flywheel-grid { grid-template-columns: 1fr; }
+  }
+
   .card {
     background: var(--surface-glass);
     border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 16px 18px;
-    box-shadow: 0 12px 32px rgba(2, 6, 23, 0.35);
+    padding: 14px 16px;
+    box-shadow: 0 12px 32px rgba(2, 6, 23, 0.38);
     transition: box-shadow 0.25s, border-color 0.25s;
   }
   .card h3 {
-    margin: 0 0 12px;
-    font-size: 14.5px;
+    margin: 0 0 10px;
+    font-size: 14px;
     font-weight: 700;
     color: #e2e8f0;
     display: flex;
@@ -179,10 +222,11 @@
     gap: 8px;
     flex-wrap: wrap;
   }
+
   .badge {
     display: inline-flex; align-items: center; gap: 4px;
-    padding: 2px 9px; border-radius: 999px;
-    font-size: 11.5px; font-weight: 600; letter-spacing: 0.01em;
+    padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.01em;
   }
   .badge.clickable { cursor: pointer; }
   .badge.clickable:hover { filter: brightness(1.18); }
@@ -192,120 +236,178 @@
   .b-info { background: rgba(56, 189, 248, 0.14); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25); }
 
   pre {
-    background: #040711;
+    background: #03060f;
     padding: 10px 12px;
     border-radius: 8px;
     overflow: auto;
-    font-size: 12px;
+    font-size: 11.5px;
     border: 1px solid var(--border);
     margin: 8px 0 0;
-    max-height: 360px;
+    max-height: 300px;
     color: #cbd5e1;
   }
   textarea {
-    width: 100%; min-height: 170px;
+    width: 100%; min-height: 175px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12px; background: #040711;
+    font-size: 12px; background: #03060f;
   }
   .row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
   .hidden { display: none !important; }
-  .kpi { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
-  .muted { color: var(--muted); font-size: 12.5px; }
+  .muted { color: var(--muted); font-size: 12px; }
   .subcard {
-    background: rgba(6, 10, 20, 0.72);
+    background: rgba(5, 9, 19, 0.78);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 11px 13px;
-    margin-bottom: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
     transition: border-color 0.2s, box-shadow 0.2s;
   }
-  .subcard.highlight-entity {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.28);
+  .subcard-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; }
+
+  .code-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: rgba(2, 6, 23, 0.92);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 11px;
+    color: #e2e8f0;
   }
-  .subcard-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+
+  /* Blueprint SVG Canvas + Bottom Hot-Patch Dock */
+  .graph-toolbar {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding-bottom: 9px; margin-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+  .legend-item { display: inline-flex; align-items: center; gap: 4px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .graph-wrap {
+    background-color: #040710;
+    background-image: radial-gradient(rgba(56, 189, 248, 0.16) 1px, transparent 1px);
+    background-size: 18px 18px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px;
+    overflow-x: auto;
+  }
+  .graph-wrap svg { width: 100%; min-width: 610px; height: auto; display: block; }
+  .graph-node, .graph-constraint { cursor: pointer; }
+  .graph-node:hover rect.node-frame { stroke: #38bdf8; stroke-width: 2; }
+  .graph-constraint:hover rect { stroke: #fbbf24; fill: rgba(245,158,11,0.18); }
+  .flow-line { stroke-dasharray: 7 5; animation: dashFlow 1.8s linear infinite; }
+  @keyframes dashFlow { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+
+  /* Bottom Hot-Patch Dock inside Left Pane */
+  .hot-dock {
+    margin-top: 12px;
+    background: rgba(4, 7, 16, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 11px 13px;
+  }
+  .dock-top {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .cov-bar-wrap {
+    width: 110px; height: 6px; background: rgba(148,163,184,0.15); border-radius: 999px; overflow: hidden;
+  }
+  .cov-bar-fill {
+    height: 100%; background: linear-gradient(90deg, #38bdf8, #10b981); border-radius: 999px; transition: width 0.3s ease;
+  }
+  .alias-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: 6px;
+    align-items: center;
+  }
+  @media (max-width: 680px) { .alias-form-grid { grid-template-columns: 1fr; } }
+
+  /* Right Pane Synchronized Inspector */
+  .inspector-tabs {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  .insp-pill {
+    height: 28px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: rgba(15, 23, 42, 0.75); border: 1px solid var(--border); color: var(--muted);
+  }
+  .insp-pill:hover { border-color: var(--accent); color: var(--text); }
+  .insp-pill.active {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .insp-pill.const-pill.active {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: var(--amber);
+    color: #fbbf24;
+  }
+  .prop-card {
+    background: rgba(4, 8, 18, 0.8);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 11px;
+    margin-bottom: 7px;
+  }
+  .prop-card:hover { border-color: rgba(56, 189, 248, 0.35); }
+  .prop-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px; }
+  .prop-chips { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+
+  /* Tab 2 Hero KPIs & Dual-Brain Flow */
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px;
+  }
+  .kpi-tile {
+    background: rgba(4, 8, 18, 0.85); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px;
+  }
+  .kpi-tile .k-label { font-size: 11px; color: var(--muted); display: block; }
+  .kpi-tile .k-val { font-size: 19px; font-weight: 800; color: #fff; margin-top: 2px; display: block; }
+
+  .brain-flow {
+    display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center;
+    background: rgba(5, 9, 19, 0.82); border: 1px solid var(--border); border-radius: 10px;
+    padding: 9px 14px; margin-bottom: 10px;
+  }
+  @media (max-width: 640px) { .brain-flow { grid-template-columns: 1fr; text-align: center; } }
+  .brain-box { font-size: 11.5px; }
+  .brain-box strong { display: block; font-size: 12.5px; }
 
   .gate-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
   @media (max-width: 960px) { .gate-grid { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 560px) { .gate-grid { grid-template-columns: 1fr; } }
-  .gate-col {
-    background: rgba(6, 10, 20, 0.72);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px;
-  }
-  .gate-col h4 { margin: 0 0 7px; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .gate-col { background: rgba(5, 9, 19, 0.78); border: 1px solid var(--border); border-radius: 9px; padding: 9px; }
+  .gate-col h4 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; }
 
-  .prop-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
-  .prop-table th, .prop-table td { text-align: left; padding: 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
-  .prop-table th { color: var(--muted); font-weight: 600; font-size: 11.5px; }
-  details { margin-top: 10px; }
-  summary { cursor: pointer; color: var(--muted); font-size: 12px; user-select: none; }
+  /* Tab 3 Flywheel Closed-Loop Strip */
+  .loop-strip {
+    grid-column: 1 / -1;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    background: var(--surface-glass); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px;
+  }
+  @media (max-width: 820px) { .loop-strip { grid-template-columns: repeat(2, 1fr); } }
+  .loop-node {
+    background: rgba(5, 9, 19, 0.75); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    font-size: 12px;
+  }
+  .loop-node strong { color: var(--accent); display: block; font-size: 12px; }
+
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 11.5px; user-select: none; }
   summary:hover { color: var(--accent); }
-  .code-pill {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    background: rgba(2, 6, 23, 0.9);
-    border: 1px solid var(--border);
-    padding: 1px 6px;
-    border-radius: 5px;
-    font-size: 11.5px;
-    color: #e2e8f0;
-  }
-  .metric-row { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; margin: 4px 0; }
+  .metric-row { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; margin: 4px 0; }
 
-  /* Blueprint SVG Ontology Canvas */
-  .graph-toolbar {
-    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-    padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border);
-  }
-  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
-  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-  .graph-wrap {
-    background-color: #050811;
-    background-image: radial-gradient(rgba(56, 189, 248, 0.16) 1px, transparent 1px);
-    background-size: 20px 20px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 12px;
-    overflow-x: auto;
-    position: relative;
-  }
-  .graph-wrap svg { width: 100%; min-width: 760px; height: auto; display: block; }
-  .graph-node { cursor: pointer; transition: opacity 0.2s; }
-  .graph-node:hover rect.node-frame { stroke: #38bdf8; stroke-width: 2; }
-  .flow-line {
-    stroke-dasharray: 7 5;
-    animation: dashFlow 1.8s linear infinite;
-  }
-  @keyframes dashFlow {
-    from { stroke-dashoffset: 24; }
-    to { stroke-dashoffset: 0; }
-  }
-
-  /* Dual-Brain Flow Header */
-  .brain-flow {
-    display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center;
-    background: rgba(6, 10, 20, 0.78);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 14px;
-    margin-bottom: 12px;
-  }
-  @media (max-width: 640px) { .brain-flow { grid-template-columns: 1fr; text-align: center; } }
-  .brain-box { font-size: 12px; }
-  .brain-box strong { display: block; font-size: 13px; }
-
-  /* Interactive Spotlight Guided Tour */
+  /* Tour Coach & Spotlight */
   .tour-coach {
     background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(16, 185, 129, 0.12));
     border: 1.5px solid var(--accent);
     border-radius: 12px;
-    padding: 14px 18px;
-    margin-bottom: 16px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
     box-shadow: 0 14px 36px rgba(2, 6, 23, 0.65);
   }
-  .tour-coach-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .tour-coach-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 5px; }
   .tour-spotlight {
     border-color: #38bdf8 !important;
     animation: pulseGlow 1.8s infinite;
@@ -321,15 +423,18 @@
   <div class="brand">
     <span class="logo-mark">OF</span>
     <div>
-      <div class="brand-name">OntoFly Studio <span class="badge b-info" id="llmModeBadge" style="margin-left:6px;">-</span></div>
-      <div class="brand-sub" id="brandSub">神经符号知识飞轮中间件</div>
+      <div class="brand-name">
+        OntoFly Studio
+        <span class="badge b-pass" id="llmModeBadge"><span class="live-dot"></span> <span id="llmModeText">-</span></span>
+      </div>
+      <div class="brand-sub" id="brandSub">神经符号知识飞轮中间件 · 零外部依赖</div>
     </div>
   </div>
   <div class="controls">
     <span class="muted" id="domainLabel">业务场景:</span>
     <select id="domainSelect" onchange="switchDomain(this.value)"></select>
     <button class="tour-cta" id="btnStartTour" onclick="startTour()">🧭 新手引导</button>
-    <button class="secondary" id="btnResetDemo" onclick="resetDemo()" style="padding:6px 10px;">重置演示</button>
+    <button class="secondary" id="btnResetDemo" onclick="resetDemo()">重置演示</button>
     <div class="lang-switch" role="group" aria-label="Language">
       <button id="btnLangZh" onclick="setLang('zh')">中文</button>
       <button id="btnLangEn" onclick="setLang('en')">EN</button>
@@ -343,7 +448,7 @@
     <div class="tour-coach-head">
       <div>
         <span class="badge b-pass" id="tourStepBadge">1 / 5</span>
-        <strong id="tourStepTitle" style="margin-left:8px; color:var(--accent); font-size:14.5px;"></strong>
+        <strong id="tourStepTitle" style="margin-left:8px; color:var(--accent); font-size:14px;"></strong>
       </div>
       <div class="row" style="margin-bottom:0;">
         <button class="secondary" id="btnTourPrev" onclick="prevTourStep()">上一步</button>
@@ -352,7 +457,7 @@
         <button class="secondary" id="btnTourExit" onclick="endTour()">结束引导</button>
       </div>
     </div>
-    <div id="tourStepBody" style="font-size:13px; color:#e2e8f0;"></div>
+    <div id="tourStepBody" style="font-size:12.5px; color:#e2e8f0;"></div>
   </section>
 
   <!-- Unified 1-to-1 Stepper Navigation -->
@@ -360,8 +465,8 @@
     <button class="step-pill active" id="stepBtn1" onclick="showTab('ontology')">
       <span class="step-idx">01</span>
       <div>
-        <span class="step-title" id="navOntology">轻本体知识图谱</span>
-        <span class="step-sub" id="step1Desc">查看实体关系拓扑与硬约束，热绑定未映射词条</span>
+        <span class="step-title" id="navOntology">轻本体工作台</span>
+        <span class="step-sub" id="step1Desc">左图右表同屏联动：点击节点看属性与硬约束，热绑定未映射词</span>
       </div>
     </button>
     <button class="step-pill" id="stepBtn2" onclick="showTab('sandbox')">
@@ -380,48 +485,53 @@
     </button>
   </section>
 
-  <!-- TAB 1: BLUEPRINT ONTOLOGY GRAPH & BINDINGS -->
-  <section id="tab-ontology" class="grid">
-    <div class="card full-span" id="tour-onto-graph">
+  <!-- TAB 1: SPLIT-PANE ONTOLOGY WORKBENCH -->
+  <section id="tab-ontology" class="workbench">
+    <!-- LEFT PANE: Blueprint SVG Graph + Compact Hot-Patch Dock -->
+    <div class="card" id="tour-onto-graph">
       <div class="graph-toolbar">
         <div>
-          <strong style="font-size:15px; color:#f8fafc;" id="t1GraphTitle">轻本体知识图谱（Blueprint Ontology Graph）</strong>
-          <span class="muted" id="t1GraphHint" style="margin-left:10px;">点击任意实体节点可快速定位下方属性详情</span>
+          <strong style="font-size:14.5px; color:#f8fafc;" id="t1GraphTitle">轻本体蓝图拓扑（Blueprint Graph）</strong>
+          <span class="muted" id="t1GraphHint" style="margin-left:8px;">点击节点或约束桥，右侧实时联动</span>
         </div>
         <div class="legend">
-          <span class="legend-item"><span class="dot" style="background:#10b981;"></span><span id="legScalar">根实体 (Scalar)</span></span>
-          <span class="legend-item"><span class="dot" style="background:#38bdf8;"></span><span id="legColl">集合实体 (Collection)</span></span>
-          <span class="legend-item" style="color:#38bdf8;">──▶ <span id="legRel" style="color:var(--muted);">语义关系</span></span>
-          <span class="legend-item" style="color:#fbbf24;">⚡ <span id="legConst" style="color:var(--muted);">硬约束桥</span></span>
+          <span class="legend-item"><span class="dot" style="background:#10b981;"></span><span id="legScalar">根实体</span></span>
+          <span class="legend-item"><span class="dot" style="background:#38bdf8;"></span><span id="legColl">集合实体</span></span>
+          <span class="legend-item" style="color:#38bdf8;">──▶ <span id="legRel" style="color:var(--muted);">关系</span></span>
+          <span class="legend-item" style="color:#fbbf24;">⚡ <span id="legConst" style="color:var(--muted);">硬约束</span></span>
         </div>
       </div>
+
       <div class="graph-wrap" id="ontoGraphWrap"></div>
+
+      <!-- Integrated Coverage & Hot-Patch Dock -->
+      <div class="hot-dock" id="tour-hot-alias">
+        <div class="dock-top">
+          <div class="row" style="margin-bottom:0; gap:10px;">
+            <span class="muted" id="t1CovLabel">AST 覆盖率:</span>
+            <strong id="covPct" style="color:var(--accent); font-size:14px;">-</strong>
+            <div class="cov-bar-wrap"><div class="cov-bar-fill" id="covBarFill" style="width:0%"></div></div>
+            <span class="badge b-info" id="ontoVerBadge">v1</span>
+          </div>
+          <div class="row" style="margin-bottom:0;" id="unmappedList"></div>
+        </div>
+        <div class="alias-form-grid">
+          <input id="aliasEntity" placeholder="实体名 (如 ExpenseLine)" />
+          <input id="aliasProp" placeholder="属性名 (如 taxi_time)" />
+          <input id="aliasText" placeholder="新别名 (如 打车时段)" />
+          <button id="btnAddAlias" onclick="addAlias()">+ 绑定并重编译</button>
+        </div>
+      </div>
     </div>
 
-    <div class="card" id="tour-hot-alias">
+    <!-- RIGHT PANE: Synchronized Live Entity & Constraint Inspector -->
+    <div class="card" id="tour-inspector">
       <h3>
-        <span id="t1LeftTitle">本体覆盖率与热更新</span>
-        <span class="badge b-info" id="ontoVerBadge">v1</span>
+        <span id="t1InspectorTitle">属性与硬约束检视器</span>
+        <span class="muted" id="t1InspectorSub" style="font-weight:400;">与左侧图谱实时联动</span>
       </h3>
-      <div class="row" style="align-items:baseline; gap:24px;">
-        <div><div class="kpi" id="covPct">-</div><div class="muted" id="t1CovLabel">规则 AST 映射覆盖率</div></div>
-        <div><div class="kpi" id="ontoVer">-</div><div class="muted" id="t1VerLabel">本体版本号</div></div>
-      </div>
-      <p class="muted" id="t1UnmappedHint">未映射词条（左脑会降级为 UNKNOWN 安全放行，绝不误杀；点击词条自动填入下方）：</p>
-      <div id="unmappedList" class="row"></div>
-      <hr style="border-color:var(--border); margin:12px 0;" />
-      <p class="muted" id="t1AliasHint">热添加别名（无需重启服务，立即重编译所有规则）：</p>
-      <div class="row">
-        <input id="aliasEntity" placeholder="实体名 (如 ExpenseLine)" />
-        <input id="aliasProp" placeholder="属性名 (如 taxi_time)" />
-        <input id="aliasText" placeholder="新别名 (如 打车时段)" />
-        <button id="btnAddAlias" onclick="addAlias()">+ 添加别名并重编译</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3 id="t1RightTitle">实体属性表与确定性硬约束</h3>
-      <div id="ontoVisual"></div>
+      <div class="inspector-tabs" id="inspectorTabs"></div>
+      <div id="inspectorBody"></div>
       <details>
         <summary id="t1RawToggle">查看本体原始 JSON</summary>
         <pre id="ontoJson"></pre>
@@ -430,7 +540,7 @@
   </section>
 
   <!-- TAB 2: DUAL-BRAIN SANDBOX -->
-  <section id="tab-sandbox" class="grid hidden">
+  <section id="tab-sandbox" class="sandbox-grid hidden">
     <div class="card" id="tour-sandbox-runner">
       <h3 id="t2CompTitle">实时前置条件编译器（三值 AST）</h3>
       <div class="row">
@@ -443,7 +553,7 @@
         <pre id="astOut">...</pre>
       </details>
 
-      <h3 style="margin-top:16px;" id="t2RunnerTitle">单据 JSON 测试台</h3>
+      <h3 style="margin-top:14px;" id="t2RunnerTitle">单据 JSON 测试台</h3>
       <div id="sampleButtons" class="row"></div>
       <div class="row">
         <button id="btnRunAudit" onclick="runAudit()">运行双脑审核</button>
@@ -453,6 +563,11 @@
 
     <div class="card" id="tour-audit-trace">
       <h3 id="t2TraceTitle">双脑执行追踪</h3>
+      <div class="kpi-strip" id="auditKpiStrip">
+        <div class="kpi-tile"><span class="k-label" id="kpiLblDecision">综合裁决</span><span class="k-val" id="kpiValDecision">-</span></div>
+        <div class="kpi-tile"><span class="k-label" id="kpiLblSaved">大模型减负</span><span class="k-val" id="kpiValSaved" style="color:#34d399;">-</span></div>
+        <div class="kpi-tile"><span class="k-label" id="kpiLblLatency">执行耗时</span><span class="k-val" id="kpiValLatency">-</span></div>
+      </div>
       <div class="brain-flow">
         <div class="brain-box">
           <strong style="color:#34d399;" id="flowLeftTitle">左脑 · 符号引擎 (0ms)</strong>
@@ -474,7 +589,14 @@
   </section>
 
   <!-- TAB 3: GROUND-TRUTH FLYWHEEL -->
-  <section id="tab-flywheel" class="grid hidden">
+  <section id="tab-flywheel" class="flywheel-grid hidden">
+    <div class="loop-strip">
+      <div class="loop-node"><strong id="fwLoop1">01 人机对账 Diff</strong><span class="muted" id="fwLoop1Desc">对比 AI 裁决与人工终审真值</span></div>
+      <div class="loop-node"><strong id="fwLoop2">02 挖掘规则提案</strong><span class="muted" id="fwLoop2Desc">基于 FactGraph 真实字段生成草稿</span></div>
+      <div class="loop-node"><strong id="fwLoop3">03 历史回归回测</strong><span class="muted" id="fwLoop3Desc">校验命中率与潜在误杀回归数</span></div>
+      <div class="loop-node"><strong id="fwLoop4">04 一键采纳上线</strong><span class="muted" id="fwLoop4Desc">热更新规则库并重编译 AST</span></div>
+    </div>
+
     <div class="card" id="tour-flywheel-panel">
       <h3 id="t3FbTitle">提交业务真值反馈（驱动飞轮）</h3>
       <div class="row">
@@ -517,44 +639,46 @@ const I18N = {
       workorder: '设备维修工单 (workorder)',
       agent_guardrail: 'AI Agent 工具护栏 (agent_guardrail)',
     },
-    navOntology: '轻本体知识图谱',
-    step1Desc: '查看实体关系拓扑与硬约束，热绑定未映射词条',
+    navOntology: '轻本体工作台',
+    step1Desc: '左图右表同屏联动：点击节点看属性与硬约束，热绑定未映射词',
     navSandbox: '双脑审核沙箱',
     step2Desc: '左脑 0ms 剪枝与 L1 算账拦截，UNKNOWN 安全放行',
     navFlywheel: '真值进化飞轮',
     step3Desc: '提交人工终审真值，生成修复规则并回归回测上线',
-    t1GraphTitle: '轻本体知识图谱（Blueprint Ontology Graph）',
-    t1GraphHint: '点击任意实体节点可高亮下方属性详情',
-    legScalar: '根实体 (Scalar)',
-    legColl: '集合实体 (Collection)',
+    t1GraphTitle: '轻本体蓝图拓扑（Blueprint Graph）',
+    t1GraphHint: '点击节点或约束桥，右侧实时联动',
+    legScalar: '根实体',
+    legColl: '集合实体',
     legRel: '语义关系',
     legConst: '硬约束桥',
-    t1LeftTitle: '本体覆盖率与热更新',
-    t1CovLabel: '规则 AST 映射覆盖率',
-    t1VerLabel: '本体版本号',
-    t1UnmappedHint: '未映射词条（左脑会降级为 UNKNOWN 安全放行，绝不误杀；点击词条自动填入下方）：',
-    t1AliasHint: '热添加别名（无需重启服务，立即重编译所有规则）：',
+    t1CovLabel: 'AST 映射覆盖率:',
+    t1InspectorTitle: '属性与硬约束检视器',
+    t1InspectorSub: '与左侧图谱实时联动',
+    inspConstraintsTab: '⚡ 硬约束',
     aliasEntityPh: '实体名 (如 ExpenseLine)',
     aliasPropPh: '属性名 (如 taxi_time)',
     aliasTextPh: '新别名 (如 打车时段)',
-    btnAddAlias: '+ 添加别名并重编译',
-    t1RightTitle: '实体属性表与确定性硬约束',
+    btnAddAlias: '+ 绑定并重编译',
     t1RawToggle: '查看本体原始 JSON',
-    mappedAll: '100% 已映射',
-    entitiesTitle: '核心实体与别名映射',
-    constraintsTitle: '确定性硬约束（左脑直接算账）',
+    mappedAll: '✓ 100% 词条已映射',
+    unmappedPrefix: '未映射:',
     collectionBadge: '集合',
     scalarBadge: '单值',
-    colProp: '属性',
-    colType: '类型',
-    colAliases: '自然语言别名',
-    colValues: '值归一化',
+    boundRulesLabel: '关联规则:',
+    linkedConstLabel: '关联硬约束:',
+    btnQuickAlias: '+ 别名',
+    aliasesLabel: '别名:',
+    normLabel: '归一化:',
+    formulaLabel: '确定性校验公式:',
     t2CompTitle: '实时前置条件编译器（三值 AST）',
     btnCompile: '编译 AST',
     t2AstRawToggle: '查看 AST 原始 JSON',
     t2RunnerTitle: '单据 JSON 测试台',
     btnRunAudit: '运行双脑审核',
     t2TraceTitle: '双脑执行追踪',
+    kpiLblDecision: '综合裁决',
+    kpiLblSaved: '大模型减负',
+    kpiLblLatency: '执行耗时',
     flowLeftTitle: '左脑 · 符号引擎 (0ms)',
     flowLeftDesc: '三值剪枝 + L1 直出 + 硬算账',
     flowRightTitle: '右脑 · 大模型精审',
@@ -567,15 +691,20 @@ const I18N = {
     gateUnknown: '左脑安全放行 (UNKNOWN)',
     prechecksTitle: '确定性约束预检（发票算账 / 查重 / 极值）',
     verdictsTitle: '逐条规则裁决',
-    overallLabel: '综合结论',
-    elapsedLabel: '总耗时',
-    llmSavedLabel: '大模型减负',
     resolvedLeft: '左脑直出 (L1)',
     resolvedRight: '右脑精审 (LLM)',
     symbolicBadge: 'L1 符号规则',
     semanticBadge: '语义规则',
     checkLabel: 'L1 校验',
     noneText: '无',
+    fwLoop1: '01 人机对账 Diff',
+    fwLoop1Desc: '对比 AI 裁决与人工终审真值',
+    fwLoop2: '02 挖掘规则提案',
+    fwLoop2Desc: '基于 FactGraph 真实字段生成草稿',
+    fwLoop3: '03 历史回归回测',
+    fwLoop3Desc: '校验命中率与潜在误杀回归数',
+    fwLoop4: '04 一键采纳上线',
+    fwLoop4Desc: '热更新规则库并重编译 AST',
     t3FbTitle: '提交业务真值反馈（驱动飞轮）',
     optTruthFail: '人工真值: FAIL (不通过)',
     optTruthPass: '人工真值: PASS (通过)',
@@ -634,13 +763,13 @@ const I18N = {
     tourSteps: [
       {
         tab: 'ontology', target: 'tour-onto-graph',
-        title: '第 1 步 / 共 5 步：认识「轻本体知识图谱」',
-        body: '这就是轻本体！OntoFly 只建模规则真正用到的核心实体、流动的语义关系和跨实体硬约束桥（如“发票总额 = 费用明细总额”），拒绝重型图谱的半年建设周期。',
+        title: '第 1 步 / 共 5 步：同屏查看「轻本体工作台」',
+        body: '左侧是蓝图拓扑图谱，右侧是同步联动属性与硬约束检视器！点击左侧任意节点（如费用明细、发票）或琥珀色约束桥，右侧即刻展示该实体的属性、归一化映射与关联规则。',
       },
       {
         tab: 'ontology', target: 'tour-hot-alias',
-        title: '第 2 步 / 共 5 步：把未映射词热绑定到本体',
-        body: '当前有 1 个词条（如“打车时段”）本体还不认识，左脑会按 UNKNOWN 安全放行。点击“帮我执行并继续”，系统将把它热绑定到 ExpenseLine.taxi_time，覆盖率立刻升到 100%！',
+        title: '第 2 步 / 共 5 步：热绑定未映射词条',
+        body: '蓝图下方显示 AST 覆盖率（85.7%）和未映射词「打车时段」。点击“帮我执行并继续”，系统将把它热绑定到 ExpenseLine.taxi_time，覆盖率立刻升到 100%！',
       },
       {
         tab: 'sandbox', target: 'tour-sandbox-runner',
@@ -671,44 +800,46 @@ const I18N = {
       workorder: 'Work-Order Triage (workorder)',
       agent_guardrail: 'AI Agent Guardrail (agent_guardrail)',
     },
-    navOntology: 'Ontology Blueprint',
-    step1Desc: 'Inspect entity topology, hard constraint bridges & hot-bind terms',
+    navOntology: 'Ontology Workbench',
+    step1Desc: 'Side-by-side graph & inspector: click nodes to view fields & constraints',
     navSandbox: 'Dual-Brain Sandbox',
     step2Desc: '0ms Left-Brain pruning, L1 checks & safe UNKNOWN pass-through',
     navFlywheel: 'Ground-Truth Flywheel',
     step3Desc: 'Submit human verdict, generate grounded rule & backtest',
-    t1GraphTitle: 'Lightweight Ontology Blueprint Graph',
-    t1GraphHint: 'Click any entity node to highlight its property table below',
-    legScalar: 'Root Entity (Scalar)',
-    legColl: 'Collection Entity',
-    legRel: 'Semantic Relation',
-    legConst: 'Constraint Bridge',
-    t1LeftTitle: 'Ontology Coverage & Hot-Upgrade',
-    t1CovLabel: 'Rule AST Coverage',
-    t1VerLabel: 'Schema Version',
-    t1UnmappedHint: 'Unmapped Phrases (auto-degrade to UNKNOWN in Left Brain; click a badge to pre-fill below):',
-    t1AliasHint: 'Hot-Add Alias (zero-downtime recompile across all active rules):',
+    t1GraphTitle: 'Lightweight Ontology Blueprint',
+    t1GraphHint: 'Click any node or constraint bridge to inspect on the right',
+    legScalar: 'Root Entity',
+    legColl: 'Collection',
+    legRel: 'Relation',
+    legConst: 'Constraint',
+    t1CovLabel: 'AST Coverage:',
+    t1InspectorTitle: 'Entity & Constraint Inspector',
+    t1InspectorSub: 'Synced with Blueprint Graph',
+    inspConstraintsTab: '⚡ Constraints',
     aliasEntityPh: 'Entity (e.g. ExpenseLine)',
     aliasPropPh: 'Property (e.g. taxi_time)',
     aliasTextPh: 'New Alias (e.g. 打车时段)',
-    btnAddAlias: '+ Add Alias & Recompile',
-    t1RightTitle: 'Entity Properties & Deterministic Constraints',
+    btnAddAlias: '+ Bind & Recompile',
     t1RawToggle: 'View Raw Ontology JSON',
-    mappedAll: '100% Mapped',
-    entitiesTitle: 'Entities & Alias Bindings',
-    constraintsTitle: 'Deterministic Constraints (Left-Brain Exact Checks)',
+    mappedAll: '✓ 100% Mapped',
+    unmappedPrefix: 'Unmapped:',
     collectionBadge: 'Collection',
     scalarBadge: 'Scalar',
-    colProp: 'Property',
-    colType: 'Type',
-    colAliases: 'Aliases',
-    colValues: 'Value Normalization',
+    boundRulesLabel: 'Bound Rules:',
+    linkedConstLabel: 'Linked Constraints:',
+    btnQuickAlias: '+ Alias',
+    aliasesLabel: 'Aliases:',
+    normLabel: 'Norm:',
+    formulaLabel: 'Deterministic Formula:',
     t2CompTitle: 'Live Precondition Compiler (3-Valued AST)',
     btnCompile: 'Compile AST',
     t2AstRawToggle: 'View Raw AST JSON',
     t2RunnerTitle: 'Record JSON Runner',
     btnRunAudit: 'Run Dual-Brain Audit',
     t2TraceTitle: 'Dual-Brain Execution Trace',
+    kpiLblDecision: 'Overall Verdict',
+    kpiLblSaved: 'LLM Workload Saved',
+    kpiLblLatency: 'Execution Time',
     flowLeftTitle: 'Left Brain · Symbolic (0ms)',
     flowLeftDesc: '3-Valued Pruning + L1 + Exact Math',
     flowRightTitle: 'Right Brain · LLM Semantic',
@@ -721,15 +852,20 @@ const I18N = {
     gateUnknown: 'Safe Pass-Through (UNKNOWN)',
     prechecksTitle: 'Deterministic Constraint Prechecks',
     verdictsTitle: 'Rule-by-Rule Verdicts',
-    overallLabel: 'Overall Decision',
-    elapsedLabel: 'Elapsed',
-    llmSavedLabel: 'LLM Saved',
     resolvedLeft: 'Left Brain (L1)',
     resolvedRight: 'Right Brain (LLM)',
     symbolicBadge: 'L1 Symbolic',
     semanticBadge: 'Semantic',
     checkLabel: 'L1 Check',
     noneText: 'None',
+    fwLoop1: '01 Ground-Truth Diff',
+    fwLoop1Desc: 'Compare AI verdict vs human truth',
+    fwLoop2: '02 Mine Proposal',
+    fwLoop2Desc: 'Draft grounded rule from FactGraph',
+    fwLoop3: '03 Regression Backtest',
+    fwLoop3Desc: 'Check hits & potential regressions',
+    fwLoop4: '04 One-Click Adopt',
+    fwLoop4Desc: 'Hot-update rules & recompile AST',
     t3FbTitle: 'Submit Ground-Truth Feedback',
     optTruthFail: 'Truth: FAIL',
     optTruthPass: 'Truth: PASS',
@@ -788,13 +924,13 @@ const I18N = {
     tourSteps: [
       {
         tab: 'ontology', target: 'tour-onto-graph',
-        title: 'Step 1 of 5: Meet the Lightweight Ontology Blueprint',
-        body: 'Here is the Ontology! OntoFly only models entities, flowing semantic relations, and hard constraint bridges (like Invoice Sum = Line Sum) — zero 12-month graph overhead.',
+        title: 'Step 1 of 5: Side-by-Side Ontology Workbench',
+        body: 'Blueprint Graph on the left, Synchronized Inspector on the right! Click any entity node or amber constraint bridge to view its properties, normalizations, and bound rules side-by-side.',
       },
       {
         tab: 'ontology', target: 'tour-hot-alias',
         title: 'Step 2 of 5: Hot-Bind Unmapped Terms',
-        body: 'Notice the unmapped phrase badge. Until mapped, Left Brain safely routes it as UNKNOWN. Click "Auto-Run & Next" to bind it to ExpenseLine.taxi_time with zero downtime!',
+        body: 'The dock below the graph shows 85.7% AST coverage and the unmapped phrase. Click "Auto-Run & Next" to bind it to ExpenseLine.taxi_time with zero downtime!',
       },
       {
         tab: 'sandbox', target: 'tour-sandbox-runner',
@@ -927,8 +1063,8 @@ const DATA_I18N = {
     },
   },
   phrases: {
-    '打车时段': { zh: '打车时段', en: 'Taxi Time Slot (unmapped)' },
-    '数据合规区': { zh: '数据合规区', en: 'Data Region (unmapped)' },
+    '打车时段': { zh: '打车时段', en: 'Taxi Time Slot' },
+    '数据合规区': { zh: '数据合规区', en: 'Data Region' },
   }
 };
 
@@ -937,6 +1073,8 @@ let STATE = null;
 let LAST_AUDIT = null;
 let LAST_AST = null;
 let TOUR_IDX = -1;
+let SELECTED_INSPECTOR = { type: 'entity', id: null };
+let ACTIVE_SAMPLE_IDX = 0;
 
 function t(key) { return (I18N[LANG] && I18N[LANG][key]) || I18N.en[key] || key; }
 function locEntity(name) { const e = DATA_I18N.entities[name]; return e ? (LANG === 'zh' ? `${e.zh} (${name})` : name) : name; }
@@ -1022,10 +1160,11 @@ function applyStaticI18n() {
     'brandSub', 'btnStartTour', 'btnResetDemo', 'domainLabel',
     'navOntology', 'step1Desc', 'navSandbox', 'step2Desc', 'navFlywheel', 'step3Desc',
     't1GraphTitle', 't1GraphHint', 'legScalar', 'legColl', 'legRel', 'legConst',
-    't1LeftTitle', 't1CovLabel', 't1VerLabel', 't1UnmappedHint', 't1AliasHint',
-    'btnAddAlias', 't1RightTitle', 't1RawToggle',
+    't1CovLabel', 't1InspectorTitle', 't1InspectorSub', 'btnAddAlias', 't1RawToggle',
     't2CompTitle', 'btnCompile', 't2AstRawToggle', 't2RunnerTitle', 'btnRunAudit',
-    't2TraceTitle', 'flowLeftTitle', 'flowLeftDesc', 'flowRightTitle', 'flowRightDesc', 't2TraceRawToggle',
+    't2TraceTitle', 'kpiLblDecision', 'kpiLblSaved', 'kpiLblLatency',
+    'flowLeftTitle', 'flowLeftDesc', 'flowRightTitle', 'flowRightDesc', 't2TraceRawToggle',
+    'fwLoop1', 'fwLoop1Desc', 'fwLoop2', 'fwLoop2Desc', 'fwLoop3', 'fwLoop3Desc', 'fwLoop4', 'fwLoop4Desc',
     't3FbTitle', 'optTruthFail', 'optTruthPass', 'btnGenProp', 't3ActiveRulesLabel', 't3RulesRawToggle', 't3PropTitle',
     'btnTourPrev', 'btnTourAuto', 'btnTourNext', 'btnTourExit'
   ];
@@ -1054,13 +1193,59 @@ function showTab(name) {
   if (sBtn) sBtn.classList.add('active');
 }
 
-function focusEntityCard(entName) {
-  document.querySelectorAll('.subcard.highlight-entity').forEach(el => el.classList.remove('highlight-entity'));
-  const card = document.getElementById('ent-card-' + entName);
-  if (card) {
-    card.classList.add('highlight-entity');
-    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+function selectEntity(entName) {
+  SELECTED_INSPECTOR = { type: 'entity', id: entName };
+  if (STATE) {
+    renderOntologyGraph(STATE.ontology);
+    renderInspector(STATE);
   }
+}
+
+function selectConstraints() {
+  SELECTED_INSPECTOR = { type: 'constraints', id: null };
+  if (STATE) {
+    renderOntologyGraph(STATE.ontology);
+    renderInspector(STATE);
+  }
+}
+
+function collectAstEntities(node, outSet) {
+  if (!node) return;
+  if (node.kind === 'leaf' && node.entity) outSet.add(node.entity);
+  if (node.children) node.children.forEach(c => collectAstEntities(c, outSet));
+}
+
+function getBoundRulesForEntity(entName, rules) {
+  return (rules || []).filter(r => {
+    const s = new Set();
+    collectAstEntities(r.compiled_ast, s);
+    collectAstEntities(r.compiled_check_ast, s);
+    return s.has(entName);
+  });
+}
+
+function getConstraintsForEntity(entName, constraints) {
+  return (constraints || []).filter(c => {
+    const cfg = c.config || {};
+    return cfg.entity === entName || cfg.left_entity === entName || cfg.right_entity === entName;
+  });
+}
+
+function formatConstraintFormula(c) {
+  const cfg = c.config || {};
+  if (c.kind === 'sum_equals') {
+    return `SUM(${cfg.left_entity}.${cfg.left_prop}) == SUM(${cfg.right_entity}.${cfg.right_prop}) ± ${cfg.tolerance ?? 0.02}`;
+  }
+  if (c.kind === 'unique_field') {
+    return `UNIQUE(${cfg.entity}.${cfg.prop})`;
+  }
+  if (c.kind === 'max_value') {
+    return `MAX(${cfg.entity}.${cfg.prop}) <= ${cfg.limit}`;
+  }
+  if (c.kind === 'required_if') {
+    return `IF ${cfg.if_entity}.${cfg.if_prop} == ${cfg.if_value} THEN REQUIRED(${cfg.require_entity}.${cfg.require_prop})`;
+  }
+  return c.kind;
 }
 
 function renderOntologyGraph(onto) {
@@ -1072,29 +1257,29 @@ function renderOntologyGraph(onto) {
     return;
   }
 
-  // Hub-and-Spoke Layout: first entity on left-center, remaining entities stacked on right
-  const nodeW = 248, nodeH = 114;
+  const nodeW = 215, nodeH = 104;
   const pos = {};
-  let totalW = 860;
-  let totalH = 290;
+  let totalW = 780;
+  let totalH = 265;
 
   if (entities.length === 1) {
-    pos[entities[0][0]] = { x: 280, y: 70 };
-    totalH = 240;
+    pos[entities[0][0]] = { x: 240, y: 65 };
+    totalH = 225;
   } else if (entities.length === 2) {
-    pos[entities[0][0]] = { x: 64, y: 78 };
-    pos[entities[1][0]] = { x: 520, y: 78 };
-    totalH = 260;
+    pos[entities[0][0]] = { x: 36, y: 74 };
+    pos[entities[1][0]] = { x: 375, y: 74 };
+    totalW = constraints.length ? 820 : 660;
+    totalH = 245;
   } else {
     const rightCount = entities.length - 1;
-    const rightGapY = 26;
+    const rightGapY = 22;
     const rightTotalH = rightCount * nodeH + (rightCount - 1) * rightGapY;
-    totalH = Math.max(290, rightTotalH + 64);
-    pos[entities[0][0]] = { x: 52, y: Math.round((totalH - nodeH) / 2) };
+    totalH = Math.max(265, rightTotalH + 52);
+    pos[entities[0][0]] = { x: 26, y: Math.round((totalH - nodeH) / 2) };
     entities.slice(1).forEach(([name], idx) => {
-      pos[name] = { x: 470, y: 28 + idx * (nodeH + rightGapY) };
+      pos[name] = { x: 360, y: 24 + idx * (nodeH + rightGapY) };
     });
-    totalW = constraints.length ? 990 : 800;
+    totalW = constraints.length ? 860 : 640;
   }
 
   let svg = `<svg viewBox="0 0 ${totalW} ${totalH}" xmlns="http://www.w3.org/2000/svg">
@@ -1107,16 +1292,15 @@ function renderOntologyGraph(onto) {
         <stop offset="0%" stop-color="#38bdf8" />
         <stop offset="100%" stop-color="#818cf8" />
       </linearGradient>
-      <marker id="arrowCyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <marker id="arrowCyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
         <path d="M 0 1 L 10 5 L 0 9 z" fill="#818cf8" />
       </marker>
     </defs>`;
 
-  // Ambient glow behind root hub entity
   const hubPos = pos[entities[0][0]];
-  svg += `<circle cx="${hubPos.x + nodeW / 2}" cy="${hubPos.y + nodeH / 2}" r="145" fill="url(#hubGlow)" />`;
+  svg += `<circle cx="${hubPos.x + nodeW / 2}" cy="${hubPos.y + nodeH / 2}" r="130" fill="url(#hubGlow)" />`;
 
-  // Directed semantic relations (curved Bezier + animated flow)
+  // Directed semantic relations
   relations.forEach((rel) => {
     const s = pos[rel.source_entity], d = pos[rel.target_entity];
     if (!s || !d) return;
@@ -1128,60 +1312,72 @@ function renderOntologyGraph(onto) {
     const cx2 = x1 + (x2 - x1) * 0.55;
     const midX = (x1 + x2) / 2;
     const midY = (y1 + y2) / 2;
-    svg += `<path d="M ${x1} ${y1} C ${cx1} ${y1}, ${cx2} ${y2}, ${x2} ${y2}" fill="none" stroke="rgba(56,189,248,0.22)" stroke-width="4" />`;
-    svg += `<path class="flow-line" d="M ${x1} ${y1} C ${cx1} ${y1}, ${cx2} ${y2}, ${x2} ${y2}" fill="none" stroke="url(#edgeGrad)" stroke-width="2" marker-end="url(#arrowCyan)" />`;
-    svg += `<rect x="${midX - 48}" y="${midY - 12}" width="96" height="22" rx="11" fill="#0b1324" stroke="#38bdf8" stroke-width="1" />`;
-    svg += `<text x="${midX}" y="${midY + 3}" text-anchor="middle" fill="#e0f2fe" font-size="11" font-weight="600">${escapeHtml(locRel(rel.name))}</text>`;
+    svg += `<path d="M ${x1} ${y1} C ${cx1} ${y1}, ${cx2} ${y2}, ${x2} ${y2}" fill="none" stroke="rgba(56,189,248,0.22)" stroke-width="3.5" />`;
+    svg += `<path class="flow-line" d="M ${x1} ${y1} C ${cx1} ${y1}, ${cx2} ${y2}, ${x2} ${y2}" fill="none" stroke="url(#edgeGrad)" stroke-width="1.8" marker-end="url(#arrowCyan)" />`;
+    svg += `<rect x="${midX - 42}" y="${midY - 11}" width="84" height="20" rx="10" fill="#0b1324" stroke="#38bdf8" stroke-width="1" />`;
+    svg += `<text x="${midX}" y="${midY + 3}" text-anchor="middle" fill="#e0f2fe" font-size="10.5" font-weight="600">${escapeHtml(locRel(rel.name))}</text>`;
   });
 
-  // Cross-entity or single-entity deterministic constraint bridges
+  // Clickable constraint bridges
+  const constSelected = SELECTED_INSPECTOR.type === 'constraints';
   constraints.forEach((rawC, idx) => {
     const c = locConstraint(rawC);
     const cfg = rawC.config || {};
+    const strokeCol = constSelected ? '#fcd34d' : '#f59e0b';
+    const strokeW = constSelected ? '2' : '1.2';
     if (rawC.kind === 'sum_equals' && pos[cfg.left_entity] && pos[cfg.right_entity]) {
       const p1 = pos[cfg.left_entity], p2 = pos[cfg.right_entity];
       const bx = Math.max(p1.x, p2.x) + nodeW + 18;
       const y1 = p1.y + nodeH / 2;
       const y2 = p2.y + nodeH / 2;
       const midY = (y1 + y2) / 2;
-      svg += `<path d="M ${p1.x + nodeW} ${y1} C ${bx + 26} ${y1}, ${bx + 26} ${y2}, ${p2.x + nodeW} ${y2}" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="5 4" />`;
-      svg += `<rect x="${bx - 6}" y="${midY - 16}" width="246" height="32" rx="8" fill="#181207" stroke="#f59e0b" stroke-width="1.2" />`;
-      svg += `<text x="${bx + 117}" y="${midY + 4}" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="700">⚡ ${escapeHtml(c.id)} · ${escapeHtml(c.name)}</text>`;
+      svg += `<g class="graph-constraint" onclick="selectConstraints()">
+        <path d="M ${p1.x + nodeW} ${y1} C ${bx + 22} ${y1}, ${bx + 22} ${y2}, ${p2.x + nodeW} ${y2}" fill="none" stroke="${strokeCol}" stroke-width="1.6" stroke-dasharray="5 4" />
+        <rect x="${bx - 4}" y="${midY - 15}" width="248" height="30" rx="8" fill="#181207" stroke="${strokeCol}" stroke-width="${strokeW}" />
+        <text x="${bx + 120}" y="${midY + 4}" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="700">⚡ ${escapeHtml(c.id)} · ${escapeHtml(c.name)}</text>
+      </g>`;
     } else {
       const targetEnt = cfg.entity && pos[cfg.entity] ? pos[cfg.entity] : hubPos;
       const pillX = targetEnt.x + nodeW + 18;
-      const pillY = targetEnt.y + 18 + (idx % 2) * 42;
-      if (pillX + 245 <= totalW) {
-        svg += `<line x1="${targetEnt.x + nodeW}" y1="${pillY + 14}" x2="${pillX}" y2="${pillY + 14}" stroke="#f59e0b" stroke-width="1.4" stroke-dasharray="4 3" />`;
-        svg += `<rect x="${pillX}" y="${pillY}" width="240" height="28" rx="8" fill="#181207" stroke="#f59e0b" stroke-width="1.1" />`;
-        svg += `<text x="${pillX + 120}" y="${pillY + 18}" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="600">⚡ ${escapeHtml(c.id)} · ${escapeHtml(c.name)}</text>`;
+      const pillY = targetEnt.y + 12 + (idx % 2) * 38;
+      if (pillX + 240 <= totalW) {
+        svg += `<g class="graph-constraint" onclick="selectConstraints()">
+          <line x1="${targetEnt.x + nodeW}" y1="${pillY + 13}" x2="${pillX}" y2="${pillY + 13}" stroke="${strokeCol}" stroke-width="1.3" stroke-dasharray="4 3" />
+          <rect x="${pillX}" y="${pillY}" width="238" height="27" rx="8" fill="#181207" stroke="${strokeCol}" stroke-width="${strokeW}" />
+          <text x="${pillX + 119}" y="${pillY + 17}" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="600">⚡ ${escapeHtml(c.id)} · ${escapeHtml(c.name)}</text>
+        </g>`;
       }
     }
   });
 
-  // Entity cards
+  // Entity cards with active selection glow
   entities.forEach(([name, ent]) => {
     const p = pos[name];
     const props = Object.keys(ent.properties || {});
     const isColl = !!ent.is_collection;
+    const isSelected = SELECTED_INSPECTOR.type === 'entity' && SELECTED_INSPECTOR.id === name;
     const accent = isColl ? '#38bdf8' : '#10b981';
     const kindTxt = isColl ? t('collectionBadge') : t('scalarBadge');
     const chips = props.slice(0, 3);
 
-    svg += `<g class="graph-node" onclick="focusEntityCard('${escapeHtml(name)}')">
-      <rect class="node-frame" x="${p.x}" y="${p.y}" width="${nodeW}" height="${nodeH}" rx="12" fill="#0d1424" stroke="${accent}" stroke-opacity="0.55" stroke-width="1.4" />
-      <rect x="${p.x + 1}" y="${p.y + 1}" width="${nodeW - 2}" height="32" rx="11" fill="#131e36" />
-      <circle cx="${p.x + 16}" cy="${p.y + 17}" r="4.5" fill="${accent}" />
-      <text x="${p.x + 28}" y="${p.y + 21}" fill="#f8fafc" font-size="13.5" font-weight="700">${escapeHtml(locEntityShort(name))}</text>
-      <rect x="${p.x + nodeW - 56}" y="${p.y + 8}" width="46" height="18" rx="9" fill="rgba(56,189,248,0.12)" />
-      <text x="${p.x + nodeW - 33}" y="${p.y + 20}" text-anchor="middle" fill="${accent}" font-size="10.5" font-weight="700">${escapeHtml(kindTxt)}</text>
-      <text x="${p.x + 14}" y="${p.y + 52}" fill="#94a3b8" font-size="11">${escapeHtml(name)} · ${props.length} ${LANG === 'zh' ? '字段' : 'fields'}</text>`;
+    svg += `<g class="graph-node" onclick="selectEntity('${escapeHtml(name)}')">`;
+    if (isSelected) {
+      svg += `<rect x="${p.x - 4}" y="${p.y - 4}" width="${nodeW + 8}" height="${nodeH + 8}" rx="14" fill="none" stroke="${accent}" stroke-width="2" stroke-dasharray="6 3" opacity="0.85" />`;
+    }
+    svg += `
+      <rect class="node-frame" x="${p.x}" y="${p.y}" width="${nodeW}" height="${nodeH}" rx="11" fill="${isSelected ? '#121d34' : '#0b1120'}" stroke="${accent}" stroke-opacity="${isSelected ? '1' : '0.48'}" stroke-width="${isSelected ? '2' : '1.3'}" />
+      <rect x="${p.x + 1}" y="${p.y + 1}" width="${nodeW - 2}" height="30" rx="10" fill="#131e36" />
+      <circle cx="${p.x + 15}" cy="${p.y + 16}" r="4" fill="${accent}" />
+      <text x="${p.x + 25}" y="${p.y + 20}" fill="#f8fafc" font-size="13" font-weight="700">${escapeHtml(locEntityShort(name))}</text>
+      <rect x="${p.x + nodeW - 52}" y="${p.y + 7}" width="44" height="17" rx="8.5" fill="rgba(56,189,248,0.12)" />
+      <text x="${p.x + nodeW - 30}" y="${p.y + 19}" text-anchor="middle" fill="${accent}" font-size="10" font-weight="700">${escapeHtml(kindTxt)}</text>
+      <text x="${p.x + 12}" y="${p.y + 49}" fill="#94a3b8" font-size="10.5">${escapeHtml(name)} · ${props.length} ${LANG === 'zh' ? '字段' : 'fields'}</text>`;
 
     chips.forEach((pn, ci) => {
-      const chipX = p.x + 12 + ci * 76;
-      const chipLabel = locProp(pn).slice(0, 6);
-      svg += `<rect x="${chipX}" y="${p.y + 66}" width="70" height="22" rx="6" fill="#060913" stroke="rgba(148,163,184,0.22)" />`;
-      svg += `<text x="${chipX + 35}" y="${p.y + 81}" text-anchor="middle" fill="#cbd5e1" font-size="10.5">${escapeHtml(chipLabel)}</text>`;
+      const chipX = p.x + 10 + ci * 66;
+      const chipLabel = locProp(pn).slice(0, 5);
+      svg += `<rect x="${chipX}" y="${p.y + 62}" width="62" height="21" rx="6" fill="#050811" stroke="rgba(148,163,184,0.22)" />`;
+      svg += `<text x="${chipX + 31}" y="${p.y + 76}" text-anchor="middle" fill="#cbd5e1" font-size="10">${escapeHtml(chipLabel)}</text>`;
     });
 
     svg += `</g>`;
@@ -1189,6 +1385,12 @@ function renderOntologyGraph(onto) {
 
   svg += `</svg>`;
   document.getElementById('ontoGraphWrap').innerHTML = svg;
+}
+
+function quickBindProp(entName, propName) {
+  document.getElementById('aliasEntity').value = entName;
+  document.getElementById('aliasProp').value = propName;
+  document.getElementById('aliasText').focus();
 }
 
 function prefillAlias(phrase) {
@@ -1202,54 +1404,108 @@ function prefillAlias(phrase) {
   document.getElementById('aliasText').focus();
 }
 
-function renderOntologyVisual(onto) {
+function renderInspector(state) {
+  const onto = state.ontology || {};
   const entities = onto.entities || {};
-  let html = `<div class="muted" style="margin-bottom:8px;"><strong>${escapeHtml(t('entitiesTitle'))}</strong></div>`;
-  for (const [entName, ent] of Object.entries(entities)) {
-    const kindBadge = ent.is_collection
-      ? `<span class="badge b-info">${escapeHtml(t('collectionBadge'))}</span>`
-      : `<span class="badge b-pass">${escapeHtml(t('scalarBadge'))}</span>`;
-    let rows = '';
-    for (const [pName, prop] of Object.entries(ent.properties || {})) {
-      const pAliases = (prop.aliases || []).map(a => `<span class="code-pill">${escapeHtml(a)}</span>`).join(' ');
-      const vEntries = Object.entries(prop.value_aliases || {});
-      const vHtml = vEntries.length
-        ? vEntries.map(([k, v]) => `<span class="code-pill">${escapeHtml(k)} → ${escapeHtml(v)}</span>`).join(' ')
-        : '<span class="muted">-</span>';
-      rows += `<tr>
-        <td><strong>${escapeHtml(locProp(pName))}</strong><div class="muted" style="font-size:11px;">${escapeHtml(pName)}</div></td>
-        <td><span class="muted">${escapeHtml(prop.type)}</span></td>
-        <td>${pAliases || '<span class="muted">-</span>'}</td>
-        <td>${vHtml}</td>
-      </tr>`;
-    }
-    html += `<div class="subcard" id="ent-card-${escapeHtml(entName)}">
-      <div class="subcard-head">
-        <div><strong>${escapeHtml(locEntity(entName))}</strong></div>
-        ${kindBadge}
-      </div>
-      <table class="prop-table">
-        <thead><tr><th>${escapeHtml(t('colProp'))}</th><th>${escapeHtml(t('colType'))}</th><th>${escapeHtml(t('colAliases'))}</th><th>${escapeHtml(t('colValues'))}</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
-    </div>`;
+  const entNames = Object.keys(entities);
+  const constraints = onto.constraints || [];
+
+  if (SELECTED_INSPECTOR.type === 'entity' && (!SELECTED_INSPECTOR.id || !entities[SELECTED_INSPECTOR.id])) {
+    SELECTED_INSPECTOR = { type: 'entity', id: entNames[0] || null };
   }
 
-  const constraints = onto.constraints || [];
-  if (constraints.length) {
-    html += `<div class="muted" style="margin:12px 0 8px;"><strong>${escapeHtml(t('constraintsTitle'))}</strong></div>`;
-    for (const rawC of constraints) {
+  // Render segmented tabs
+  let tabsHtml = entNames.map(name => {
+    const active = SELECTED_INSPECTOR.type === 'entity' && SELECTED_INSPECTOR.id === name ? 'active' : '';
+    return `<button class="insp-pill ${active}" onclick="selectEntity('${escapeHtml(name)}')">${escapeHtml(locEntityShort(name))}</button>`;
+  }).join('');
+  const cActive = SELECTED_INSPECTOR.type === 'constraints' ? 'active' : '';
+  tabsHtml += `<button class="insp-pill const-pill ${cActive}" onclick="selectConstraints()">${escapeHtml(t('inspConstraintsTab'))} (${constraints.length})</button>`;
+  document.getElementById('inspectorTabs').innerHTML = tabsHtml;
+
+  const bodyEl = document.getElementById('inspectorBody');
+  if (SELECTED_INSPECTOR.type === 'constraints') {
+    if (!constraints.length) {
+      bodyEl.innerHTML = `<div class="muted">${escapeHtml(t('noneText'))}</div>`;
+      return;
+    }
+    bodyEl.innerHTML = constraints.map(rawC => {
       const c = locConstraint(rawC);
-      html += `<div class="subcard">
-        <div class="subcard-head">
-          <strong>${escapeHtml(c.id)} · ${escapeHtml(c.name)}</strong>
-          <span class="badge b-info">${escapeHtml(c.kind)}</span>
+      return `
+      <div class="prop-card">
+        <div class="prop-top">
+          <div><strong style="color:#fbbf24;">⚡ ${escapeHtml(c.id)}</strong> · <strong>${escapeHtml(c.name)}</strong></div>
+          <span class="badge b-warn">${escapeHtml(c.kind)}</span>
         </div>
+        <div style="margin-bottom:6px;"><span class="muted">${escapeHtml(t('formulaLabel'))}</span> <span class="code-pill">${escapeHtml(formatConstraintFormula(rawC))}</span></div>
         <div class="muted">${escapeHtml(c.message)}</div>
       </div>`;
-    }
+    }).join('');
+    return;
   }
-  document.getElementById('ontoVisual').innerHTML = html;
+
+  const entName = SELECTED_INSPECTOR.id;
+  const ent = entities[entName];
+  if (!ent) {
+    bodyEl.innerHTML = `<div class="muted">${escapeHtml(t('noneText'))}</div>`;
+    return;
+  }
+
+  const kindBadge = ent.is_collection
+    ? `<span class="badge b-info">${escapeHtml(t('collectionBadge'))}</span>`
+    : `<span class="badge b-pass">${escapeHtml(t('scalarBadge'))}</span>`;
+  const boundRules = getBoundRulesForEntity(entName, state.rules);
+  const linkedConsts = getConstraintsForEntity(entName, constraints);
+
+  let html = `
+    <div class="subcard" style="margin-bottom:10px;">
+      <div class="subcard-head">
+        <div><strong style="font-size:14px;">${escapeHtml(locEntity(entName))}</strong></div>
+        ${kindBadge}
+      </div>
+      <div class="prop-chips" style="margin-top:4px;">
+        <span class="muted">${escapeHtml(t('boundRulesLabel'))}</span>
+        ${boundRules.length
+          ? boundRules.map(r => `<span class="badge b-info">${escapeHtml(r.id)}</span>`).join('')
+          : `<span class="muted">${escapeHtml(t('noneText'))}</span>`}
+      </div>
+    </div>`;
+
+  for (const [pName, prop] of Object.entries(ent.properties || {})) {
+    const pAliases = (prop.aliases || []).map(a => `<span class="code-pill">${escapeHtml(a)}</span>`).join('');
+    const vEntries = Object.entries(prop.value_aliases || {});
+    const vHtml = vEntries.length
+      ? vEntries.map(([k, v]) => `<span class="code-pill">${escapeHtml(k)} → ${escapeHtml(v)}</span>`).join('')
+      : '';
+    html += `
+      <div class="prop-card">
+        <div class="prop-top">
+          <div>
+            <strong>${escapeHtml(locProp(pName))}</strong>
+            <span class="muted" style="margin-left:4px;">${escapeHtml(pName)}</span>
+          </div>
+          <div class="row" style="margin-bottom:0; gap:6px;">
+            <span class="badge b-info">${escapeHtml(prop.type)}</span>
+            <button class="mini-btn" onclick="quickBindProp('${escapeHtml(entName)}', '${escapeHtml(pName)}')">${escapeHtml(t('btnQuickAlias'))}</button>
+          </div>
+        </div>
+        <div class="prop-chips">
+          <span class="muted">${escapeHtml(t('aliasesLabel'))}</span> ${pAliases || `<span class="muted">-</span>`}
+        </div>
+        ${vHtml ? `<div class="prop-chips" style="margin-top:4px;"><span class="muted">${escapeHtml(t('normLabel'))}</span> ${vHtml}</div>` : ''}
+      </div>`;
+  }
+
+  if (linkedConsts.length) {
+    html += `<div class="prop-chips" style="margin-top:8px;">
+      <span class="muted">${escapeHtml(t('linkedConstLabel'))}</span>
+      ${linkedConsts.map(rc => {
+        const c = locConstraint(rc);
+        return `<span class="badge b-warn clickable" onclick="selectConstraints()">⚡ ${escapeHtml(c.id)} · ${escapeHtml(c.name)}</span>`;
+      }).join('')}
+    </div>`;
+  }
+  bodyEl.innerHTML = html;
 }
 
 function renderRulesVisual(rules) {
@@ -1270,14 +1526,14 @@ function renderRulesVisual(rules) {
         <span class="code-pill">${escapeHtml(r.precondition)}</span>
         ${r.check ? ` → <strong>${escapeHtml(t('checkLabel'))}:</strong> <span class="code-pill">${escapeHtml(r.check)}</span>` : ''}
       </div>
-      <div style="font-size:13px;">${escapeHtml(r.body)}</div>
+      <div style="font-size:12.5px;">${escapeHtml(r.body)}</div>
     </div>`;
   }).join('');
 }
 
 function render(state) {
   STATE = state;
-  document.getElementById('llmModeBadge').textContent = state.llm_mode === 'openai' ? t('llmOpenAI') : t('llmHeuristic');
+  document.getElementById('llmModeText').textContent = state.llm_mode === 'openai' ? t('llmOpenAI') : t('llmHeuristic');
 
   const domNames = t('domains');
   const sel = document.getElementById('domainSelect');
@@ -1288,19 +1544,22 @@ function render(state) {
   const sNames = (I18N[LANG].sampleNames[state.current_domain]) || [];
   document.getElementById('sampleButtons').innerHTML = (state.sample_records || []).map((rec, idx) => {
     const label = sNames[idx] || (rec.record_id || rec.order_id || `Sample ${idx + 1}`);
-    return `<button class="secondary" onclick="loadSample(${idx})">${escapeHtml(label)}</button>`;
+    const activeCls = idx === ACTIVE_SAMPLE_IDX ? 'active-sample' : '';
+    return `<button class="secondary ${activeCls}" onclick="loadSample(${idx})">${escapeHtml(label)}</button>`;
   }).join('');
 
-  document.getElementById('covPct').textContent = state.coverage.coverage_pct + '%';
-  document.getElementById('ontoVer').textContent = 'v' + state.ontology.version;
+  const pct = state.coverage.coverage_pct;
+  document.getElementById('covPct').textContent = pct + '%';
+  document.getElementById('covBarFill').style.width = pct + '%';
   document.getElementById('ontoVerBadge').textContent = 'v' + state.ontology.version;
+
   const unmapped = state.coverage.unmapped_phrases || [];
   document.getElementById('unmappedList').innerHTML = unmapped.length
-    ? unmapped.map(p => `<span class="badge b-warn clickable" onclick="prefillAlias('${escapeHtml(p)}')">${escapeHtml(locPhrase(p))}</span>`).join('')
+    ? unmapped.map(p => `<span class="badge b-warn clickable" onclick="prefillAlias('${escapeHtml(p)}')">${escapeHtml(t('unmappedPrefix'))} ${escapeHtml(locPhrase(p))}</span>`).join('')
     : `<span class="badge b-pass">${escapeHtml(t('mappedAll'))}</span>`;
 
   renderOntologyGraph(state.ontology);
-  renderOntologyVisual(state.ontology);
+  renderInspector(state);
   document.getElementById('ontoJson').textContent = JSON.stringify(state.ontology, null, 2);
 
   if (!document.getElementById('recordInput').value && state.sample_records.length) {
@@ -1347,8 +1606,8 @@ function render(state) {
           <div><strong>${escapeHtml(p.kind)}</strong> <span class="badge b-warn">${escapeHtml(p.status)}</span></div>
           <span class="muted">${escapeHtml(p.diff_tag)}</span>
         </div>
-        <div style="font-size:13px; margin-bottom:6px;">${escapeHtml(locProposalSummary(p))}</div>
-        <div class="muted" style="font-size:12px;">
+        <div style="font-size:12.5px; margin-bottom:6px;">${escapeHtml(locProposalSummary(p))}</div>
+        <div class="muted" style="font-size:11.5px;">
           ${sr.name ? `<strong>${escapeHtml(sr.name)}</strong> · ` : ''}
           ${sr.precondition ? `<span class="code-pill">${escapeHtml(sr.precondition)}</span>` : ''}
           ${sr.body ? `<div style="margin-top:4px;">${escapeHtml(sr.body)}</div>` : ''}
@@ -1393,14 +1652,12 @@ function renderAuditVisual(res) {
   const passedToLlm = (res.left_brain_passed_rules || []).filter(id => !resolvedSet.has(id));
   const llmSaved = (res.metrics && res.metrics.llm_reduction_pct !== undefined) ? res.metrics.llm_reduction_pct : 0;
 
-  document.getElementById('auditSummary').innerHTML = `
-    <div class="row" style="align-items:center; margin-bottom:8px;">
-      <span>${escapeHtml(t('overallLabel'))}:</span>
-      <span class="badge ${badgeClassForDecision(res.overall_decision)}">${escapeHtml(res.overall_decision)}</span>
-      <span class="badge b-pass">${escapeHtml(t('llmSavedLabel'))}: ${escapeHtml(llmSaved)}%</span>
-      <span class="muted">${escapeHtml(t('elapsedLabel'))}: <strong>${escapeHtml(res.elapsed_ms)} ms</strong></span>
-      <span class="muted">ID: <span class="code-pill">${escapeHtml(res.record_id)}</span></span>
-    </div>`;
+  const decEl = document.getElementById('kpiValDecision');
+  decEl.textContent = res.overall_decision;
+  decEl.style.color = res.overall_decision === 'PASS' ? '#34d399' : (res.overall_decision === 'WARN' ? '#fbbf24' : '#fb7185');
+  document.getElementById('kpiValSaved').textContent = llmSaved + '%';
+  document.getElementById('kpiValLatency').textContent = res.elapsed_ms + ' ms';
+  document.getElementById('auditSummary').innerHTML = `<span class="muted">Record ID: <span class="code-pill">${escapeHtml(res.record_id)}</span></span>`;
 
   let html = `
     <div class="gate-grid">
@@ -1424,7 +1681,7 @@ function renderAuditVisual(res) {
 
   const prechecks = res.precheck_findings || [];
   if (prechecks.length) {
-    html += `<div class="muted" style="margin:10px 0 6px;"><strong>${escapeHtml(t('prechecksTitle'))}</strong></div>`;
+    html += `<div class="muted" style="margin:8px 0 5px;"><strong>${escapeHtml(t('prechecksTitle'))}</strong></div>`;
     html += prechecks.map(rawF => {
       const f = locConstraint(rawF);
       return `
@@ -1433,15 +1690,15 @@ function renderAuditVisual(res) {
           <strong>${escapeHtml(f.id || f.constraint_id || '')} · ${escapeHtml(f.name || '')}</strong>
           <span class="badge ${badgeClassForDecision(f.status)}">${escapeHtml(f.status)}</span>
         </div>
-        ${f.detail ? `<div class="muted" style="font-size:12px;"><span class="code-pill">${escapeHtml(f.detail)}</span></div>` : ''}
-        ${f.message ? `<div style="font-size:13px; color:#fb7185; margin-top:4px;">${escapeHtml(f.message)}</div>` : ''}
+        ${f.detail ? `<div class="muted" style="font-size:11.5px;"><span class="code-pill">${escapeHtml(f.detail)}</span></div>` : ''}
+        ${f.message ? `<div style="font-size:12.5px; color:#fb7185; margin-top:4px;">${escapeHtml(f.message)}</div>` : ''}
       </div>`;
     }).join('');
   }
 
   const items = res.item_results || [];
   if (items.length) {
-    html += `<div class="muted" style="margin:10px 0 6px;"><strong>${escapeHtml(t('verdictsTitle'))}</strong></div>`;
+    html += `<div class="muted" style="margin:8px 0 5px;"><strong>${escapeHtml(t('verdictsTitle'))}</strong></div>`;
     html += items.map(it => {
       const isLeft = it.resolved_by === 'LEFT_BRAIN_SYMBOLIC';
       const brainBadge = isLeft
@@ -1458,7 +1715,7 @@ function renderAuditVisual(res) {
             <span class="badge ${badgeClassForDecision(it.decision)}">${escapeHtml(it.decision)}</span>
           </div>
         </div>
-        <div style="font-size:13px;">${escapeHtml(locReason(it.reason))}</div>
+        <div style="font-size:12.5px;">${escapeHtml(locReason(it.reason))}</div>
         ${(it.evidence && it.evidence.length) ? `<div class="muted" style="margin-top:4px;">${it.evidence.map(e => `<span class="code-pill">${escapeHtml(e)}</span>`).join(' ')}</div>` : ''}
       </div>`;
     }).join('');
@@ -1521,10 +1778,16 @@ async function runTourAutoAction() {
 async function refresh() { render(await api('/api/state')); }
 
 async function switchDomain(domain) {
+  SELECTED_INSPECTOR = { type: 'entity', id: null };
+  ACTIVE_SAMPLE_IDX = 0;
   document.getElementById('recordInput').value = '';
   document.getElementById('fbReason').value = '';
   document.getElementById('precondInput').value = (I18N[LANG].defaultPrecond[domain]) || '';
   LAST_AUDIT = null; LAST_AST = null;
+  document.getElementById('kpiValDecision').textContent = '-';
+  document.getElementById('kpiValDecision').style.color = '#fff';
+  document.getElementById('kpiValSaved').textContent = '-';
+  document.getElementById('kpiValLatency').textContent = '-';
   document.getElementById('auditVisual').innerHTML = '';
   document.getElementById('auditOut').textContent = '';
   document.getElementById('astVisual').innerHTML = '';
@@ -1535,12 +1798,18 @@ async function switchDomain(domain) {
 
 async function resetDemo() {
   endTour();
+  SELECTED_INSPECTOR = { type: 'entity', id: null };
+  ACTIVE_SAMPLE_IDX = 0;
   const res = await api('/api/reset', {});
   document.getElementById('recordInput').value = '';
   document.getElementById('fbReason').value = '';
   document.getElementById('aliasText').value = '';
   document.getElementById('precondInput').value = (I18N[LANG].defaultPrecond[res.current_domain]) || '';
   LAST_AUDIT = null; LAST_AST = null;
+  document.getElementById('kpiValDecision').textContent = '-';
+  document.getElementById('kpiValDecision').style.color = '#fff';
+  document.getElementById('kpiValSaved').textContent = '-';
+  document.getElementById('kpiValLatency').textContent = '-';
   document.getElementById('auditVisual').innerHTML = '';
   document.getElementById('auditOut').textContent = '';
   document.getElementById('astVisual').innerHTML = '';
@@ -1550,8 +1819,10 @@ async function resetDemo() {
 }
 
 function loadSample(idx) {
+  ACTIVE_SAMPLE_IDX = idx;
   if (STATE && STATE.sample_records[idx]) {
     document.getElementById('recordInput').value = JSON.stringify(STATE.sample_records[idx], null, 2);
+    render(STATE);
   }
 }
 
