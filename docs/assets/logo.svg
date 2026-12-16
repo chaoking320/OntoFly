@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <radialGradient id="bgAura" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#112240" />
+      <stop offset="100%" stop-color="#060913" />
+    </radialGradient>
+    <linearGradient id="ringA" x1="18" y1="22" x2="110" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#818cf8" />
+    </linearGradient>
+    <linearGradient id="ringB" x1="108" y1="104" x2="20" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#38bdf8" />
+    </linearGradient>
+    <linearGradient id="edgeGrad" x1="36" y1="36" x2="92" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="50%" stop-color="#818cf8" />
+      <stop offset="100%" stop-color="#10b981" />
+    </linearGradient>
+  </defs>
+
+  <!-- Squircle Dark Obsidian Backdrop -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bgAura)" stroke="rgba(56,189,248,0.28)" stroke-width="2" />
+
+  <!-- Outer Flywheel Orbit Arcs + Arrowheads -->
+  <path d="M 32 28 A 46 46 0 0 1 104 46" stroke="url(#ringA)" stroke-width="4.5" stroke-linecap="round" />
+  <polygon points="107,53 96,45 108,40" fill="#818cf8" />
+
+  <path d="M 106 80 A 46 46 0 0 1 36 100" stroke="url(#ringB)" stroke-width="4.5" stroke-linecap="round" />
+  <polygon points="29,96 41,94 35,105" fill="#10b981" />
+
+  <path d="M 21 76 A 46 46 0 0 1 26 36" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="6 6" opacity="0.7" />
+
+  <!-- Inner Lightweight Ontology Triangle -->
+  <line x1="64" y1="38" x2="88" y2="80" stroke="url(#edgeGrad)" stroke-width="3" stroke-linecap="round" />
+  <line x1="88" y1="80" x2="40" y2="80" stroke="url(#edgeGrad)" stroke-width="3" stroke-linecap="round" />
+  <line x1="40" y1="80" x2="64" y2="38" stroke="url(#edgeGrad)" stroke-width="3" stroke-linecap="round" />
+
+  <!-- Center Core Spark -->
+  <circle cx="64" cy="66" r="4.5" fill="#f8fafc" opacity="0.9" />
+  <circle cx="64" cy="66" r="10" fill="#38bdf8" opacity="0.16" />
+
+  <!-- 3 Luminous Entity Nodes -->
+  <circle cx="64" cy="38" r="8.5" fill="#070c18" stroke="#38bdf8" stroke-width="3.2" />
+  <circle cx="64" cy="38" r="3" fill="#38bdf8" />
+
+  <circle cx="88" cy="80" r="8.5" fill="#070c18" stroke="#818cf8" stroke-width="3.2" />
+  <circle cx="88" cy="80" r="3" fill="#818cf8" />
+
+  <circle cx="40" cy="80" r="8.5" fill="#070c18" stroke="#10b981" stroke-width="3.2" />
+  <circle cx="40" cy="80" r="3" fill="#10b981" />
+</svg>

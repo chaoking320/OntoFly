@@ -1,7 +1,8 @@
-# OntoFly
-
-> **Neuro-Symbolic Rule & Guardrail Middleware for AI Agents**  
-> Lightweight Ontology Graph + 3-Valued AST Left Brain (L1 Symbolic) + LLM Right Brain + Ground-Truth Self-Evolution + Built-in MCP Server.
+<div align="center">
+  <img src="docs/assets/logo.svg" width="84" alt="OntoFly Logo" />
+  <h1>OntoFly</h1>
+  <p><strong>Neuro-Symbolic Rule &amp; Guardrail Middleware for AI Agents</strong><br/>Lightweight Ontology Graph + 3-Valued AST Left Brain (L1 Symbolic) + LLM Right Brain + Ground-Truth Self-Evolution + Built-in MCP Server.</p>
+</div>
 
 [![CI](https://github.com/chaoking320/OntoFly/actions/workflows/ci.yml/badge.svg)](https://github.com/chaoking320/OntoFly/actions/workflows/ci.yml)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-ontofly.demo.shanyiai.site-brightgreen.svg)](https://ontofly.demo.shanyiai.site)

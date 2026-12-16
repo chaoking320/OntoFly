@@ -24,6 +24,16 @@ from ..core.pack import load_domain_pack
 from ..demos import get_expense_demo, get_workorder_demo
 
 _HTML_PATH = Path(__file__).parent / "index.html"
+_FAVICON_SVG = (
+    b"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'>"
+    b"<rect x='4' y='4' width='120' height='120' rx='28' fill='#060913' stroke='#38bdf8' stroke-width='3'/>"
+    b"<path d='M32 28 A46 46 0 0 1 104 46' fill='none' stroke='#38bdf8' stroke-width='6' stroke-linecap='round'/>"
+    b"<path d='M106 80 A46 46 0 0 1 36 100' fill='none' stroke='#10b981' stroke-width='6' stroke-linecap='round'/>"
+    b"<path d='M64 38 L88 80 L40 80 Z' fill='none' stroke='#818cf8' stroke-width='4'/>"
+    b"<circle cx='64' cy='38' r='9' fill='#38bdf8'/>"
+    b"<circle cx='88' cy='80' r='9' fill='#818cf8'/>"
+    b"<circle cx='40' cy='80' r='9' fill='#10b981'/></svg>"
+)
 _DEFAULT_AGENT_PACK = Path(__file__).resolve().parents[3] / "examples" / "agent_guardrail_pack.json"
 
 
@@ -252,6 +262,13 @@ def create_studio_server(
                 self.send_header("Content-Length", str(len(html)))
                 self.end_headers()
                 self.wfile.write(html)
+                return
+            if self.path == "/favicon.ico":
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "image/svg+xml")
+                self.send_header("Content-Length", str(len(_FAVICON_SVG)))
+                self.end_headers()
+                self.wfile.write(_FAVICON_SVG)
                 return
             if self.path == "/api/state":
                 self._send_json(state.get_snapshot())

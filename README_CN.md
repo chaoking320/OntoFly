@@ -1,7 +1,8 @@
-# OntoFly
-
-> **面向 AI Agent 与企业决策的神经符号知识飞轮中间件**  
-> 轻本体知识图谱 + 三值逻辑 AST 左脑（L1 符号直出）+ 大模型右脑 + 真值自进化飞轮 + 内置 MCP Server。
+<div align="center">
+  <img src="docs/assets/logo.svg" width="84" alt="OntoFly Logo" />
+  <h1>OntoFly</h1>
+  <p><strong>面向 AI Agent 与企业决策的神经符号知识飞轮中间件</strong><br/>轻本体知识图谱 + 三值逻辑 AST 左脑（L1 符号直出）+ 大模型右脑 + 真值自进化飞轮 + 内置 MCP Server。</p>
+</div>
 
 [![CI](https://github.com/chaoking320/OntoFly/actions/workflows/ci.yml/badge.svg)](https://github.com/chaoking320/OntoFly/actions/workflows/ci.yml)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-ontofly.demo.shanyiai.site-brightgreen.svg)](https://ontofly.demo.shanyiai.site)

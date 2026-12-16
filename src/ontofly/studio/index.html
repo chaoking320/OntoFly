@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>OntoFly Studio — Neuro-Symbolic Knowledge Flywheel</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect x='4' y='4' width='120' height='120' rx='28' fill='%23060913' stroke='%2338bdf8' stroke-width='3'/%3E%3Cpath d='M32 28 A46 46 0 0 1 104 46' fill='none' stroke='%2338bdf8' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M106 80 A46 46 0 0 1 36 100' fill='none' stroke='%2310b981' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M64 38 L88 80 L40 80 Z' fill='none' stroke='%23818cf8' stroke-width='4'/%3E%3Ccircle cx='64' cy='38' r='9' fill='%2338bdf8'/%3E%3Ccircle cx='88' cy='80' r='9' fill='%23818cf8'/%3E%3Ccircle cx='40' cy='80' r='9' fill='%2310b981'/%3E%3C/svg%3E" />
 <style>
   :root {
     --bg: #050811;
@@ -51,11 +52,19 @@
   }
   .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .logo-mark {
-    width: 30px; height: 30px; border-radius: 8px;
-    background: linear-gradient(135deg, #38bdf8, #818cf8);
+    width: 36px; height: 36px; border-radius: 10px;
     display: inline-flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 13px; color: #050811;
-    box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.28));
+  }
+  .logo-orbit {
+    transform-origin: 64px 64px;
+    animation: orbitSpin 20s linear infinite;
+  }
+  .logo-mark:hover .logo-orbit { animation-duration: 5s; }
+  @keyframes orbitSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
   }
   .brand-name { font-weight: 700; font-size: 15.5px; letter-spacing: -0.02em; color: #fff; display: flex; align-items: center; gap: 8px; }
   .brand-sub { color: var(--muted); font-size: 12px; }
@@ -421,7 +430,42 @@
 <body>
 <header>
   <div class="brand">
-    <span class="logo-mark">OF</span>
+    <span class="logo-mark" title="OntoFly">
+      <svg viewBox="0 0 128 128" width="36" height="36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="hdrAura" cx="50%" cy="45%" r="55%">
+            <stop offset="0%" stop-color="#112240" />
+            <stop offset="100%" stop-color="#060913" />
+          </radialGradient>
+          <linearGradient id="hdrRingA" x1="18" y1="22" x2="110" y2="106" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38bdf8" />
+            <stop offset="100%" stop-color="#818cf8" />
+          </linearGradient>
+          <linearGradient id="hdrRingB" x1="108" y1="104" x2="20" y2="24" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#10b981" />
+            <stop offset="100%" stop-color="#38bdf8" />
+          </linearGradient>
+        </defs>
+        <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#hdrAura)" stroke="rgba(56,189,248,0.34)" stroke-width="2.5" />
+        <g class="logo-orbit">
+          <path d="M 32 28 A 46 46 0 0 1 104 46" stroke="url(#hdrRingA)" stroke-width="5" stroke-linecap="round" />
+          <polygon points="107,53 96,45 108,40" fill="#818cf8" />
+          <path d="M 106 80 A 46 46 0 0 1 36 100" stroke="url(#hdrRingB)" stroke-width="5" stroke-linecap="round" />
+          <polygon points="29,96 41,94 35,105" fill="#10b981" />
+          <path d="M 21 76 A 46 46 0 0 1 26 36" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="6 6" opacity="0.7" />
+        </g>
+        <line x1="64" y1="38" x2="88" y2="80" stroke="#818cf8" stroke-width="3.5" stroke-linecap="round" />
+        <line x1="88" y1="80" x2="40" y2="80" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" />
+        <line x1="40" y1="80" x2="64" y2="38" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" />
+        <circle cx="64" cy="66" r="4.5" fill="#f8fafc" opacity="0.9" />
+        <circle cx="64" cy="38" r="8.5" fill="#070c18" stroke="#38bdf8" stroke-width="3.2" />
+        <circle cx="64" cy="38" r="3" fill="#38bdf8" />
+        <circle cx="88" cy="80" r="8.5" fill="#070c18" stroke="#818cf8" stroke-width="3.2" />
+        <circle cx="88" cy="80" r="3" fill="#818cf8" />
+        <circle cx="40" cy="80" r="8.5" fill="#070c18" stroke="#10b981" stroke-width="3.2" />
+        <circle cx="40" cy="80" r="3" fill="#10b981" />
+      </svg>
+    </span>
     <div>
       <div class="brand-name">
         OntoFly Studio
