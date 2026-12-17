@@ -143,7 +143,13 @@
   }
   .lang-switch button.active { background: #0284c7; color: #fff; }
 
-  main { width: 100%; padding: 14px 24px 24px; max-width: 2400px; margin: 0 auto; }
+  main { width: 100%; padding: 12px 24px 16px; max-width: 2400px; margin: 0 auto; }
+
+  /* Sleek Dark Scrollbars */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.45); }
 
   /* Unified 3-Stage Stepper */
   .stepper {
@@ -192,10 +198,12 @@
   /* Split-Pane Workbench Layouts */
   .workbench {
     display: grid;
-    grid-template-columns: minmax(0, 1.42fr) minmax(370px, 1fr);
+    grid-template-columns: minmax(0, 1.32fr) minmax(380px, 1fr);
     gap: 14px;
     align-items: stretch;
-    min-height: calc(100vh - 158px);
+    height: calc(100vh - 178px);
+    min-height: 500px;
+    max-height: 920px;
   }
   .workbench > .card {
     display: flex;
@@ -204,22 +212,23 @@
   }
   .workbench > .card > #ontoGraphWrap {
     flex: 1;
+    min-height: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 360px;
+    overflow: hidden;
   }
   .workbench > .card > #inspectorBody {
     flex: 1;
     overflow-y: auto;
-    padding-right: 2px;
+    padding-right: 4px;
   }
   .sandbox-grid {
     display: grid;
     grid-template-columns: minmax(340px, 0.95fr) minmax(0, 1.25fr);
     gap: 14px;
     align-items: stretch;
-    min-height: calc(100vh - 158px);
+    min-height: calc(100vh - 178px);
   }
   .flywheel-grid {
     display: grid;
@@ -228,13 +237,13 @@
     align-items: start;
   }
   @media (min-width: 1800px) {
-    .workbench { grid-template-columns: minmax(0, 1.58fr) minmax(460px, 1fr); gap: 18px; }
+    .workbench { grid-template-columns: minmax(0, 1.38fr) minmax(460px, 1fr); gap: 18px; }
     .sandbox-grid { grid-template-columns: minmax(420px, 0.95fr) minmax(0, 1.35fr); gap: 18px; }
     .flywheel-grid { gap: 18px; }
   }
   @media (max-width: 1024px) {
-    .workbench, .sandbox-grid, .flywheel-grid { grid-template-columns: 1fr; min-height: auto; }
-    .workbench > .card > #ontoGraphWrap { min-height: 280px; }
+    .workbench, .sandbox-grid, .flywheel-grid { grid-template-columns: 1fr; height: auto; min-height: auto; max-height: none; }
+    .workbench > .card > #ontoGraphWrap { min-height: 280px; overflow-x: auto; }
     .workbench > .card > #inspectorBody { overflow-y: visible; }
   }
 
@@ -326,7 +335,7 @@
     padding: 10px;
     overflow-x: auto;
   }
-  .graph-wrap svg { width: 100%; min-width: 540px; max-height: 100%; height: auto; display: block; }
+  .graph-wrap svg { width: 100%; height: 100%; max-height: 100%; display: block; }
   .graph-node, .graph-constraint { cursor: pointer; }
   .graph-node:hover rect.node-frame { stroke: #38bdf8; stroke-width: 2; }
   .graph-constraint:hover rect { stroke: #fbbf24; fill: rgba(245,158,11,0.18); }
@@ -1333,13 +1342,13 @@ function renderOntologyGraph(onto) {
   let totalH = 265;
 
   if (entities.length === 1) {
-    pos[entities[0][0]] = { x: 240, y: 65 };
-    totalH = 225;
+    pos[entities[0][0]] = { x: 240, y: 55 };
+    totalH = 240;
   } else if (entities.length === 2) {
-    pos[entities[0][0]] = { x: 36, y: 74 };
-    pos[entities[1][0]] = { x: 375, y: 74 };
-    totalW = constraints.length ? 820 : 660;
-    totalH = 245;
+    pos[entities[0][0]] = { x: 64, y: 58 };
+    pos[entities[1][0]] = { x: 430, y: 58 };
+    totalW = 710;
+    totalH = constraints.length ? 255 : 225;
   } else {
     const rightCount = entities.length - 1;
     const rightGapY = 22;
@@ -1407,15 +1416,29 @@ function renderOntologyGraph(onto) {
         <text x="${bx + 120}" y="${midY + 4}" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="700">⚡ ${escapeHtml(c.id)} · ${escapeHtml(c.name)}</text>
       </g>`;
     } else {
-      const targetEnt = cfg.entity && pos[cfg.entity] ? pos[cfg.entity] : hubPos;
-      const pillX = targetEnt.x + nodeW + 18;
-      const pillY = targetEnt.y + 12 + (idx % 2) * 38;
-      if (pillX + 240 <= totalW) {
+      const targetName = cfg.entity && pos[cfg.entity] ? cfg.entity : entities[0][0];
+      const targetEnt = pos[targetName];
+      const isLeftHub = targetName === entities[0][0] && entities.length >= 2;
+      if (isLeftHub) {
+        // Place below the left/hub entity so it never collides with right-hand entities
+        const pillW = 250;
+        const pillX = Math.max(12, targetEnt.x + (nodeW - pillW) / 2);
+        const pillY = targetEnt.y + nodeH + 28 + (idx * 34);
         svg += `<g class="graph-constraint" onclick="selectConstraints()">
-          <line x1="${targetEnt.x + nodeW}" y1="${pillY + 13}" x2="${pillX}" y2="${pillY + 13}" stroke="${strokeCol}" stroke-width="1.3" stroke-dasharray="4 3" />
-          <rect x="${pillX}" y="${pillY}" width="238" height="27" rx="8" fill="#181207" stroke="${strokeCol}" stroke-width="${strokeW}" />
-          <text x="${pillX + 119}" y="${pillY + 17}" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="600">⚡ ${escapeHtml(c.id)} · ${escapeHtml(c.name)}</text>
+          <line x1="${targetEnt.x + nodeW / 2}" y1="${targetEnt.y + nodeH}" x2="${targetEnt.x + nodeW / 2}" y2="${pillY}" stroke="${strokeCol}" stroke-width="1.4" stroke-dasharray="4 3" />
+          <rect x="${pillX}" y="${pillY}" width="${pillW}" height="28" rx="8" fill="#181207" stroke="${strokeCol}" stroke-width="${strokeW}" />
+          <text x="${pillX + pillW / 2}" y="${pillY + 18}" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="600">⚡ ${escapeHtml(c.id)} · ${escapeHtml(c.name)}</text>
         </g>`;
+      } else {
+        const pillX = targetEnt.x + nodeW + 18;
+        const pillY = targetEnt.y + 12 + (idx % 2) * 38;
+        if (pillX + 240 <= totalW) {
+          svg += `<g class="graph-constraint" onclick="selectConstraints()">
+            <line x1="${targetEnt.x + nodeW}" y1="${pillY + 13}" x2="${pillX}" y2="${pillY + 13}" stroke="${strokeCol}" stroke-width="1.3" stroke-dasharray="4 3" />
+            <rect x="${pillX}" y="${pillY}" width="238" height="27" rx="8" fill="#181207" stroke="${strokeCol}" stroke-width="${strokeW}" />
+            <text x="${pillX + 119}" y="${pillY + 17}" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="600">⚡ ${escapeHtml(c.id)} · ${escapeHtml(c.name)}</text>
+          </g>`;
+        }
       }
     }
   });
