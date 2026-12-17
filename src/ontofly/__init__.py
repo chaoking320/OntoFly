@@ -13,6 +13,7 @@ from .core import (
     FlywheelLoop,
     GroundTruthFeedback,
     Ontology,
+    Precedent,
     PredicateCompiler,
     PropertyDef,
     RelationDef,
@@ -24,7 +25,7 @@ from .core import (
     save_domain_pack,
 )
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
     "AuditItemResult",
@@ -39,6 +40,7 @@ __all__ = [
     "FlywheelLoop",
     "GroundTruthFeedback",
     "Ontology",
+    "Precedent",
     "PredicateCompiler",
     "PropertyDef",
     "RelationDef",

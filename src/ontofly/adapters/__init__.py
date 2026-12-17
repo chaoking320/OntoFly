@@ -8,17 +8,22 @@ from .ragflow_adapter import (
     build_ragflow_engine,
 )
 from .standalone import (
+    DemoMockLLMAdapter,
     HeuristicLLMAdapter,
     InMemorySearchAdapter,
+    LLMInvocationError,
     OpenAICompatLLMAdapter,
     PlainTextParserAdapter,
     SQLiteStorageAdapter,
+    SymbolicOnlyLLMAdapter,
     ThreadLockAdapter,
 )
 
 __all__ = [
+    "DemoMockLLMAdapter",
     "HeuristicLLMAdapter",
     "InMemorySearchAdapter",
+    "LLMInvocationError",
     "OpenAICompatLLMAdapter",
     "PlainTextParserAdapter",
     "RAGFlowLLMAdapter",
@@ -26,6 +31,7 @@ __all__ = [
     "RAGFlowParserAdapter",
     "RAGFlowSearchAdapter",
     "SQLiteStorageAdapter",
+    "SymbolicOnlyLLMAdapter",
     "ThreadLockAdapter",
     "build_ragflow_engine",
 ]

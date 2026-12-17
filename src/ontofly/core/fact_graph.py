@@ -126,14 +126,88 @@ class FactExtractor:
         return items_out
 
 
+_CONSTRAINT_REQUIRED_KEYS: dict[str, tuple[str, ...]] = {
+    "sum_equals": ("left_entity", "left_prop", "right_entity", "right_prop"),
+    "unique_field": ("entity", "prop"),
+    "max_value": ("entity", "prop", "limit"),
+    "min_value": ("entity", "prop", "limit"),
+    "required_if": ("if_entity", "if_prop", "if_value", "require_entity", "require_prop"),
+    "field_compare": ("left_entity", "left_prop", "op", "right_entity", "right_prop"),
+    "count_max": ("entity", "limit"),
+    "count_min": ("entity", "limit"),
+}
+
+
 class ConstraintEngine:
-    """Run deterministic cross-field & cross-entity constraints on FactGraph."""
+    """Run deterministic cross-field, cross-entity, and required-property constraints on FactGraph."""
 
     def __init__(self, ontology: Ontology) -> None:
         self.ontology = ontology
 
+    @staticmethod
+    def validate_constraint(c: ConstraintDef) -> None:
+        """Validate constraint kind and required config keys."""
+        if c.kind not in _CONSTRAINT_REQUIRED_KEYS:
+            raise ValueError(f"Unknown constraint kind '{c.kind}' in constraint '{c.id}'")
+        missing = [k for k in _CONSTRAINT_REQUIRED_KEYS[c.kind] if k not in c.config]
+        if missing:
+            raise ValueError(
+                f"Constraint '{c.id}' ({c.kind}) missing required config keys: {missing}"
+            )
+        if c.kind == "field_compare" and c.config["op"] not in {"==", "!=", ">", ">=", "<", "<="}:
+            raise ValueError(
+                f"Constraint '{c.id}' (field_compare) has invalid op '{c.config['op']}'"
+            )
+
+    def _check_required_properties(self, fact_graph: FactGraph) -> list[dict[str, Any]]:
+        findings: list[dict[str, Any]] = []
+        for ent_name, ent_def in self.ontology.entities.items():
+            req_props = [p for p in ent_def.properties.values() if p.required]
+            if not req_props:
+                continue
+            ent_data = fact_graph.entities.get(ent_name)
+            if not ent_def.is_collection:
+                row = ent_data if isinstance(ent_data, dict) else {}
+                for prop in req_props:
+                    val = row.get(prop.name)
+                    if val is None or (isinstance(val, str) and not val.strip()):
+                        findings.append(
+                            {
+                                "id": f"REQ_{ent_name}_{prop.name}",
+                                "name": f"Required: {ent_name}.{prop.name}",
+                                "kind": "required",
+                                "status": "FAILED",
+                                "detail": f"Missing required property {ent_name}.{prop.name}",
+                                "message": f"Required field '{ent_name}.{prop.name}' is missing.",
+                            }
+                        )
+            else:
+                rows = ent_data if isinstance(ent_data, list) else []
+                if not rows:
+                    continue
+                for prop in req_props:
+                    bad_idx = [
+                        idx
+                        for idx, r in enumerate(rows)
+                        if r.get(prop.name) is None or (isinstance(r.get(prop.name), str) and not str(r.get(prop.name)).strip())
+                    ]
+                    if bad_idx:
+                        findings.append(
+                            {
+                                "id": f"REQ_{ent_name}_{prop.name}",
+                                "name": f"Required: {ent_name}.{prop.name}",
+                                "kind": "required",
+                                "status": "FAILED",
+                                "detail": f"Missing required property {ent_name}.{prop.name} at items {bad_idx}",
+                                "message": f"Required field '{ent_name}.{prop.name}' is missing in collection items.",
+                            }
+                        )
+        return findings
+
     def run(self, fact_graph: FactGraph) -> list[dict[str, Any]]:
-        results: list[dict[str, Any]] = []
+        for c in self.ontology.constraints:
+            self.validate_constraint(c)
+        results: list[dict[str, Any]] = self._check_required_properties(fact_graph)
         for c in self.ontology.constraints:
             res = self._eval_constraint(c, fact_graph)
             results.append(res)
@@ -198,7 +272,66 @@ class ConstraintEngine:
                 "id": c.id,
                 "name": c.name,
                 "status": "PASSED" if ok else "FAILED",
-                "detail": f"values={vals}, limit={limit}",
+                "detail": f"values={vals}, max_limit={limit}",
+                "message": "" if ok else c.message,
+            }
+
+        if c.kind == "min_value":
+            ent_name, prop_name = cfg["entity"], cfg["prop"]
+            limit = float(cfg["limit"])
+            vals = [float(v) for v in fg.get_values(ent_name, prop_name)]
+            if not vals:
+                return {"id": c.id, "name": c.name, "status": "SKIPPED", "detail": "No values"}
+            under = [v for v in vals if v < limit]
+            ok = len(under) == 0
+            return {
+                "id": c.id,
+                "name": c.name,
+                "status": "PASSED" if ok else "FAILED",
+                "detail": f"values={vals}, min_limit={limit}",
+                "message": "" if ok else c.message,
+            }
+
+        if c.kind == "field_compare":
+            left_ent, left_prop = cfg["left_entity"], cfg["left_prop"]
+            right_ent, right_prop = cfg["right_entity"], cfg["right_prop"]
+            op = cfg["op"]
+            l_vals = fg.get_values(left_ent, left_prop)
+            r_vals = fg.get_values(right_ent, right_prop)
+            if not l_vals or not r_vals:
+                return {"id": c.id, "name": c.name, "status": "SKIPPED", "detail": "Missing values for field comparison"}
+            lv, rv = l_vals[0], r_vals[0]
+            if op == "==":
+                ok = str(lv).strip().lower() == str(rv).strip().lower() if isinstance(lv, str) and isinstance(rv, str) else lv == rv
+            elif op == "!=":
+                ok = str(lv).strip().lower() != str(rv).strip().lower() if isinstance(lv, str) and isinstance(rv, str) else lv != rv
+            elif op == ">":
+                ok = float(lv) > float(rv)
+            elif op == ">=":
+                ok = float(lv) >= float(rv)
+            elif op == "<":
+                ok = float(lv) < float(rv)
+            else:
+                ok = float(lv) <= float(rv)
+            return {
+                "id": c.id,
+                "name": c.name,
+                "status": "PASSED" if ok else "FAILED",
+                "detail": f"{left_ent}.{left_prop}={lv} {op} {right_ent}.{right_prop}={rv}",
+                "message": "" if ok else c.message,
+            }
+
+        if c.kind in {"count_max", "count_min"}:
+            ent_name = cfg["entity"]
+            limit = int(cfg["limit"])
+            ent_data = fg.entities.get(ent_name)
+            cnt = len(ent_data) if isinstance(ent_data, list) else (1 if ent_data else 0)
+            ok = cnt <= limit if c.kind == "count_max" else cnt >= limit
+            return {
+                "id": c.id,
+                "name": c.name,
+                "status": "PASSED" if ok else "FAILED",
+                "detail": f"{ent_name} count={cnt}, limit={limit}",
                 "message": "" if ok else c.message,
             }
 
@@ -223,4 +356,4 @@ class ConstraintEngine:
                 "message": "" if ok else c.message,
             }
 
-        return {"id": c.id, "name": c.name, "status": "SKIPPED", "detail": f"Unknown kind {c.kind}"}
+        raise ValueError(f"Unknown constraint kind: {c.kind}")

@@ -28,10 +28,10 @@ AI 落地到业务审核、风控和 Agent 工具护栏时，经常卡在三难�
 | 维度 | 传统规则引擎 (Drools) | 朴素 RAG + LLM | **OntoFly（神经符号知识飞轮）** |
 | :--- | :--- | :--- | :--- |
 | **规则编写** | 手写 DSL / Java | 原始文本切片 | 自然语言前置条件，编译绑定到**轻本体** |
-| **缺失字段 / 未知词** | 报错或静默漏判 | 自由发挥产生幻觉 | **三值逻辑（`TRUE / FALSE / UNKNOWN`）**：只有明确 `FALSE` 才 0ms 剪枝；`UNKNOWN` 保守放行给右脑，**绝不误杀** |
-| **L1 符号直出** | 全部硬编码 | 简单比大小也要调 LLM | 支持可选 `check` 表达式，确定性规则由左脑 **0ms / 0 Token 直出结论**，仅语义规则送右脑 |
-| **算账与跨字段约束** | 手写校验代码 | LLM 算术不可靠 | 声明式 `ConstraintEngine`（总和相等 `sum_equals`、唯一性 `unique_field`、上限 `max_value`、条件必填 `required_if`） |
-| **自进化能力** | 人工改代码发版 | 人工玄学调 Prompt | **真值飞轮**：自动对账人机差异 → 基于真实事实生成提案 → 历史真值回归回测 → 一键采纳上线 |
+| **缺失字段 / 未知词** | 报错或静默漏判 | 自由发挥产生幻觉 | **三值逻辑 + 安全兜底**：`FALSE` 0ms 剪枝；`UNKNOWN` 转右脑、标为 `NEEDS_REVIEW` 或 `FAIL_CLOSED`，**绝不静默放行** |
+| **L1 符号直出** | 全部硬编码 | 简单比大小也要调 LLM | **增强安全 DSL（零 `eval()`）**：支持字段互比（`收货城市 != 注册城市`）、四则运算（`金额 <= 天数 * 500`）、`SUM/COUNT/MAX/MIN`、`IN` |
+| **算账与跨字段约束** | 手写校验代码 | LLM 算术不可靠 | 自动强制校验 `required` 必填项 + 扩展约束（`sum_equals` / `unique_field` / `max_value` / `min_value` / `field_compare` / `count_max/min` / `required_if`） |
+| **四层知识飞轮** | 人工改代码发版 | 人工玄学调 Prompt | **L1 词表补丁 → L2 批量对比挖掘（防主键过拟合）→ L3 L2→L1 符号蒸馏 → L4 判例记忆** |
 
 ---
 
@@ -47,19 +47,24 @@ AI 落地到业务审核、风控和 Agent 工具护栏时，经常卡在三难�
 
 ## 5 分钟快速上手（零外部依赖）
 
-纯 Python 3.10+ 开箱即用（内置 SQLite + 内存检索 + 零 Key 启发式 / OpenAI 兼容 LLM）：
+> **坦诚定位（显式双模式）：**
+> - **零外部依赖**：核心 SDK 不强依赖任何第三方库或外部中间件（无需先装 Neo4j/Redis/LangChain；文件型 SQLite 已内置 **WAL 模式 + 独立短连接**）。
+> - **Production LLM 模式（生产推荐）**：真正的语义右脑推理与高质量规则挖掘**需要配置 `OPENAI_API_KEY`**（支持 OpenAI / DeepSeek / 通义千问 / 本地 Ollama），内置重试、日志与显式 `llm_degraded` 告警。
+> - **Pure Symbolic 模式（无 Key）**：硬约束、`required` 必填拦截、L1 符号规则照常 0ms 精确裁决；遇到语义规则或 `UNKNOWN` 时诚实返回 **`NEEDS_REVIEW`**（或 `FAIL_CLOSED`），**绝不静默返回 `PASSED`**。（`DemoMockLLMAdapter` 仅隔离用于 Studio/CLI 演示）。
 
 ```bash
 git clone https://github.com/chaoking320/OntoFly.git
 cd OntoFly
 pip install -e .
 
-# 1. 运行命令行端到端演示（差旅报销 / 设备工单 / 通用 JSON 领域包）
+# 1. 运行命令行端到端演示（电商风控 / 差旅报销 / 设备工单 / 通用 JSON 领域包）
+python -m ontofly demo --domain ecommerce
 python -m ontofly demo --domain expense
 python -m ontofly demo --pack examples/agent_guardrail_pack.json
 
-# 2. 运行 Benchmark：对比“全量规则直调 LLM” vs “OntoFly 双脑”
-python -m ontofly benchmark --domain expense
+# 2. 运行可复现 Benchmark：对比“全量规则直调 LLM” vs “OntoFly 双脑”
+python -m ontofly benchmark --domain expense    # LLM 调用减少 60.0%（20 -> 8）
+python -m ontofly benchmark --domain ecommerce  # LLM 调用减少 95.8%（24 -> 1）
 
 # 3. 启动内置可视化 Studio Web UI（http://127.0.0.1:8765）
 python -m ontofly serve --domain expense --port 8765
@@ -85,11 +90,11 @@ from ontofly import DualBrainEngine, FlywheelLoop, GroundTruthFeedback, load_dom
 from ontofly.adapters.standalone import OpenAICompatLLMAdapter, PlainTextParserAdapter
 
 pack = load_domain_pack("examples/agent_guardrail_pack.json")
-llm = OpenAICompatLLMAdapter()  # 未配置 OPENAI_API_KEY 时自动降级为启发式兜底
+llm = OpenAICompatLLMAdapter()  # 未配置 OPENAI_API_KEY 时切换为 SymbolicOnlyLLMAdapter (NEEDS_REVIEW)
 engine = DualBrainEngine(pack["ontology"], llm, PlainTextParserAdapter())
 engine.compile_rules(pack["rules"])
 
-# 1) 执行双脑护栏审核
+# 1) 执行双脑护栏审核（同步或 `await engine.aaudit(...)`）
 res = engine.audit(pack["records"][0], pack["rules"])
 print(res.overall_decision, res.metrics)
 # FAIL {'total_rules': 3, 'pruned_count': 1, 'left_resolved_count': 1, 'right_brain_count': 1, 'llm_reduction_pct': 66.7}

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ontofly"
-version = "0.3.0"
+version = "0.4.0"
 description = "Zero-dependency Neuro-Symbolic rule & guardrail middleware for AI Agents: Lightweight Ontology, 0ms 3-valued AST pruning, L1 symbolic execution, and a ground-truth self-evolving flywheel."
 readme = "README.md"
 license = {text = "Apache-2.0"}

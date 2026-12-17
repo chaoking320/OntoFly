@@ -11,7 +11,7 @@ def test_mcp_server_initialize_list_and_call_tools():
     init_resp = srv.handle_request({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
     assert init_resp is not None
     assert init_resp["result"]["serverInfo"]["name"] == "ontofly"
-    assert init_resp["result"]["serverInfo"]["version"] == "0.3.0"
+    assert init_resp["result"]["serverInfo"]["version"] == "0.4.0"
 
     # Notification should return None
     assert srv.handle_request({"jsonrpc": "2.0", "method": "notifications/initialized"}) is None

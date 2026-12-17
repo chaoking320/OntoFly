@@ -7,6 +7,7 @@ OntoFly remains 100% decoupled and testable outside a RAGFlow deployment.
 from __future__ import annotations
 
 import json
+import logging
 from contextlib import contextmanager
 from typing import Any, Iterator
 
@@ -16,20 +17,26 @@ from ..core.flywheel import GroundTruthFeedback
 from ..core.ontology import Ontology
 from ..ports.interfaces import StoragePort
 from .standalone import (
-    HeuristicLLMAdapter,
     InMemorySearchAdapter,
     PlainTextParserAdapter,
     SQLiteStorageAdapter,
+    SymbolicOnlyLLMAdapter,
     ThreadLockAdapter,
 )
+
+_logger = logging.getLogger("ontofly.ragflow")
 
 
 class RAGFlowLLMAdapter:
     """Adapts RAGFlow's LLMBundle (`.chat(system, history, gen_conf)`) to LLMPort."""
 
+    llm_mode = "ragflow_llm_bundle"
+
     def __init__(self, llm_bundle: Any) -> None:
         self.llm_bundle = llm_bundle
-        self._fallback = HeuristicLLMAdapter()
+        self.last_degraded = False
+        self.last_error = ""
+        self._fallback = SymbolicOnlyLLMAdapter()
 
     def audit_rules(
         self,
@@ -38,24 +45,29 @@ class RAGFlowLLMAdapter:
         rules: list[Rule],
         precheck_findings: list[dict[str, Any]],
         attachment_text: str = "",
+        precedents: dict[str, list[dict[str, Any]]] | None = None,
     ) -> list[AuditItemResult]:
+        self.last_degraded = False
+        self.last_error = ""
         if self.llm_bundle is None:
-            return self._fallback.audit_rules(record, fact_graph, rules, precheck_findings, attachment_text)
+            self.last_degraded = True
+            self.last_error = "RAGFlow LLMBundle is None"
+            return self._fallback.audit_rules(record, fact_graph, rules, precheck_findings, attachment_text, precedents=precedents)
 
-        prompt = json.dumps(
-            {
-                "record": record,
-                "fact_graph": fact_graph.entities,
-                "precheck_findings": precheck_findings,
-                "attachment_text": attachment_text,
-                "rules": [{"id": r.id, "name": r.name, "body": r.body} for r in rules],
-            },
-            ensure_ascii=False,
-        )
+        user_payload: dict[str, Any] = {
+            "record": record,
+            "fact_graph": fact_graph.entities,
+            "precheck_findings": precheck_findings,
+            "attachment_text": attachment_text,
+            "rules": [{"id": r.id, "name": r.name, "body": r.body} for r in rules],
+        }
+        if precedents:
+            user_payload["precedents_by_rule"] = precedents
+        prompt = json.dumps(user_payload, ensure_ascii=False)
         raw = self.llm_bundle.chat(
             system=(
                 "Audit the record against each rule. Return JSON: "
-                "{\"items\": [{\"rule_id\": str, \"decision\": \"PASSED\"|\"FAILED\"|\"WARN\", "
+                "{\"items\": [{\"rule_id\": str, \"decision\": \"PASSED\"|\"FAILED\"|\"WARN\"|\"NEEDS_REVIEW\", "
                 "\"reason\": str, \"evidence\": [str]}]}."
             ),
             history=[{"role": "user", "content": prompt}],
@@ -68,14 +80,17 @@ class RAGFlowLLMAdapter:
                 AuditItemResult(
                     rule_id=item["rule_id"],
                     rule_name=rule_map[item["rule_id"]].name if item["rule_id"] in rule_map else item["rule_id"],
-                    decision=item.get("decision", "PASSED"),
+                    decision=item.get("decision", "NEEDS_REVIEW"),
                     reason=item.get("reason", ""),
                     evidence=list(item.get("evidence", [])),
                 )
                 for item in parsed.get("items", [])
             ]
-        except Exception:
-            return self._fallback.audit_rules(record, fact_graph, rules, precheck_findings, attachment_text)
+        except Exception as exc:
+            _logger.warning("RAGFlowLLMAdapter failed to parse response: %s", exc)
+            self.last_degraded = True
+            self.last_error = str(exc)
+            return self._fallback.audit_rules(record, fact_graph, rules, precheck_findings, attachment_text, precedents=precedents)
 
     def propose_rule_change(
         self,
@@ -112,8 +127,10 @@ class RAGFlowLLMAdapter:
             parsed = json.loads(raw) if isinstance(raw, str) else raw
             if isinstance(parsed, dict) and "suggested_rule" in parsed:
                 return parsed
-        except Exception:
-            pass
+        except Exception as exc:
+            _logger.warning("RAGFlowLLMAdapter propose_rule_change failed: %s", exc)
+            self.last_degraded = True
+            self.last_error = str(exc)
         return self._fallback.propose_rule_change(ontology, audit_run, feedback, diff_tag, existing_rules)
 
 

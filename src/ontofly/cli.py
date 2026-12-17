@@ -5,12 +5,12 @@ from __future__ import annotations
 import argparse
 import sys
 
-from .adapters.standalone import HeuristicLLMAdapter, OpenAICompatLLMAdapter, PlainTextParserAdapter
+from .adapters.standalone import DemoMockLLMAdapter, OpenAICompatLLMAdapter, PlainTextParserAdapter
 from .core.binding import BindingIndex
 from .core.dual_brain import DualBrainEngine
 from .core.flywheel import FlywheelLoop
 from .core.pack import load_domain_pack
-from .demos import get_expense_demo, get_workorder_demo
+from .demos import get_ecommerce_demo, get_expense_demo, get_workorder_demo
 from .mcp_server import serve_mcp
 from .studio.server import serve_studio
 
@@ -18,6 +18,8 @@ from .studio.server import serve_studio
 def _load_source(domain: str, pack: str | None = None) -> dict:
     if pack:
         return load_domain_pack(pack)
+    if domain == "ecommerce":
+        return get_ecommerce_demo()
     return get_expense_demo() if domain == "expense" else get_workorder_demo()
 
 
@@ -29,13 +31,15 @@ def run_demo(domain: str, pack: str | None = None) -> int:
     feedback = demo.get("feedback_sample")
     labeled_truths = demo.get("labeled_truths", {})
 
-    llm = OpenAICompatLLMAdapter() if OpenAICompatLLMAdapter().api_key else HeuristicLLMAdapter()
+    openai_adapter = OpenAICompatLLMAdapter()
+    llm = openai_adapter if openai_adapter.api_key else DemoMockLLMAdapter()
     engine = DualBrainEngine(ontology=ontology, llm_port=llm, parser_port=PlainTextParserAdapter())
     engine.compile_rules(rules)
     bindings = BindingIndex(rules)
     cov = bindings.coverage_report()
 
-    print(f"=== OntoFly Demo: domain={ontology.domain} (ontology v{ontology.version}) ===")
+    mode_label = f"openai_compat ({openai_adapter.model})" if openai_adapter.api_key else "demo_stub (set OPENAI_API_KEY for real LLM)"
+    print(f"=== OntoFly Demo: domain={ontology.domain} (ontology v{ontology.version}) | llm={mode_label} ===")
     print(f"[1] Compiled {len(rules)} rules | Coverage: {cov['coverage_pct']}% | Unmapped: {cov['unmapped_phrases']}")
 
     last_run = None
@@ -74,7 +78,7 @@ def run_benchmark(domain: str, pack: str | None = None) -> int:
     rules = demo["rules"]
     records = demo["records"]
 
-    engine = DualBrainEngine(ontology=ontology, llm_port=HeuristicLLMAdapter(), parser_port=PlainTextParserAdapter())
+    engine = DualBrainEngine(ontology=ontology, llm_port=DemoMockLLMAdapter(), parser_port=PlainTextParserAdapter())
     engine.compile_rules(rules)
 
     total_rules = sum(1 for r in rules if r.enabled)
@@ -112,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_demo = sub.add_parser("demo", help="Run a built-in end-to-end demo walkthrough")
-    p_demo.add_argument("--domain", choices=["expense", "workorder"], default="expense")
+    p_demo.add_argument("--domain", choices=["expense", "workorder", "ecommerce"], default="expense")
     p_demo.add_argument("--pack", default=None, help="Path to a JSON/YAML domain pack")
 
     p_serve = sub.add_parser("serve", help="Launch the built-in OntoFly Studio Web UI")
@@ -123,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
     p_serve.add_argument("--port", type=int, default=8765)
 
     p_bench = sub.add_parser("benchmark", help="Compare Naive All-LLM vs OntoFly Dual-Brain")
-    p_bench.add_argument("--domain", choices=["expense", "workorder"], default="expense")
+    p_bench.add_argument("--domain", choices=["expense", "workorder", "ecommerce"], default="expense")
     p_bench.add_argument("--pack", default=None, help="Path to a JSON/YAML domain pack")
 
     p_mcp = sub.add_parser("mcp", help="Run the built-in zero-dependency MCP stdio server")

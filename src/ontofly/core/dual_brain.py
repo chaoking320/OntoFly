@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import inspect
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -63,7 +65,7 @@ class AuditItemResult:
 
     rule_id: str
     rule_name: str
-    decision: str  # "PASSED" | "FAILED" | "WARN"
+    decision: str  # "PASSED" | "FAILED" | "WARN" | "NEEDS_REVIEW"
     reason: str
     evidence: list[str] = field(default_factory=list)
     gate_state: str = "TRUE"
@@ -88,7 +90,7 @@ class AuditRunResult:
     run_id: str
     record_id: str
     domain: str
-    overall_decision: str  # "PASS" | "WARN" | "FAIL"
+    overall_decision: str  # "PASS" | "WARN" | "NEEDS_REVIEW" | "FAIL"
     left_brain_pruned_rules: list[str] = field(default_factory=list)
     left_brain_passed_rules: list[str] = field(default_factory=list)
     left_brain_unknown_rules: list[str] = field(default_factory=list)
@@ -98,6 +100,9 @@ class AuditRunResult:
     fact_graph: dict[str, Any] = field(default_factory=dict)
     metrics: dict[str, Any] = field(default_factory=dict)
     elapsed_ms: float = 0.0
+    llm_mode: str = "unknown"
+    llm_degraded: bool = False
+    warnings: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -114,21 +119,33 @@ class AuditRunResult:
             "fact_graph": self.fact_graph,
             "metrics": dict(self.metrics),
             "elapsed_ms": self.elapsed_ms,
+            "llm_mode": self.llm_mode,
+            "llm_degraded": self.llm_degraded,
+            "warnings": list(self.warnings),
         }
 
 
+_VALID_UNKNOWN_POLICIES = {"ROUTE_TO_LLM", "NEEDS_REVIEW", "FAIL_CLOSED"}
+
+
 class DualBrainEngine:
-    """Orchestrates FactGraph extraction, 0ms Left-Brain gating, and LLM Right-Brain audit."""
+    """Orchestrates stateless FactGraph extraction, 0ms Left-Brain gating, and LLM Right-Brain audit."""
 
     def __init__(
         self,
         ontology: Ontology,
         llm_port: LLMPort,
         parser_port: ParserPort | None = None,
+        unknown_policy: str = "ROUTE_TO_LLM",
     ) -> None:
+        if unknown_policy not in _VALID_UNKNOWN_POLICIES:
+            raise ValueError(
+                f"Invalid unknown_policy '{unknown_policy}'. Must be one of {sorted(_VALID_UNKNOWN_POLICIES)}."
+            )
         self.ontology = ontology
         self.llm_port = llm_port
         self.parser_port = parser_port
+        self.unknown_policy = unknown_policy
         self.compiler = PredicateCompiler(ontology)
 
     def update_ontology(self, ontology: Ontology) -> None:
@@ -139,7 +156,21 @@ class DualBrainEngine:
         for rule in rules:
             rule.compile(self.compiler)
 
-    def audit(self, record: dict[str, Any], rules: list[Rule]) -> AuditRunResult:
+    async def aaudit(
+        self,
+        record: dict[str, Any],
+        rules: list[Rule],
+        precedents: dict[str, list[dict[str, Any]]] | None = None,
+    ) -> AuditRunResult:
+        """Async wrapper around stateless audit() for ASGI / FastAPI / LangGraph hosts."""
+        return await asyncio.to_thread(self.audit, record, rules, precedents)
+
+    def audit(
+        self,
+        record: dict[str, Any],
+        rules: list[Rule],
+        precedents: dict[str, list[dict[str, Any]]] | None = None,
+    ) -> AuditRunResult:
         t0 = time.perf_counter()
         record_id = str(
             record.get("record_id")
@@ -159,7 +190,7 @@ class DualBrainEngine:
         if attachments and self.parser_port is not None:
             attachment_text = self.parser_port.parse(attachments)
 
-        # 3. Left-Brain 0ms 3-valued AST gate + L1 Symbolic-First execution
+        # 3. Left-Brain 0ms 3-valued AST gate + L1 Symbolic-First execution (stateless over rules)
         pruned: list[str] = []
         passed: list[str] = []
         unknown: list[str] = []
@@ -172,21 +203,54 @@ class DualBrainEngine:
             if not rule.enabled:
                 continue
             enabled_count += 1
-            if rule.compiled_ast is None and rule.precondition.strip():
-                rule.compile(self.compiler)
-            if rule.compiled_check_ast is None and rule.check.strip():
-                rule.compiled_check_ast = self.compiler.compile(rule.check)
+            ast = (
+                rule.compiled_ast
+                if rule.compiled_ast is not None
+                else (self.compiler.compile(rule.precondition) if rule.precondition.strip() else None)
+            )
+            check_ast = (
+                rule.compiled_check_ast
+                if rule.compiled_check_ast is not None
+                else (self.compiler.compile(rule.check) if rule.check.strip() else None)
+            )
 
-            state = evaluate_ast(rule.compiled_ast, fact_graph)
+            state = evaluate_ast(ast, fact_graph)
             if state is TriState.FALSE:
                 pruned.append(rule.id)
             elif state is TriState.UNKNOWN:
                 unknown.append(rule.id)
-                survivors.append((rule, state.value))
+                if self.unknown_policy == "FAIL_CLOSED":
+                    left_resolved.append(rule.id)
+                    left_items.append(
+                        AuditItemResult(
+                            rule_id=rule.id,
+                            rule_name=rule.name,
+                            decision="FAILED",
+                            reason="Left-Brain FAIL_CLOSED policy: missing or unmapped precondition field.",
+                            evidence=[rule.precondition],
+                            gate_state="UNKNOWN",
+                            resolved_by="LEFT_BRAIN_FAIL_CLOSED",
+                        )
+                    )
+                elif self.unknown_policy == "NEEDS_REVIEW":
+                    left_resolved.append(rule.id)
+                    left_items.append(
+                        AuditItemResult(
+                            rule_id=rule.id,
+                            rule_name=rule.name,
+                            decision="NEEDS_REVIEW",
+                            reason="Left-Brain NEEDS_REVIEW policy: missing or unmapped precondition field.",
+                            evidence=[rule.precondition],
+                            gate_state="UNKNOWN",
+                            resolved_by="LEFT_BRAIN_UNKNOWN",
+                        )
+                    )
+                else:
+                    survivors.append((rule, state.value))
             else:
                 passed.append(rule.id)
-                if rule.check.strip() and rule.compiled_check_ast is not None:
-                    check_state = evaluate_ast(rule.compiled_check_ast, fact_graph)
+                if rule.check.strip() and check_ast is not None:
+                    check_state = evaluate_ast(check_ast, fact_graph)
                     if check_state is TriState.TRUE:
                         left_resolved.append(rule.id)
                         left_items.append(
@@ -215,18 +279,56 @@ class DualBrainEngine:
                             )
                         )
                         continue
+                    if self.unknown_policy == "FAIL_CLOSED":
+                        left_resolved.append(rule.id)
+                        left_items.append(
+                            AuditItemResult(
+                                rule_id=rule.id,
+                                rule_name=rule.name,
+                                decision="FAILED",
+                                reason=f"Left-Brain FAIL_CLOSED policy: L1 check '{rule.check}' evaluated to UNKNOWN.",
+                                evidence=[rule.check],
+                                gate_state="UNKNOWN",
+                                resolved_by="LEFT_BRAIN_FAIL_CLOSED",
+                            )
+                        )
+                        continue
+                    if self.unknown_policy == "NEEDS_REVIEW":
+                        left_resolved.append(rule.id)
+                        left_items.append(
+                            AuditItemResult(
+                                rule_id=rule.id,
+                                rule_name=rule.name,
+                                decision="NEEDS_REVIEW",
+                                reason=f"Left-Brain NEEDS_REVIEW policy: L1 check '{rule.check}' evaluated to UNKNOWN.",
+                                evidence=[rule.check],
+                                gate_state="UNKNOWN",
+                                resolved_by="LEFT_BRAIN_UNKNOWN",
+                            )
+                        )
+                        continue
                 survivors.append((rule, state.value))
 
         # 4. Right-Brain LLM audit on surviving rules (append L1 results afterwards)
         item_results: list[AuditItemResult] = []
+        warnings: list[str] = []
         if survivors:
-            raw_items = self.llm_port.audit_rules(
-                record=record,
-                fact_graph=fact_graph,
-                rules=[r for r, _ in survivors],
-                precheck_findings=precheck_findings,
-                attachment_text=attachment_text,
-            )
+            audit_fn = self.llm_port.audit_rules
+            kwargs: dict[str, Any] = {
+                "record": record,
+                "fact_graph": fact_graph,
+                "rules": [r for r, _ in survivors],
+                "precheck_findings": precheck_findings,
+                "attachment_text": attachment_text,
+            }
+            try:
+                sig = inspect.signature(audit_fn)
+                if "precedents" in sig.parameters:
+                    kwargs["precedents"] = precedents
+            except (TypeError, ValueError):
+                pass
+
+            raw_items = audit_fn(**kwargs)
             gate_map = {r.id: st for r, st in survivors}
             for item in raw_items:
                 item.gate_state = gate_map.get(item.rule_id, "TRUE")
@@ -234,7 +336,13 @@ class DualBrainEngine:
                 item_results.append(item)
         item_results.extend(left_items)
 
-        # 5. Aggregate overall decision: FAIL > WARN > PASS
+        llm_mode = str(getattr(self.llm_port, "llm_mode", "custom"))
+        llm_degraded = bool(getattr(self.llm_port, "last_degraded", False))
+        last_err = str(getattr(self.llm_port, "last_error", "") or "")
+        if llm_degraded and last_err:
+            warnings.append(f"LLM degraded: {last_err}")
+
+        # 5. Aggregate overall decision: FAIL > NEEDS_REVIEW > WARN > PASS
         overall = "PASS"
         if any(f.get("status") == "FAILED" for f in precheck_findings):
             overall = "FAIL"
@@ -242,7 +350,9 @@ class DualBrainEngine:
             if item.decision == "FAILED":
                 overall = "FAIL"
                 break
-            if item.decision == "WARN" and overall != "FAIL":
+            if item.decision == "NEEDS_REVIEW" and overall not in {"FAIL"}:
+                overall = "NEEDS_REVIEW"
+            elif item.decision == "WARN" and overall not in {"FAIL", "NEEDS_REVIEW"}:
                 overall = "WARN"
 
         llm_reduced = len(pruned) + len(left_resolved)
@@ -269,4 +379,7 @@ class DualBrainEngine:
             fact_graph=fact_graph.to_dict(),
             metrics=metrics,
             elapsed_ms=elapsed_ms,
+            llm_mode=llm_mode,
+            llm_degraded=llm_degraded,
+            warnings=warnings,
         )

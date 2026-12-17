@@ -28,10 +28,10 @@ Enterprise AI and Agent teams keep hitting the same wall:
 | Dimension | Traditional Rule Engine (Drools) | Naive RAG + LLM | **OntoFly (Neuro-Symbolic Flywheel)** |
 | :--- | :--- | :--- | :--- |
 | **Rule Authoring** | Hand-coded DSL / Java | Raw text chunks | Natural-language preconditions compiled against a **Lightweight Ontology** |
-| **Missing Fields / Unknown Terms** | Crashes or silently skips | Hallucinates | **3-Valued Logic (`TRUE / FALSE / UNKNOWN`)**: only `FALSE` prunes at 0ms; `UNKNOWN` safely passes to LLM |
-| **Symbolic-First Execution (L1)** | All-or-nothing | Pays LLM tokens for simple math | Optional `check` expression resolves deterministic rules in **0ms / 0 Tokens**; only semantic rules hit the LLM |
-| **Math & Cross-Field Checks** | Hand-coded | Unreliable LLM arithmetic | Declarative `ConstraintEngine` (`sum_equals`, `unique_field`, `max_value`, `required_if`) |
-| **Self-Evolution** | Manual code changes | Manual prompt tweaking | **Ground-Truth Flywheel**: diffs AI vs. human verdict → proposes grounded rules → regression backtest → adopt |
+| **Missing Fields / Unknown Terms** | Crashes or silently skips | Hallucinates | **3-Valued Logic + Fail-Safe**: `FALSE` prunes at 0ms; `UNKNOWN` routes to LLM, `NEEDS_REVIEW`, or `FAIL_CLOSED` (never silently `PASS`) |
+| **Symbolic-First Execution (L1)** | All-or-nothing | Pays LLM tokens for simple math | **Enhanced Safe DSL (no `eval()`)**: field-to-field (`city_a != city_b`), arithmetic (`amount <= days * 500`), `SUM`/`COUNT`/`MAX`/`MIN`, `IN` |
+| **Math & Cross-Field Checks** | Hand-coded | Unreliable LLM arithmetic | Auto `required` enforcement + `ConstraintEngine` (`sum_equals`, `unique_field`, `max_value`, `min_value`, `field_compare`, `count_max/min`, `required_if`) |
+| **Self-Evolution** | Manual code changes | Manual prompt tweaking | **4-Layer Flywheel**: L1 Alias Patch → L2 Contrastive Mining (anti-overfit) → L3 L2→L1 Distillation → L4 Precedent Memory |
 
 ---
 
@@ -47,19 +47,24 @@ Enterprise AI and Agent teams keep hitting the same wall:
 
 ## 5-Minute Quickstart (Zero External Dependencies)
 
-Works out-of-the-box with Python 3.10+ (SQLite + in-memory search + heuristic/OpenAI-compatible LLM):
+> **Honest Positioning (Two Explicit Modes):**
+> - **Zero External Dependencies** means the core SDK (`ontofly`) requires **0 third-party packages and 0 external infra** (no Neo4j/Redis/LangChain required to start; file SQLite uses **WAL mode + per-op connections**).
+> - **Production LLM Mode (Recommended):** Real semantic Right-Brain reasoning & LLM rule mining require configuring `OPENAI_API_KEY` (OpenAI, DeepSeek, Qwen, or local Ollama), with retries, logging, and explicit `llm_degraded` reporting.
+> - **Pure Symbolic Mode (No API Key):** Hard constraints, `required` checks, and L1 symbolic rules run at 0ms; semantic/UNKNOWN rules honestly return **`NEEDS_REVIEW`** (or `FAIL_CLOSED`) — **never silently `PASSED`**. (`DemoMockLLMAdapter` is isolated strictly for Studio/CLI demos.)
 
 ```bash
 git clone https://github.com/chaoking320/OntoFly.git
 cd OntoFly
 pip install -e .
 
-# 1. Run interactive terminal walkthroughs (Expense Audit / Work-Order Triage / Custom Pack)
+# 1. Run interactive terminal walkthroughs (Expense / Work-Order / E-Commerce / Custom Pack)
+python -m ontofly demo --domain ecommerce
 python -m ontofly demo --domain expense
 python -m ontofly demo --pack examples/agent_guardrail_pack.json
 
-# 2. Run the Naive All-LLM vs. OntoFly Dual-Brain benchmark
-python -m ontofly benchmark --domain expense
+# 2. Run reproducible benchmarks (Naive All-LLM vs. OntoFly Dual-Brain)
+python -m ontofly benchmark --domain expense    # 60.0% LLM reduction (8/20 evals)
+python -m ontofly benchmark --domain ecommerce  # 95.8% LLM reduction (1/24 evals)
 
 # 3. Launch the built-in Studio Web UI (http://127.0.0.1:8765)
 python -m ontofly serve --domain expense --port 8765
@@ -84,11 +89,11 @@ from ontofly import DualBrainEngine, FlywheelLoop, GroundTruthFeedback, load_dom
 from ontofly.adapters.standalone import OpenAICompatLLMAdapter, PlainTextParserAdapter
 
 pack = load_domain_pack("examples/agent_guardrail_pack.json")
-llm = OpenAICompatLLMAdapter()  # automatically falls back to HeuristicLLMAdapter if OPENAI_API_KEY is unset
+llm = OpenAICompatLLMAdapter()  # uses SymbolicOnlyLLMAdapter (NEEDS_REVIEW) if OPENAI_API_KEY is unset
 engine = DualBrainEngine(pack["ontology"], llm, PlainTextParserAdapter())
 engine.compile_rules(pack["rules"])
 
-# 1) Guardrail audit
+# 1) Guardrail audit (sync or `await engine.aaudit(...)`)
 res = engine.audit(pack["records"][0], pack["rules"])
 print(res.overall_decision, res.metrics)
 # FAIL {'total_rules': 3, 'pruned_count': 1, 'left_resolved_count': 1, 'right_brain_count': 1, 'llm_reduction_pct': 66.7}

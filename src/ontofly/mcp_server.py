@@ -116,7 +116,7 @@ class MCPServer:
                 "result": {
                     "protocolVersion": MCP_PROTOCOL_VERSION,
                     "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "ontofly", "version": "0.3.0"},
+                    "serverInfo": {"name": "ontofly", "version": "0.4.0"},
                 },
             }
 

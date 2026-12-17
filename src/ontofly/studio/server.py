@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from ..adapters.standalone import (
-    HeuristicLLMAdapter,
+    DemoMockLLMAdapter,
     OpenAICompatLLMAdapter,
     PlainTextParserAdapter,
     SQLiteStorageAdapter,
@@ -21,7 +21,7 @@ from ..core.dual_brain import AuditRunResult, DualBrainEngine, Rule
 from ..core.flywheel import FlywheelLoop, GroundTruthFeedback, RuleProposal
 from ..core.ontology import PropertyDef
 from ..core.pack import load_domain_pack
-from ..demos import get_expense_demo, get_workorder_demo
+from ..demos import get_ecommerce_demo, get_expense_demo, get_workorder_demo
 
 _HTML_PATH = Path(__file__).parent / "index.html"
 _FAVICON_SVG = (
@@ -49,8 +49,8 @@ class StudioState:
         self._lock = threading.Lock()
         self.storage = SQLiteStorageAdapter(db_path)
         openai_adapter = OpenAICompatLLMAdapter()
-        self.llm_mode = "openai" if openai_adapter.api_key else "heuristic"
-        self.llm = openai_adapter if openai_adapter.api_key else HeuristicLLMAdapter()
+        self.llm_mode = "openai" if openai_adapter.api_key else "demo_stub"
+        self.llm = openai_adapter if openai_adapter.api_key else DemoMockLLMAdapter()
         self.parser = PlainTextParserAdapter()
         self.domains: dict[str, dict[str, Any]] = {}
         self.runs: dict[str, list[AuditRunResult]] = {}
@@ -68,6 +68,7 @@ class StudioState:
         self.proposals.clear()
         self._register_domain_data(get_expense_demo())
         self._register_domain_data(get_workorder_demo())
+        self._register_domain_data(get_ecommerce_demo())
         if _DEFAULT_AGENT_PACK.exists():
             self._register_domain_data(load_domain_pack(_DEFAULT_AGENT_PACK))
         if self._pack_path:
@@ -112,6 +113,7 @@ class StudioState:
                 "sample_records": d["records"],
                 "runs": [r.to_dict() for r in self.runs[self.current_domain][-10:]],
                 "proposals": [p.to_dict() for p in self.proposals[self.current_domain]],
+                "precedents": [p.to_dict() for p in d["flywheel"].precedents[-20:]],
             }
 
     def switch_domain(self, domain: str) -> dict[str, Any]:

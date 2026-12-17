@@ -16,6 +16,45 @@ class PropertyDef:
     value_aliases: dict[str, str] = field(default_factory=dict)
     source_keys: list[str] = field(default_factory=list)
     required: bool = False
+    role: str = ""  # "identifier" | "dimension" | "metric" | "text"
+
+    def effective_role(self) -> str:
+        """Return explicit property role or infer a safe default."""
+        if self.role.strip():
+            return self.role.strip().lower()
+        low = self.name.lower()
+        if low.endswith(("_id", "_no", "_code", "_uuid")) or low in {
+            "id",
+            "uuid",
+            "record_id",
+            "order_id",
+            "invoice_no",
+            "product_id",
+            "sku_id",
+            "item_id",
+        }:
+            return "identifier"
+        if self.type == "number":
+            return "metric"
+        if self.type == "boolean" or self.value_aliases:
+            return "dimension"
+        if any(
+            kw in low
+            for kw in (
+                "remark",
+                "note",
+                "desc",
+                "reason",
+                "comment",
+                "text",
+                "justification",
+                "summary",
+                "prompt",
+                "sql",
+            )
+        ):
+            return "text"
+        return "dimension"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -25,6 +64,7 @@ class PropertyDef:
             "value_aliases": dict(self.value_aliases),
             "source_keys": list(self.source_keys),
             "required": self.required,
+            "role": self.effective_role(),
         }
 
     @classmethod
@@ -36,6 +76,7 @@ class PropertyDef:
             value_aliases=dict(data.get("value_aliases", {})),
             source_keys=list(data.get("source_keys", [])),
             required=bool(data.get("required", False)),
+            role=str(data.get("role", "")),
         )
 
 
@@ -141,6 +182,17 @@ class Ontology:
     relations: list[RelationDef] = field(default_factory=list)
     constraints: list[ConstraintDef] = field(default_factory=list)
 
+    def resolve_entity(self, phrase: str) -> str | None:
+        """Resolve an entity name or alias to its canonical entity name."""
+        norm = phrase.strip().lower()
+        if not norm:
+            return None
+        for ent_name, ent in self.entities.items():
+            candidates = [ent_name, *ent.aliases, *ent.source_keys]
+            if any(norm == c.strip().lower() for c in candidates if c.strip()):
+                return ent_name
+        return None
+
     def resolve_phrase(self, phrase: str) -> tuple[str, str] | None:
         """Resolve a natural-language phrase or alias to (entity_name, property_name)."""
         norm = phrase.strip().lower()
@@ -227,8 +279,9 @@ class Ontology:
             lines.append(f"- {ent_name} ({kind}, aliases={ent.aliases})")
             for prop_name, prop in ent.properties.items():
                 va = f", value_aliases={prop.value_aliases}" if prop.value_aliases else ""
+                req = ", required=true" if prop.required else ""
                 lines.append(
-                    f"  * {prop_name}: {prop.type} (aliases={prop.aliases}{va})"
+                    f"  * {prop_name}: {prop.type} [role={prop.effective_role()}{req}] (aliases={prop.aliases}{va})"
                 )
         if self.constraints:
             lines.append("Deterministic Constraints:")

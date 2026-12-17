@@ -4,7 +4,7 @@ from .ast_engine import LogicalNode, PredicateCompiler, PredicateLeaf, TriState,
 from .binding import BindingIndex, RuleBinding
 from .dual_brain import AuditItemResult, AuditRunResult, DualBrainEngine, Rule
 from .fact_graph import ConstraintEngine, FactExtractor, FactGraph
-from .flywheel import FlywheelLoop, GroundTruthFeedback, RuleProposal
+from .flywheel import FlywheelLoop, GroundTruthFeedback, Precedent, RuleProposal
 from .ontology import ConstraintDef, EntityDef, Ontology, PropertyDef, RelationDef
 from .pack import load_domain_pack, save_domain_pack
 
@@ -22,6 +22,7 @@ __all__ = [
     "GroundTruthFeedback",
     "LogicalNode",
     "Ontology",
+    "Precedent",
     "PredicateCompiler",
     "PredicateLeaf",
     "PropertyDef",

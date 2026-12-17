@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 if TYPE_CHECKING:
     from ..core.dual_brain import AuditItemResult, AuditRunResult, Rule
     from ..core.fact_graph import FactGraph
-    from ..core.flywheel import GroundTruthFeedback, RuleProposal
+    from ..core.flywheel import GroundTruthFeedback, Precedent, RuleProposal
     from ..core.ontology import Ontology
 
 
@@ -25,6 +25,8 @@ class StoragePort(Protocol):
     def list_audit_runs(self, domain: str) -> list[dict[str, Any]]: ...
     def save_proposal(self, domain: str, proposal: RuleProposal) -> None: ...
     def list_proposals(self, domain: str) -> list[RuleProposal]: ...
+    def save_precedent(self, domain: str, precedent: Precedent) -> None: ...
+    def list_precedents(self, domain: str, rule_id: str | None = None) -> list[Precedent]: ...
 
 
 class SearchPort(Protocol):
@@ -44,6 +46,7 @@ class LLMPort(Protocol):
         rules: list[Rule],
         precheck_findings: list[dict[str, Any]],
         attachment_text: str = "",
+        precedents: dict[str, list[dict[str, Any]]] | None = None,
     ) -> list[AuditItemResult]: ...
 
     def propose_rule_change(

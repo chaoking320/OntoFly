@@ -52,6 +52,16 @@ class BindingIndex:
                         mapped=leaf.mapped,
                     )
                 )
+                for ref_phrase, ref_ent, ref_prop, ref_mapped in getattr(leaf, "extra_refs", []):
+                    self.bindings.append(
+                        RuleBinding(
+                            rule_id=rule.id,
+                            raw_phrase=ref_phrase,
+                            entity=ref_ent,
+                            prop=ref_prop,
+                            mapped=ref_mapped,
+                        )
+                    )
         return self.bindings
 
     def coverage_report(self) -> dict[str, Any]:
