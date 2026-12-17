@@ -143,7 +143,7 @@
   }
   .lang-switch button.active { background: #0284c7; color: #fff; }
 
-  main { padding: 14px 24px 40px; max-width: 1440px; margin: 0 auto; }
+  main { width: 100%; padding: 14px 24px 24px; max-width: 2400px; margin: 0 auto; }
 
   /* Unified 3-Stage Stepper */
   .stepper {
@@ -194,13 +194,32 @@
     display: grid;
     grid-template-columns: minmax(0, 1.42fr) minmax(370px, 1fr);
     gap: 14px;
-    align-items: start;
+    align-items: stretch;
+    min-height: calc(100vh - 158px);
+  }
+  .workbench > .card {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .workbench > .card > #ontoGraphWrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 360px;
+  }
+  .workbench > .card > #inspectorBody {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 2px;
   }
   .sandbox-grid {
     display: grid;
     grid-template-columns: minmax(340px, 0.95fr) minmax(0, 1.25fr);
     gap: 14px;
-    align-items: start;
+    align-items: stretch;
+    min-height: calc(100vh - 158px);
   }
   .flywheel-grid {
     display: grid;
@@ -208,8 +227,15 @@
     gap: 14px;
     align-items: start;
   }
+  @media (min-width: 1800px) {
+    .workbench { grid-template-columns: minmax(0, 1.58fr) minmax(460px, 1fr); gap: 18px; }
+    .sandbox-grid { grid-template-columns: minmax(420px, 0.95fr) minmax(0, 1.35fr); gap: 18px; }
+    .flywheel-grid { gap: 18px; }
+  }
   @media (max-width: 1024px) {
-    .workbench, .sandbox-grid, .flywheel-grid { grid-template-columns: 1fr; }
+    .workbench, .sandbox-grid, .flywheel-grid { grid-template-columns: 1fr; min-height: auto; }
+    .workbench > .card > #ontoGraphWrap { min-height: 280px; }
+    .workbench > .card > #inspectorBody { overflow-y: visible; }
   }
 
   .card {
@@ -300,7 +326,7 @@
     padding: 10px;
     overflow-x: auto;
   }
-  .graph-wrap svg { width: 100%; min-width: 610px; height: auto; display: block; }
+  .graph-wrap svg { width: 100%; min-width: 540px; max-height: 100%; height: auto; display: block; }
   .graph-node, .graph-constraint { cursor: pointer; }
   .graph-node:hover rect.node-frame { stroke: #38bdf8; stroke-width: 2; }
   .graph-constraint:hover rect { stroke: #fbbf24; fill: rgba(245,158,11,0.18); }
