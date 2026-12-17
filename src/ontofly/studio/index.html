@@ -696,7 +696,7 @@
 
 <!-- Architecture & Positioning Modal -->
 <div id="archModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('archModal')">
-  <div class="modal-card" style="max-width:880px;">
+  <div class="modal-card" style="max-width:900px;">
     <h3 style="margin:0 0 6px;">
       <span id="archModalTitle">🗺 OntoFly 核心架构与立命之本</span>
       <button class="mini-btn" onclick="closeModal('archModal')">✕</button>
@@ -2217,68 +2217,119 @@ function renderArchModal() {
   const zh = LANG === 'zh';
   const svg = `
   <div class="subcard" style="padding:10px; background:#040710; margin-bottom:10px;">
-    <svg viewBox="0 0 820 265" width="100%" style="display:block; max-height:245px;" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="0 0 840 338" width="100%" style="display:block; max-height:315px;" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <marker id="archArrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
         </marker>
+        <marker id="archArrowGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+        </marker>
         <marker id="archArrowCyan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
         </marker>
+        <marker id="archArrowIndigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#818cf8" />
+        </marker>
       </defs>
-      <!-- Top Row: TBox -> ABox -> Left Brain -> Right Brain -->
+
+      <!-- Col 1: Dual Inputs -> TBox Bridge -->
       <g class="graph-node" onclick="jumpFromArch('ontology')">
-        <rect class="node-frame" x="16" y="18" width="170" height="64" rx="11" fill="#0b172c" stroke="#38bdf8" stroke-width="1.5" />
-        <text x="101" y="42" text-anchor="middle" fill="#7dd3fc" font-size="13" font-weight="700">${zh ? 'TBox 轻量本体' : 'TBox Ontology'}</text>
-        <text x="101" y="63" text-anchor="middle" fill="#94a3b8" font-size="10.5">${zh ? '实体 · 别名 · 角色 · 约束' : 'Entities · Aliases · Constraints'}</text>
+        <rect x="16" y="14" width="80" height="28" rx="7" fill="#0b172c" stroke="#38bdf8" stroke-width="1" />
+        <text x="56" y="32" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="600">${zh ? '📜 规则/SOP' : '📜 Rules'}</text>
+        <rect x="104" y="14" width="80" height="28" rx="7" fill="#0b172c" stroke="#38bdf8" stroke-width="1" />
+        <text x="144" y="32" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="600">${zh ? '📦 单据+附件' : '📦 JSON+Docs'}</text>
+        <line x1="56" y1="42" x2="56" y2="65" stroke="#38bdf8" stroke-width="1.4" marker-end="url(#archArrowCyan)" />
+        <line x1="144" y1="42" x2="144" y2="65" stroke="#38bdf8" stroke-width="1.4" marker-end="url(#archArrowCyan)" />
+
+        <rect class="node-frame" x="16" y="68" width="168" height="96" rx="11" fill="#0b172c" stroke="#38bdf8" stroke-width="1.6" />
+        <text x="100" y="92" text-anchor="middle" fill="#7dd3fc" font-size="13" font-weight="700">${zh ? '🔷 TBox 轻量本体' : '🔷 TBox Ontology'}</text>
+        <text x="100" y="113" text-anchor="middle" fill="#94a3b8" font-size="10.5">${zh ? '实体 · 别名 · 角色 · 约束' : 'Entities · Aliases · Rules'}</text>
+        <rect x="28" y="128" width="144" height="22" rx="6" fill="rgba(56,189,248,0.12)" stroke="rgba(56,189,248,0.3)" />
+        <text x="100" y="143" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="600">${zh ? '规则 ↔ 单据 语义桥梁' : 'Rule ↔ Record Bridge'}</text>
       </g>
-      <line x1="186" y1="50" x2="218" y2="50" stroke="#64748b" stroke-width="1.8" marker-end="url(#archArrow)" />
+
+      <!-- Arrow TBox -> Left Brain -->
+      <line x1="184" y1="116" x2="217" y2="116" stroke="#64748b" stroke-width="1.8" marker-end="url(#archArrow)" />
+
+      <!-- Col 2: Left Brain 0ms Fast Engine -->
+      <g class="graph-node" onclick="jumpFromArch('sandbox')">
+        <rect class="node-frame" x="220" y="18" width="184" height="180" rx="12" fill="#071c19" stroke="#10b981" stroke-width="1.6" />
+        <text x="312" y="40" text-anchor="middle" fill="#34d399" font-size="12.5" font-weight="700">${zh ? '⚡ 左脑 · 0ms 符号引擎' : '⚡ Left Brain (0ms)'}</text>
+
+        <rect x="232" y="52" width="160" height="40" rx="7" fill="#0b1526" stroke="rgba(96,165,250,0.45)" />
+        <text x="312" y="69" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="700">${zh ? 'ABox 事实图 + 硬约束' : 'ABox + Hard Constraints'}</text>
+        <text x="312" y="84" text-anchor="middle" fill="#94a3b8" font-size="9.5">${zh ? '必填 / 算账 / 查重 / 极值' : 'Required / Math / Unique'}</text>
+
+        <rect x="232" y="102" width="160" height="40" rx="7" fill="#0b1526" stroke="rgba(16,185,129,0.45)" />
+        <text x="312" y="119" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">${zh ? '3 值 AST 逻辑门控' : '3-Valued AST Gate'}</text>
+        <text x="312" y="134" text-anchor="middle" fill="#94a3b8" font-size="9.5">TRUE / FALSE / UNKNOWN</text>
+
+        <rect x="232" y="154" width="76" height="28" rx="6" fill="rgba(56,189,248,0.1)" stroke="rgba(56,189,248,0.3)" />
+        <text x="270" y="172" text-anchor="middle" fill="#7dd3fc" font-size="10" font-weight="600">${zh ? '✂️ 0ms剪枝' : '✂️ Prune'}</text>
+
+        <rect x="314" y="154" width="78" height="28" rx="6" fill="rgba(16,185,129,0.14)" stroke="rgba(16,185,129,0.35)" />
+        <text x="353" y="172" text-anchor="middle" fill="#34d399" font-size="10" font-weight="600">${zh ? '⚡ L1直出' : '⚡ L1 Direct'}</text>
+      </g>
+
+      <!-- Col 3 Upper: Fast-Path Highway (Left Brain -> Verdict, bypassing LLM) -->
+      <line class="flow-line" x1="404" y1="52" x2="661" y2="52" stroke="#10b981" stroke-width="2" marker-end="url(#archArrowGreen)" />
+      <rect x="441" y="39" width="186" height="24" rx="12" fill="#041814" stroke="#10b981" stroke-width="1.2" />
+      <text x="534" y="55" text-anchor="middle" fill="#34d399" font-size="10.5" font-weight="700">${zh ? '⚡ 0ms 快路直出 · 省 60%+ Token' : '⚡ 0ms Fast Path · 0 Token'}</text>
+
+      <!-- Col 3 Lower: Slow-Path Right Brain LLM -->
+      <line x1="404" y1="151" x2="453" y2="151" stroke="#818cf8" stroke-width="1.8" marker-end="url(#archArrowIndigo)" />
+      <text x="429" y="143" text-anchor="middle" fill="#a5b4fc" font-size="9.5" font-weight="600">${zh ? '慢路径' : 'Slow'}</text>
 
       <g class="graph-node" onclick="jumpFromArch('sandbox')">
-        <rect class="node-frame" x="220" y="18" width="170" height="64" rx="11" fill="#0b172c" stroke="#60a5fa" stroke-width="1.5" />
-        <text x="305" y="42" text-anchor="middle" fill="#93c5fd" font-size="13" font-weight="700">${zh ? 'ABox 事实图' : 'ABox FactGraph'}</text>
-        <text x="305" y="63" text-anchor="middle" fill="#94a3b8" font-size="10.5">${zh ? '异构抽取 + 确定性算账查重' : 'Extraction + Math/Unique Precheck'}</text>
+        <rect class="node-frame" x="456" y="104" width="170" height="94" rx="11" fill="#15122b" stroke="#818cf8" stroke-width="1.6" />
+        <text x="541" y="129" text-anchor="middle" fill="#a5b4fc" font-size="12.5" font-weight="700">${zh ? '🧠 右脑 · LLM 精审' : '🧠 Right Brain LLM'}</text>
+        <text x="541" y="152" text-anchor="middle" fill="#cbd5e1" font-size="10.5">${zh ? '仅审 L2 语义 / UNKNOWN' : 'L2 Semantic & UNKNOWN'}</text>
+        <text x="541" y="171" text-anchor="middle" fill="#94a3b8" font-size="10">${zh ? '+ 附件文本 + L4 判例' : '+ Attachments & L4'}</text>
       </g>
-      <line x1="390" y1="50" x2="422" y2="50" stroke="#64748b" stroke-width="1.8" marker-end="url(#archArrow)" />
 
+      <line x1="626" y1="151" x2="661" y2="151" stroke="#818cf8" stroke-width="1.8" marker-end="url(#archArrowIndigo)" />
+
+      <!-- Col 4: Fail-Safe Verdict Aggregation -->
       <g class="graph-node" onclick="jumpFromArch('sandbox')">
-        <rect class="node-frame" x="424" y="18" width="170" height="64" rx="11" fill="#071e1a" stroke="#10b981" stroke-width="1.5" />
-        <text x="509" y="42" text-anchor="middle" fill="#34d399" font-size="13" font-weight="700">${zh ? '左脑 3 值门 (0ms)' : 'Left Brain 3-Valued (0ms)'}</text>
-        <text x="509" y="63" text-anchor="middle" fill="#94a3b8" font-size="10.5">${zh ? '剪枝 / UNKNOWN 兜底 / L1 直出' : 'Prune / UNKNOWN Guard / L1'}</text>
-      </g>
-      <line x1="594" y1="50" x2="626" y2="50" stroke="#64748b" stroke-width="1.8" marker-end="url(#archArrow)" />
+        <rect class="node-frame" x="664" y="18" width="160" height="180" rx="12" fill="#1d1407" stroke="#f59e0b" stroke-width="1.6" />
+        <text x="744" y="40" text-anchor="middle" fill="#fbbf24" font-size="12.5" font-weight="700">${zh ? '🛡️ 判定聚合' : '🛡️ Fail-Safe Verdict'}</text>
+        <text x="744" y="57" text-anchor="middle" fill="#cbd5e1" font-size="9.5">${zh ? '全集对账 · 绝不静默 PASS' : 'Reconciled · Never Fail-Open'}</text>
 
-      <g class="graph-node" onclick="jumpFromArch('sandbox')">
-        <rect class="node-frame" x="628" y="18" width="176" height="64" rx="11" fill="#17132f" stroke="#818cf8" stroke-width="1.5" />
-        <text x="716" y="42" text-anchor="middle" fill="#a5b4fc" font-size="13" font-weight="700">${zh ? '右脑 LLM 精审' : 'Right Brain LLM'}</text>
-        <text x="716" y="63" text-anchor="middle" fill="#94a3b8" font-size="10.5">${zh ? '仅审语义规则与附件上下文' : 'Semantic Rules & Attachments Only'}</text>
-      </g>
+        <rect x="680" y="70" width="128" height="24" rx="6" fill="rgba(244,63,94,0.16)" stroke="rgba(244,63,94,0.4)" />
+        <text x="744" y="86" text-anchor="middle" fill="#fb7185" font-size="10.5" font-weight="700">FAIL</text>
 
-      <!-- Right vertical arrow to Verdict -->
-      <line x1="716" y1="82" x2="716" y2="146" stroke="#64748b" stroke-width="1.8" marker-end="url(#archArrow)" />
+        <rect x="680" y="100" width="128" height="24" rx="6" fill="rgba(245,158,11,0.16)" stroke="rgba(245,158,11,0.4)" />
+        <text x="744" y="116" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="700">NEEDS_REVIEW</text>
 
-      <!-- Bottom Row: Flywheel <- Verdict -->
-      <g class="graph-node" onclick="jumpFromArch('sandbox')">
-        <rect class="node-frame" x="608" y="148" width="196" height="64" rx="11" fill="#211608" stroke="#f59e0b" stroke-width="1.5" />
-        <text x="706" y="172" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">${zh ? 'fail-safe 判定聚合' : 'Fail-Safe Verdict'}</text>
-        <text x="706" y="193" text-anchor="middle" fill="#cbd5e1" font-size="10.5">FAIL &gt; NEEDS_REVIEW &gt; WARN &gt; PASS</text>
+        <rect x="680" y="130" width="128" height="24" rx="6" fill="rgba(249,115,22,0.16)" stroke="rgba(249,115,22,0.4)" />
+        <text x="744" y="146" text-anchor="middle" fill="#fdba74" font-size="10.5" font-weight="700">WARN</text>
+
+        <rect x="680" y="160" width="128" height="24" rx="6" fill="rgba(16,185,129,0.16)" stroke="rgba(16,185,129,0.4)" />
+        <text x="744" y="176" text-anchor="middle" fill="#34d399" font-size="10.5" font-weight="700">PASS</text>
       </g>
 
-      <line x1="608" y1="180" x2="504" y2="180" stroke="#64748b" stroke-width="1.8" marker-end="url(#archArrow)" />
-      <text x="556" y="171" text-anchor="middle" fill="#94a3b8" font-size="10.5">${zh ? '人工真值纠偏' : 'Human Override'}</text>
-
+      <!-- Bottom Closed-Loop Flywheel Band -->
       <g class="graph-node" onclick="jumpFromArch('flywheel')">
-        <rect class="node-frame" x="16" y="148" width="484" height="64" rx="11" fill="#071e1a" stroke="#10b981" stroke-width="1.5" />
-        <text x="258" y="172" text-anchor="middle" fill="#34d399" font-size="13" font-weight="700">${zh ? '知识飞轮闭环（越用越快越省钱）' : '4-Layer Knowledge Flywheel'}</text>
-        <text x="258" y="193" text-anchor="middle" fill="#cbd5e1" font-size="10.5">${zh ? 'L1 别名热修  →  L2 对比批量挖掘  →  L3 语义规则蒸馏为 0ms  →  L4 判例记忆召回' : 'L1 Alias Patch  →  L2 Contrastive Mine  →  L3 L2→L1 Distill (0ms)  →  L4 Precedents'}</text>
+        <rect class="node-frame" x="220" y="238" width="406" height="62" rx="11" fill="#071e1a" stroke="#10b981" stroke-width="1.6" />
+        <text x="423" y="261" text-anchor="middle" fill="#34d399" font-size="12.5" font-weight="700">${zh ? '🔄 4 层真值进化飞轮（历史回测 0 回归闸门）' : '🔄 4-Layer Ground-Truth Flywheel (0-Regression Backtest)'}</text>
+        <text x="423" y="283" text-anchor="middle" fill="#cbd5e1" font-size="10.5">${zh ? 'L1 别名热修  ·  L2 对比挖掘  ·  L3 语义蒸馏→0ms  ·  L4 判例记忆' : 'L1 Alias Patch  ·  L2 Contrastive Mine  ·  L3 L2→L1 (0ms)  ·  L4 Precedents'}</text>
       </g>
 
-      <!-- Feedback arrow back to TBox -->
-      <line x1="101" y1="148" x2="101" y2="85" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#archArrowCyan)" />
-      <text x="110" y="121" fill="#38bdf8" font-size="10.5" font-weight="600">${zh ? '回写别名 / 规则 / 版本' : 'Write Back Alias / Rules / Version'}</text>
+      <!-- Right L-Arrow: Verdict -> Flywheel (Human Override) -->
+      <path d="M 744 198 L 744 269 L 629 269" fill="none" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#archArrow)" />
+      <text x="688" y="260" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="600">${zh ? '人工终审纠偏' : 'Human Override'}</text>
 
-      <!-- Bottom SPI Ports Bar -->
-      <text x="410" y="246" text-anchor="middle" fill="#94a3b8" font-size="11">SPI Ports: Storage / Search / LLM / Parser / Lock  →  SQLite · Redis · Postgres · RAGFlow · OpenAI · MCP · Studio</text>
+      <!-- Left L-Arrow: Flywheel -> TBox (Write Back TBox & Rules) -->
+      <path class="flow-line" d="M 220 269 L 100 269 L 100 167" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#archArrowCyan)" />
+      <text x="158" y="260" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="600">${zh ? 'L1/L2/L3 回写本体与规则' : 'Write Back TBox & Rules'}</text>
+
+      <!-- Short Vertical Arrow: Flywheel -> Right Brain (L4 Precedent Recall) -->
+      <line x1="541" y1="238" x2="541" y2="201" stroke="#818cf8" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#archArrowIndigo)" />
+      <text x="550" y="223" fill="#a5b4fc" font-size="10" font-weight="600">${zh ? 'L4 判例召回' : 'L4 Recall'}</text>
+
+      <!-- Bottom SPI Ports Strip -->
+      <text x="420" y="326" text-anchor="middle" fill="#94a3b8" font-size="11">SPI Ports: Storage / Search / LLM / Parser / Lock  →  SQLite · Redis · Postgres · RAGFlow · OpenAI · MCP · Studio</text>
     </svg>
   </div>`;
 
