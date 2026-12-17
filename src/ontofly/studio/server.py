@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import ipaddress
 import json
+import logging
+import os
 import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from ..adapters.standalone import (
     DemoMockLLMAdapter,
@@ -37,6 +41,32 @@ _FAVICON_SVG = (
     b"<circle cx='40' cy='80' r='9' fill='#10b981'/></svg>"
 )
 _DEFAULT_AGENT_PACK = Path(__file__).resolve().parents[3] / "examples" / "agent_guardrail_pack.json"
+MAX_BODY_BYTES = 1_048_576  # 1 MiB request cap
+MAX_HISTORY = 200
+_STUDIO_LOGGER = logging.getLogger("ontofly.studio")
+_METADATA_HOSTS = {"169.254.169.254", "metadata.google.internal", "metadata.goog"}
+
+
+class _PayloadTooLargeError(Exception):
+    """Raised when an HTTP request exceeds MAX_BODY_BYTES."""
+
+
+def _validate_llm_base_url(url: str) -> str:
+    """Validate LLM Base URL against SSRF to cloud metadata / link-local / non-HTTP schemes."""
+    parsed = urlparse((url or "").strip())
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        raise ValueError("Invalid LLM base_url: only http/https URLs with a valid hostname are allowed.")
+    host = parsed.hostname.lower().strip(".")
+    if host in _METADATA_HOSTS:
+        raise ValueError("Blocked LLM base_url host: cloud metadata endpoints are not allowed.")
+    try:
+        ip_obj = ipaddress.ip_address(host)
+        if ip_obj.is_link_local or ip_obj.is_multicast or ip_obj.is_unspecified:
+            raise ValueError("Blocked LLM base_url IP: link-local or unspecified addresses are not allowed.")
+    except ValueError as exc:
+        if "Blocked LLM base_url" in str(exc):
+            raise
+    return url.strip().rstrip("/")
 
 
 class StudioState:
@@ -47,8 +77,13 @@ class StudioState:
         initial_domain: str = "expense",
         db_path: str = ":memory:",
         pack_path: str | None = None,
+        public_demo: bool | None = None,
     ) -> None:
         self._lock = threading.Lock()
+        if public_demo is None:
+            self.public_demo = os.getenv("ONTOFLY_PUBLIC_DEMO", "").strip().lower() in {"1", "true", "yes"}
+        else:
+            self.public_demo = bool(public_demo)
         self.storage = SQLiteStorageAdapter(db_path)
         openai_adapter = OpenAICompatLLMAdapter()
         self._openai_api_key = openai_adapter.api_key
@@ -120,6 +155,7 @@ class StudioState:
             return {
                 "current_domain": self.current_domain,
                 "available_domains": list(self.domains.keys()),
+                "public_demo": self.public_demo,
                 "llm_mode": self.llm_mode,
                 "llm_config": dict(self.llm_config),
                 "ontology": d["ontology"].to_dict(),
@@ -130,6 +166,7 @@ class StudioState:
                 "runs": [r.to_dict() for r in self.runs[self.current_domain][-10:]],
                 "proposals": [p.to_dict() for p in props],
                 "precedents": [p.to_dict() for p in d["flywheel"].precedents[-20:]],
+                "feedback_count": len(self.feedbacks[self.current_domain]),
                 "flywheel_stats": {
                     "l1_unmapped": cov["unmapped_count"],
                     "l2_proposals": sum(1 for p in props if p.kind in {"NEW_RULE_DRAFT", "RULE_FIX"}),
@@ -170,11 +207,18 @@ class StudioState:
                     "api_key_configured": bool(self._openai_api_key),
                 }
             else:
+                if self.public_demo:
+                    raise PermissionError(
+                        "Custom remote LLM endpoints are disabled on the shared public demo to prevent SSRF. "
+                        "Run `ontofly serve` locally to connect your own API key."
+                    )
                 effective_key = api_key.strip() or self._openai_api_key
                 if not effective_key:
                     raise ValueError("API key is required for openai_compat mode.")
+                effective_base = _validate_llm_base_url(
+                    base_url.strip() or self.llm_config.get("base_url", "https://api.openai.com/v1")
+                )
                 self._openai_api_key = effective_key
-                effective_base = base_url.strip() or self.llm_config.get("base_url", "https://api.openai.com/v1")
                 effective_model = model.strip() or self.llm_config.get("model", "gpt-4o-mini")
                 self.llm = OpenAICompatLLMAdapter(
                     api_key=effective_key,
@@ -265,6 +309,8 @@ class StudioState:
                     prec_map[r.id] = hits
             res = d["engine"].audit(record, d["rules"], precedents=prec_map or None)
             self.runs[self.current_domain].append(res)
+            if len(self.runs[self.current_domain]) > MAX_HISTORY:
+                self.runs[self.current_domain] = self.runs[self.current_domain][-MAX_HISTORY:]
             self.storage.save_audit_run(res)
             out = res.to_dict()
             out["recalled_precedents_count"] = sum(len(v) for v in prec_map.values())
@@ -284,10 +330,16 @@ class StudioState:
                 missed_rule_hint=hint,
             )
             self.feedbacks[self.current_domain].append(fb)
+            if len(self.feedbacks[self.current_domain]) > MAX_HISTORY:
+                self.feedbacks[self.current_domain] = self.feedbacks[self.current_domain][-MAX_HISTORY:]
             prop = d["flywheel"].record_feedback(target_run, fb, d["rules"])
+            if len(d["flywheel"].precedents) > MAX_HISTORY:
+                d["flywheel"].precedents = d["flywheel"].precedents[-MAX_HISTORY:]
             if prop is None:
                 return {"matched": True, "proposal": None}
             self.proposals[self.current_domain].append(prop)
+            if len(self.proposals[self.current_domain]) > MAX_HISTORY:
+                self.proposals[self.current_domain] = self.proposals[self.current_domain][-MAX_HISTORY:]
             self.storage.save_proposal(self.current_domain, prop)
             return {"matched": False, "proposal": prop.to_dict()}
 
@@ -397,26 +449,51 @@ def create_studio_server(
     initial_domain: str = "expense",
     db_path: str = ":memory:",
     pack_path: str | None = None,
+    public_demo: bool | None = None,
 ) -> ThreadingHTTPServer:
     """Create a ThreadingHTTPServer hosting the OntoFly Studio SPA and APIs."""
-    state = StudioState(initial_domain=initial_domain, db_path=db_path, pack_path=pack_path)
+    state = StudioState(
+        initial_domain=initial_domain,
+        db_path=db_path,
+        pack_path=pack_path,
+        public_demo=public_demo,
+    )
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
             return
+
+        def _send_security_headers(self, no_store: bool = False) -> None:
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "SAMEORIGIN")
+            self.send_header("Referrer-Policy", "no-referrer")
+            if no_store:
+                self.send_header("Cache-Control", "no-store")
 
         def _send_json(self, payload: Any, status: int = HTTPStatus.OK) -> None:
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
+            self._send_security_headers(no_store=True)
             self.end_headers()
             self.wfile.write(body)
 
         def _read_json(self) -> dict[str, Any]:
-            length = int(self.headers.get("Content-Length", "0"))
+            raw_len = self.headers.get("Content-Length", "0")
+            try:
+                length = int(raw_len)
+            except ValueError as exc:
+                raise ValueError("Invalid Content-Length header") from exc
+            if length < 0:
+                raise ValueError("Negative Content-Length header")
+            if length > MAX_BODY_BYTES:
+                raise _PayloadTooLargeError(f"Request body exceeds {MAX_BODY_BYTES} bytes limit")
             raw = self.rfile.read(length) if length > 0 else b"{}"
-            return json.loads(raw.decode("utf-8"))
+            data = json.loads(raw.decode("utf-8"))
+            if not isinstance(data, dict):
+                raise ValueError("JSON request body must be an object")
+            return data
 
         def do_GET(self) -> None:
             if self.path == "/" or self.path == "/index.html":
@@ -424,6 +501,7 @@ def create_studio_server(
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(html)))
+                self._send_security_headers()
                 self.end_headers()
                 self.wfile.write(html)
                 return
@@ -431,6 +509,7 @@ def create_studio_server(
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "image/svg+xml")
                 self.send_header("Content-Length", str(len(_FAVICON_SVG)))
+                self._send_security_headers()
                 self.end_headers()
                 self.wfile.write(_FAVICON_SVG)
                 return
@@ -492,8 +571,15 @@ def create_studio_server(
                     self._send_json(state.adopt_proposal(body["proposal_id"]))
                 else:
                     self._send_json({"error": "Not found"}, status=HTTPStatus.NOT_FOUND)
-            except Exception as exc:
+            except _PayloadTooLargeError as exc:
+                self._send_json({"error": str(exc)}, status=HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+            except PermissionError as exc:
+                self._send_json({"error": str(exc)}, status=HTTPStatus.FORBIDDEN)
+            except (ValueError, KeyError, json.JSONDecodeError) as exc:
                 self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+            except Exception:
+                _STUDIO_LOGGER.exception("Unhandled error on POST %s", self.path)
+                self._send_json({"error": "Internal server error"}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
 
     return ThreadingHTTPServer((host, port), Handler)
 
@@ -504,6 +590,7 @@ def serve_studio(
     domain: str = "expense",
     db_path: str = ":memory:",
     pack_path: str | None = None,
+    public_demo: bool | None = None,
 ) -> None:
     server = create_studio_server(
         host=host,
@@ -511,6 +598,7 @@ def serve_studio(
         initial_domain=domain,
         db_path=db_path,
         pack_path=pack_path,
+        public_demo=public_demo,
     )
     print(f"OntoFly Studio running at http://{host}:{port} (domain={domain})")
     print("Press Ctrl+C to stop.")

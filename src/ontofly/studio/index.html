@@ -228,7 +228,22 @@
     grid-template-columns: minmax(340px, 0.95fr) minmax(0, 1.25fr);
     gap: 14px;
     align-items: stretch;
-    min-height: calc(100vh - 178px);
+    height: calc(100vh - 178px);
+    min-height: 520px;
+    max-height: 920px;
+  }
+  .sandbox-grid > .card {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  #recordInput {
+    flex: 1;
+    min-height: 180px;
+    resize: none;
+  }
+  #tour-audit-trace {
+    overflow-y: auto;
   }
   .flywheel-grid {
     display: grid;
@@ -432,10 +447,13 @@
   }
   @media (max-width: 820px) { .loop-strip { grid-template-columns: repeat(2, 1fr); } }
   .loop-node {
-    background: rgba(5, 9, 19, 0.75); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
-    font-size: 12px;
+    background: rgba(5, 9, 19, 0.75); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px;
+    font-size: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
   }
   .loop-node strong { color: var(--accent); display: block; font-size: 12px; }
+  .loop-node button:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
+  .code-tab-bar { display: flex; gap: 6px; margin-bottom: 10px; }
+  .code-pre { max-height: 340px; white-space: pre; font-size: 12px; line-height: 1.5; }
 
   details { margin-top: 8px; }
   summary { cursor: pointer; color: var(--muted); font-size: 11.5px; user-select: none; }
@@ -539,6 +557,7 @@
   <div class="controls">
     <span class="muted" id="domainLabel">业务场景:</span>
     <select id="domainSelect" onchange="switchDomain(this.value)"></select>
+    <button class="secondary" id="btnShowCode" onclick="openCodeModal()">&lt;/&gt; 接入代码</button>
     <button class="tour-cta" id="btnStartTour" onclick="startTour()">🧭 新手引导</button>
     <button class="secondary" id="btnResetDemo" onclick="resetDemo()">重置演示</button>
     <div class="lang-switch" role="group" aria-label="Language">
@@ -698,38 +717,52 @@
   <section id="tab-flywheel" class="flywheel-grid hidden">
     <div class="loop-strip">
       <div class="loop-node">
-        <div class="subcard-head" style="margin-bottom:3px;">
-          <strong id="fwLoop1">L1 词表进化</strong>
-          <span class="badge b-info" id="fwStatL1">0</span>
+        <div>
+          <div class="subcard-head" style="margin-bottom:3px;">
+            <strong id="fwLoop1">L1 词表进化</strong>
+            <span class="badge b-info" id="fwStatL1">0</span>
+          </div>
+          <span class="muted" id="fwLoop1Desc">捕捉未映射词与别名热补丁</span>
         </div>
-        <span class="muted" id="fwLoop1Desc">捕捉未映射词与别名热补丁</span>
+        <div>
+          <button class="mini-btn" id="btnGoAlias" onclick="goToUnmappedAlias()">→ 去绑定未映射词</button>
+        </div>
       </div>
       <div class="loop-node">
-        <div class="subcard-head" style="margin-bottom:3px;">
-          <strong id="fwLoop2">L2 对比式挖掘</strong>
-          <span class="badge b-info" id="fwStatL2">0</span>
+        <div>
+          <div class="subcard-head" style="margin-bottom:3px;">
+            <strong id="fwLoop2">L2 对比式挖掘</strong>
+            <span class="badge b-info" id="fwStatL2">0/2</span>
+          </div>
+          <span class="muted" id="fwLoop2Desc">累计 2 条人工纠偏即可对比挖掘</span>
         </div>
-        <div class="muted" id="fwLoop2Desc">剔除主键，正反样本对比挖掘</div>
-        <div style="margin-top:6px;">
+        <div>
           <button class="mini-btn" id="btnBatchEvolve" onclick="runBatchEvolve()">⚡ 批量对比挖掘</button>
         </div>
       </div>
       <div class="loop-node" style="border-color: rgba(16, 185, 129, 0.35);">
-        <div class="subcard-head" style="margin-bottom:3px;">
-          <strong id="fwLoop3" style="color:#34d399;">L3 语义→符号蒸馏</strong>
-          <span class="badge b-pass" id="fwStatL3">0</span>
+        <div>
+          <div class="subcard-head" style="margin-bottom:3px;">
+            <strong id="fwLoop3" style="color:#34d399;">L3 语义→符号蒸馏</strong>
+            <span class="badge b-pass" id="fwStatL3">0</span>
+          </div>
+          <span class="muted" id="fwLoop3Desc">一键将 L2 规则编译为 0ms L1 规则</span>
         </div>
-        <div class="muted" id="fwLoop3Desc">将 L2 规则编译为 0ms L1 规则</div>
-        <div style="margin-top:6px;">
-          <button class="mini-btn" style="background:rgba(16,185,129,0.18); border-color:rgba(16,185,129,0.45); color:#34d399;" id="btnRunDistill" onclick="runDistillation()">✨ 扫描 L2→L1 蒸馏</button>
+        <div>
+          <button class="mini-btn" style="background:rgba(16,185,129,0.18); border-color:rgba(16,185,129,0.45); color:#34d399;" id="btnRunDistill" onclick="runDistillation()">✨ 一键蒸馏 L2→L1</button>
         </div>
       </div>
       <div class="loop-node">
-        <div class="subcard-head" style="margin-bottom:3px;">
-          <strong id="fwLoop4" style="color:#a5b4fc;">L4 判例记忆</strong>
-          <span class="badge b-role-text" id="fwStatL4">0</span>
+        <div>
+          <div class="subcard-head" style="margin-bottom:3px;">
+            <strong id="fwLoop4" style="color:#a5b4fc;">L4 判例记忆</strong>
+            <span class="badge b-role-text" id="fwStatL4">0</span>
+          </div>
+          <span class="muted" id="fwLoop4Desc">每次人工纠偏自动入库并在右脑召回</span>
         </div>
-        <span class="muted" id="fwLoop4Desc">沉淀人工终审判例并注入右脑</span>
+        <div>
+          <button class="mini-btn" id="btnViewPrec" onclick="focusPrecedents()">↓ 查看判例库</button>
+        </div>
       </div>
     </div>
 
@@ -792,6 +825,7 @@
         <input id="cfgApiKey" type="password" placeholder="sk-..." autocomplete="off" />
       </div>
     </div>
+    <div id="publicDemoNotice" class="muted hidden" style="color:#fbbf24; margin-bottom:8px;"></div>
     <div id="llmModalErr" class="muted" style="color:#fb7185; margin-bottom:8px;"></div>
     <div class="row" style="justify-content:flex-end; margin-bottom:0;">
       <button class="secondary" id="btnLlmCancel" onclick="closeLlmModal()">取消</button>
@@ -800,10 +834,32 @@
   </div>
 </div>
 
+<!-- SDK / HTTP / MCP Integration Code Modal -->
+<div id="codeModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeCodeModal()">
+  <div class="modal-card" style="max-width:680px;">
+    <h3 style="margin:0 0 10px; display:flex; justify-content:space-between; align-items:center;">
+      <span id="codeModalTitle">&lt;/&gt; 快速接入 OntoFly SDK / API / MCP</span>
+      <button class="mini-btn" onclick="closeCodeModal()">✕</button>
+    </h3>
+    <p class="muted" id="codeModalSub" style="margin:0 0 10px;"></p>
+    <div class="code-tab-bar">
+      <button class="insp-pill active" id="codeTabSdk" onclick="switchCodeTab('sdk')">Python SDK</button>
+      <button class="insp-pill" id="codeTabHttp" onclick="switchCodeTab('http')">HTTP REST API</button>
+      <button class="insp-pill" id="codeTabMcp" onclick="switchCodeTab('mcp')">MCP Agent</button>
+    </div>
+    <pre id="codeModalPre" class="code-pre"></pre>
+    <div class="row" style="justify-content:flex-end; margin-top:10px; margin-bottom:0;">
+      <button class="secondary" id="btnCodeCopy" onclick="copyCodeSnippet()">复制代码</button>
+      <button id="btnCodeClose" onclick="closeCodeModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const I18N = {
   zh: {
     brandSub: '神经符号知识飞轮中间件 · 零外部依赖',
+    btnShowCode: '</> 接入代码',
     btnStartTour: '🧭 新手引导',
     btnResetDemo: '重置演示',
     llmHeuristic: 'Demo Stub 演示模式',
@@ -877,13 +933,22 @@ const I18N = {
     fwLoop1: 'L1 词表进化',
     fwLoop1Desc: '捕捉未映射词与别名热补丁',
     fwLoop2: 'L2 对比式挖掘',
-    fwLoop2Desc: '剔除主键，正反样本对比挖掘',
+    fwLoop2Desc: '累计 2 条人工纠偏即可对比挖掘',
     fwLoop3: 'L3 语义→符号蒸馏',
-    fwLoop3Desc: '将 L2 规则编译为 0ms L1 规则',
+    fwLoop3Desc: '一键将 L2 规则编译为 0ms L1 规则',
     fwLoop4: 'L4 判例记忆',
-    fwLoop4Desc: '沉淀人工终审判例并注入右脑',
+    fwLoop4Desc: '每次人工纠偏自动入库并在右脑召回',
+    btnGoAlias: '→ 去绑定未映射词',
+    btnGoAliasDone: '✓ 已全部映射',
     btnBatchEvolve: '⚡ 批量对比挖掘',
-    btnRunDistill: '✨ 扫描 L2→L1 蒸馏',
+    btnRunDistill: '✨ 一键蒸馏 L2→L1',
+    btnViewPrec: '↓ 查看判例库',
+    codeModalTitle: '</> 快速接入 OntoFly SDK / API / MCP',
+    codeModalSub: '当前演示站后端直接运行 OntoFly Python SDK。复制下方代码即可把「双脑审核 + 知识飞轮」嵌入你自己的业务系统：',
+    btnCodeCopy: '复制代码',
+    btnCodeCopied: '✓ 已复制',
+    btnCodeClose: '关闭',
+    publicDemoMsg: '安全提示：公共演示站已禁用自定义远程 LLM 地址以防 SSRF；如需接入自己的 API Key，请在本地运行 `ontofly serve`。',
     t3FbTitle: '提交业务真值反馈（驱动飞轮）',
     optTruthFail: '人工真值: FAIL (不通过)',
     optTruthPass: '人工真值: PASS (通过)',
@@ -991,6 +1056,7 @@ const I18N = {
   },
   en: {
     brandSub: 'Neuro-Symbolic Knowledge Flywheel · Zero Dependencies',
+    btnShowCode: '</> Integrate SDK',
     btnStartTour: '🧭 Guided Tour',
     btnResetDemo: 'Reset Demo',
     llmHeuristic: 'Demo Stub Mode',
@@ -1062,15 +1128,24 @@ const I18N = {
     checkLabel: 'L1 Check',
     noneText: 'None',
     fwLoop1: 'L1 Alias Evolution',
-    fwLoop1Desc: 'Hot-bind unmapped terms',
+    fwLoop1Desc: 'Hot-bind unmapped rule terms',
     fwLoop2: 'L2 Contrastive Mining',
-    fwLoop2Desc: 'Non-ID contrastive rule mining',
+    fwLoop2Desc: 'Needs 2 human overrides to mine',
     fwLoop3: 'L3 Symbolic Distillation',
     fwLoop3Desc: 'Compile L2 rules into 0ms L1',
     fwLoop4: 'L4 Precedent Memory',
-    fwLoop4Desc: 'Recall human overrides in LLM',
+    fwLoop4Desc: 'Auto-captured & recalled in LLM',
+    btnGoAlias: '→ Bind Unmapped',
+    btnGoAliasDone: '✓ 100% Mapped',
     btnBatchEvolve: '⚡ Batch Mine',
-    btnRunDistill: '✨ Scan L2→L1 Distill',
+    btnRunDistill: '✨ Distill L2→L1',
+    btnViewPrec: '↓ View Precedents',
+    codeModalTitle: '</> Integrate OntoFly SDK / API / MCP',
+    codeModalSub: 'This Studio runs directly on the OntoFly Python SDK. Copy a snippet below to embed Dual-Brain Guardrails & Flywheel into your own app:',
+    btnCodeCopy: 'Copy Snippet',
+    btnCodeCopied: '✓ Copied',
+    btnCodeClose: 'Close',
+    publicDemoMsg: 'Security Notice: Custom remote LLM endpoints are disabled on the shared public demo to prevent SSRF. Run `ontofly serve` locally to use your own API key.',
     t3FbTitle: 'Submit Ground-Truth Feedback',
     optTruthFail: 'Truth: FAIL',
     optTruthPass: 'Truth: PASS',
@@ -1435,7 +1510,7 @@ function applyStaticI18n() {
   document.getElementById('btnLangEn').classList.toggle('active', LANG === 'en');
 
   const textIds = [
-    'brandSub', 'btnStartTour', 'btnResetDemo', 'domainLabel',
+    'brandSub', 'btnShowCode', 'btnStartTour', 'btnResetDemo', 'domainLabel',
     'navOntology', 'step1Desc', 'navSandbox', 'step2Desc', 'navFlywheel', 'step3Desc',
     't1GraphTitle', 't1GraphHint', 'legScalar', 'legColl', 'legRel', 'legConst',
     't1CovLabel', 't1InspectorTitle', 't1InspectorSub', 'btnAddAlias', 't1RawToggle',
@@ -1443,7 +1518,8 @@ function applyStaticI18n() {
     't2TraceTitle', 'kpiLblDecision', 'kpiLblSaved', 'kpiLblLatency',
     'flowLeftTitle', 'flowLeftDesc', 'flowRightTitle', 'flowRightDesc', 't2TraceRawToggle',
     'fwLoop1', 'fwLoop1Desc', 'fwLoop2', 'fwLoop2Desc', 'fwLoop3', 'fwLoop3Desc', 'fwLoop4', 'fwLoop4Desc',
-    'btnBatchEvolve', 'btnRunDistill', 't3PrecTitle',
+    'btnGoAlias', 'btnBatchEvolve', 'btnRunDistill', 'btnViewPrec', 't3PrecTitle',
+    'codeModalTitle', 'codeModalSub', 'btnCodeCopy', 'btnCodeClose',
     'llmModalTitle', 'llmModeLbl', 'llmBaseLbl', 'llmModelLbl', 'llmKeyLbl', 'btnLlmCancel', 'btnLlmSave',
     't3FbTitle', 'optTruthFail', 'optTruthPass', 'btnGenProp', 't3ActiveRulesLabel', 't3RulesRawToggle', 't3PropTitle',
     'btnTourPrev', 'btnTourAuto', 'btnTourNext', 'btnTourExit'
@@ -1852,8 +1928,19 @@ function render(state) {
   llmBadge.className = 'badge clickable ' + (llmMode === 'symbolic_only' ? 'b-warn' : 'b-pass');
 
   const stats = state.flywheel_stats || {};
-  document.getElementById('fwStatL1').textContent = stats.l1_unmapped ?? (state.coverage ? state.coverage.unmapped_count : 0);
-  document.getElementById('fwStatL2').textContent = stats.l2_proposals ?? 0;
+  const l1Unmapped = stats.l1_unmapped ?? (state.coverage ? state.coverage.unmapped_count : 0);
+  const fbCount = state.feedback_count ?? 0;
+  const l1El = document.getElementById('fwStatL1');
+  l1El.textContent = l1Unmapped === 0 ? '✓ 100%' : String(l1Unmapped);
+  l1El.className = 'badge ' + (l1Unmapped === 0 ? 'b-pass' : 'b-warn');
+  const btnAlias = document.getElementById('btnGoAlias');
+  btnAlias.disabled = l1Unmapped === 0;
+  btnAlias.textContent = l1Unmapped === 0 ? t('btnGoAliasDone') : t('btnGoAlias');
+
+  document.getElementById('fwStatL2').textContent = `${fbCount}/2`;
+  const btnBatch = document.getElementById('btnBatchEvolve');
+  btnBatch.disabled = fbCount < 2;
+
   document.getElementById('fwStatL3').textContent = stats.l3_distilled ?? 0;
   document.getElementById('fwStatL4').textContent = stats.l4_precedents ?? (state.precedents ? state.precedents.length : 0);
 
@@ -2218,7 +2305,76 @@ async function adopt(proposal_id) { render(await api('/api/proposals/adopt', {pr
 async function runDistillation() {
   const res = await api('/api/flywheel/distill', {});
   if (res.snapshot) render(res.snapshot);
-  if (!res.created || !res.created.length) alert(t('alertNoDistill'));
+  if (!res.created || !res.created.length) {
+    alert(t('alertNoDistill'));
+    return;
+  }
+  const el = document.getElementById('proposalsOut');
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  el.classList.add('tour-spotlight');
+  setTimeout(() => el.classList.remove('tour-spotlight'), 2200);
+}
+
+function goToUnmappedAlias() {
+  const unmapped = (STATE && STATE.coverage && STATE.coverage.unmapped_phrases) || [];
+  showTab('ontology');
+  if (unmapped.length) prefillAlias(unmapped[0]);
+}
+
+function focusPrecedents() {
+  const el = document.getElementById('precedentsOut');
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.add('tour-spotlight');
+  setTimeout(() => el.classList.remove('tour-spotlight'), 1800);
+}
+
+let ACTIVE_CODE_TAB = 'sdk';
+function buildCodeSnippet(tab) {
+  const dom = (STATE && STATE.current_domain) || 'expense';
+  const origin = window.location.origin;
+  const sampleRec = (STATE && STATE.sample_records && STATE.sample_records[0]) ? JSON.stringify(STATE.sample_records[0]) : '{"record_id": "REC-1"}';
+  const packExpr = dom === 'ecommerce'
+    ? 'from ontofly.demos import get_ecommerce_demo\ndemo = get_ecommerce_demo()'
+    : (dom === 'workorder'
+      ? 'from ontofly.demos import get_workorder_demo\ndemo = get_workorder_demo()'
+      : (dom === 'agent_guardrail'
+        ? 'from ontofly import load_domain_pack\ndemo = load_domain_pack("examples/agent_guardrail_pack.json")'
+        : 'from ontofly.demos import get_expense_demo\ndemo = get_expense_demo()'));
+
+  if (tab === 'sdk') {
+    return `# pip install ontofly\nimport os\nfrom ontofly import DualBrainEngine, FlywheelLoop, GroundTruthFeedback\nfrom ontofly.adapters import OpenAICompatLLMAdapter\n\n${packExpr}\nllm = OpenAICompatLLMAdapter(api_key=os.getenv("OPENAI_API_KEY"))\nengine = DualBrainEngine(demo["ontology"], llm)\nengine.compile_rules(demo["rules"])\n\n# 1. Audit a business record (0ms Left Brain + LLM Right Brain)\nres = engine.audit(demo["records"][0], demo["rules"])\nprint(res.overall_decision, res.metrics)\n\n# 2. Spin the 4-layer Flywheel on human override\nfw = FlywheelLoop(demo["ontology"], llm)\nproposal = fw.record_feedback(res, GroundTruthFeedback(res.run_id, res.record_id, "FAIL", "Human override"), demo["rules"])`;
+  }
+  if (tab === 'http') {
+    return `# 1. Start local Studio / HTTP service (or Docker):\n# python -m ontofly serve --domain ${dom} --port 8765\n\n# 2. Audit a record from Java / Go / Node.js / Python:\ncurl -s -X POST ${origin}/api/audit \\\n  -H "Content-Type: application/json" \\\n  -d '{"record": ${sampleRec}}'`;
+  }
+  return `// Claude Desktop / Cursor / Windsurf MCP config (~/.cursor/mcp.json)\n{\n  "mcpServers": {\n    "ontofly": {\n      "command": "python",\n      "args": ["-m", "ontofly", "mcp", "--domain", "${dom}"]\n    }\n  }\n}`;
+}
+
+function openCodeModal() {
+  switchCodeTab(ACTIVE_CODE_TAB);
+  document.getElementById('codeModal').classList.remove('hidden');
+}
+
+function closeCodeModal() {
+  document.getElementById('codeModal').classList.add('hidden');
+}
+
+function switchCodeTab(tab) {
+  ACTIVE_CODE_TAB = tab;
+  document.getElementById('codeTabSdk').classList.toggle('active', tab === 'sdk');
+  document.getElementById('codeTabHttp').classList.toggle('active', tab === 'http');
+  document.getElementById('codeTabMcp').classList.toggle('active', tab === 'mcp');
+  document.getElementById('codeModalPre').textContent = buildCodeSnippet(tab);
+  document.getElementById('btnCodeCopy').textContent = t('btnCodeCopy');
+}
+
+async function copyCodeSnippet() {
+  const txt = document.getElementById('codeModalPre').textContent;
+  try {
+    await navigator.clipboard.writeText(txt);
+    document.getElementById('btnCodeCopy').textContent = t('btnCodeCopied');
+    setTimeout(() => { document.getElementById('btnCodeCopy').textContent = t('btnCodeCopy'); }, 1600);
+  } catch (e) {}
 }
 
 async function runBatchEvolve() {
@@ -2231,12 +2387,26 @@ async function runBatchEvolve() {
 
 function toggleLlmFields() {
   const mode = document.getElementById('cfgLlmMode').value;
-  document.getElementById('openaiFieldsWrap').classList.toggle('hidden', mode !== 'openai_compat');
+  const isPub = !!(STATE && STATE.public_demo);
+  document.getElementById('openaiFieldsWrap').classList.toggle('hidden', mode !== 'openai_compat' || isPub);
+  const notice = document.getElementById('publicDemoNotice');
+  if (isPub && mode === 'openai_compat') {
+    notice.textContent = t('publicDemoMsg');
+    notice.classList.remove('hidden');
+    document.getElementById('btnLlmSave').disabled = true;
+  } else {
+    notice.classList.add('hidden');
+    document.getElementById('btnLlmSave').disabled = false;
+  }
 }
 
 function openLlmModal() {
   const cfg = (STATE && STATE.llm_config) || {};
-  document.getElementById('cfgLlmMode').value = cfg.mode || 'demo_stub';
+  const isPub = !!(STATE && STATE.public_demo);
+  const sel = document.getElementById('cfgLlmMode');
+  const openOpt = sel.querySelector('option[value="openai_compat"]');
+  if (openOpt) openOpt.disabled = isPub;
+  sel.value = cfg.mode || 'demo_stub';
   document.getElementById('cfgBaseUrl').value = cfg.base_url || 'https://api.openai.com/v1';
   document.getElementById('cfgModel').value = cfg.model || 'gpt-4o-mini';
   document.getElementById('cfgApiKey').value = '';

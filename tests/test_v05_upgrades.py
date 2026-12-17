@@ -225,3 +225,74 @@ def test_studio_v05_llm_config_distillation_and_precedent_recall():
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_studio_security_hardening_ssrf_payload_cap_and_headers():
+    # 1. Local server rejects SSRF base_url targets (HTTP 400) and oversized payload (HTTP 413)
+    local_srv = create_studio_server(host="127.0.0.1", port=0, initial_domain="expense", public_demo=False)
+    local_port = local_srv.server_address[1]
+    t_local = threading.Thread(target=local_srv.serve_forever, daemon=True)
+    t_local.start()
+    try:
+        base = f"http://127.0.0.1:{local_port}"
+        with urllib.request.urlopen(f"{base}/api/state") as resp:
+            assert resp.headers.get("X-Content-Type-Options") == "nosniff"
+            assert resp.headers.get("X-Frame-Options") == "SAMEORIGIN"
+            assert resp.headers.get("Cache-Control") == "no-store"
+
+        for bad_url in ("http://169.254.169.254/latest/meta-data", "file:///etc/passwd"):
+            req = urllib.request.Request(
+                f"{base}/api/llm/config",
+                data=json.dumps({"mode": "openai_compat", "api_key": "sk-test", "base_url": bad_url}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with pytest.raises(urllib.error.HTTPError) as exc_info:
+                urllib.request.urlopen(req)
+            assert exc_info.value.code == 400
+
+        req_big = urllib.request.Request(
+            f"{base}/api/audit",
+            data=b"{" + b" " * 1_100_000 + b"}",
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_big:
+            urllib.request.urlopen(req_big)
+        assert exc_big.value.code == 413
+    finally:
+        local_srv.shutdown()
+        local_srv.server_close()
+
+    # 2. Public demo mode blocks openai_compat (HTTP 403) while allowing symbolic_only / demo_stub
+    pub_srv = create_studio_server(host="127.0.0.1", port=0, initial_domain="expense", public_demo=True)
+    pub_port = pub_srv.server_address[1]
+    t_pub = threading.Thread(target=pub_srv.serve_forever, daemon=True)
+    t_pub.start()
+    try:
+        pub_base = f"http://127.0.0.1:{pub_port}"
+        with urllib.request.urlopen(f"{pub_base}/api/state") as resp:
+            st = json.loads(resp.read().decode("utf-8"))
+            assert st["public_demo"] is True
+
+        req_forbid = urllib.request.Request(
+            f"{pub_base}/api/llm/config",
+            data=json.dumps({"mode": "openai_compat", "api_key": "sk-test"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_forbid:
+            urllib.request.urlopen(req_forbid)
+        assert exc_forbid.value.code == 403
+
+        req_sym = urllib.request.Request(
+            f"{pub_base}/api/llm/config",
+            data=json.dumps({"mode": "symbolic_only"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req_sym) as resp:
+            assert json.loads(resp.read().decode("utf-8"))["llm_mode"] == "symbolic_only"
+    finally:
+        pub_srv.shutdown()
+        pub_srv.server_close()

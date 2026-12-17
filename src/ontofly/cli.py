@@ -125,6 +125,7 @@ def main(argv: list[str] | None = None) -> int:
     p_serve.add_argument("--db", default=":memory:", help="SQLite DB path (default :memory:)")
     p_serve.add_argument("--host", default="127.0.0.1")
     p_serve.add_argument("--port", type=int, default=8765)
+    p_serve.add_argument("--public-demo", action="store_true", help="Enable shared public-demo SSRF protections")
 
     p_bench = sub.add_parser("benchmark", help="Compare Naive All-LLM vs OntoFly Dual-Brain")
     p_bench.add_argument("--domain", choices=["expense", "workorder", "ecommerce"], default="expense")
@@ -139,7 +140,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "demo":
         return run_demo(args.domain, pack=args.pack)
     if args.command == "serve":
-        serve_studio(host=args.host, port=args.port, domain=args.domain, db_path=args.db, pack_path=args.pack)
+        serve_studio(
+            host=args.host,
+            port=args.port,
+            domain=args.domain,
+            db_path=args.db,
+            pack_path=args.pack,
+            public_demo=True if args.public_demo else None,
+        )
         return 0
     if args.command == "benchmark":
         return run_benchmark(args.domain, pack=args.pack)
