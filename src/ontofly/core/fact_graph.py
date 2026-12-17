@@ -138,6 +138,21 @@ _CONSTRAINT_REQUIRED_KEYS: dict[str, tuple[str, ...]] = {
 }
 
 
+def _parse_numeric_values(raw_vals: list[Any]) -> tuple[list[float], list[Any]]:
+    """Parse numeric values safely, rejecting booleans and non-numeric strings."""
+    parsed: list[float] = []
+    invalid: list[Any] = []
+    for v in raw_vals:
+        if isinstance(v, bool):
+            invalid.append(v)
+            continue
+        try:
+            parsed.append(float(v))
+        except (TypeError, ValueError):
+            invalid.append(v)
+    return parsed, invalid
+
+
 class ConstraintEngine:
     """Run deterministic cross-field, cross-entity, and required-property constraints on FactGraph."""
 
@@ -220,8 +235,16 @@ class ConstraintEngine:
             left_ent, left_prop = cfg["left_entity"], cfg["left_prop"]
             right_ent, right_prop = cfg["right_entity"], cfg["right_prop"]
             tol = float(cfg.get("tolerance", 0.02))
-            left_vals = [float(v) for v in fg.get_values(left_ent, left_prop)]
-            right_vals = [float(v) for v in fg.get_values(right_ent, right_prop)]
+            left_vals, left_bad = _parse_numeric_values(fg.get_values(left_ent, left_prop))
+            right_vals, right_bad = _parse_numeric_values(fg.get_values(right_ent, right_prop))
+            if left_bad or right_bad:
+                return {
+                    "id": c.id,
+                    "name": c.name,
+                    "status": "FAILED",
+                    "detail": f"Invalid numeric values: left_invalid={left_bad}, right_invalid={right_bad}",
+                    "message": c.message or "Invalid numeric value in sum_equals constraint.",
+                }
             if not left_vals or not right_vals:
                 return {
                     "id": c.id,
@@ -263,7 +286,15 @@ class ConstraintEngine:
         if c.kind == "max_value":
             ent_name, prop_name = cfg["entity"], cfg["prop"]
             limit = float(cfg["limit"])
-            vals = [float(v) for v in fg.get_values(ent_name, prop_name)]
+            vals, bad_vals = _parse_numeric_values(fg.get_values(ent_name, prop_name))
+            if bad_vals:
+                return {
+                    "id": c.id,
+                    "name": c.name,
+                    "status": "FAILED",
+                    "detail": f"Invalid numeric values for {ent_name}.{prop_name}: {bad_vals}",
+                    "message": c.message or f"Non-numeric value in {ent_name}.{prop_name}",
+                }
             if not vals:
                 return {"id": c.id, "name": c.name, "status": "SKIPPED", "detail": "No values"}
             over = [v for v in vals if v > limit]
@@ -279,7 +310,15 @@ class ConstraintEngine:
         if c.kind == "min_value":
             ent_name, prop_name = cfg["entity"], cfg["prop"]
             limit = float(cfg["limit"])
-            vals = [float(v) for v in fg.get_values(ent_name, prop_name)]
+            vals, bad_vals = _parse_numeric_values(fg.get_values(ent_name, prop_name))
+            if bad_vals:
+                return {
+                    "id": c.id,
+                    "name": c.name,
+                    "status": "FAILED",
+                    "detail": f"Invalid numeric values for {ent_name}.{prop_name}: {bad_vals}",
+                    "message": c.message or f"Non-numeric value in {ent_name}.{prop_name}",
+                }
             if not vals:
                 return {"id": c.id, "name": c.name, "status": "SKIPPED", "detail": "No values"}
             under = [v for v in vals if v < limit]
@@ -305,14 +344,26 @@ class ConstraintEngine:
                 ok = str(lv).strip().lower() == str(rv).strip().lower() if isinstance(lv, str) and isinstance(rv, str) else lv == rv
             elif op == "!=":
                 ok = str(lv).strip().lower() != str(rv).strip().lower() if isinstance(lv, str) and isinstance(rv, str) else lv != rv
-            elif op == ">":
-                ok = float(lv) > float(rv)
-            elif op == ">=":
-                ok = float(lv) >= float(rv)
-            elif op == "<":
-                ok = float(lv) < float(rv)
             else:
-                ok = float(lv) <= float(rv)
+                l_nums, l_bad = _parse_numeric_values([lv])
+                r_nums, r_bad = _parse_numeric_values([rv])
+                if l_bad or r_bad:
+                    return {
+                        "id": c.id,
+                        "name": c.name,
+                        "status": "FAILED",
+                        "detail": f"Invalid numeric values in field_compare: left={lv!r}, right={rv!r}",
+                        "message": c.message or "Non-numeric value in field comparison.",
+                    }
+                ln, rn = l_nums[0], r_nums[0]
+                if op == ">":
+                    ok = ln > rn
+                elif op == ">=":
+                    ok = ln >= rn
+                elif op == "<":
+                    ok = ln < rn
+                else:
+                    ok = ln <= rn
             return {
                 "id": c.id,
                 "name": c.name,

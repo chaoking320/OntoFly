@@ -125,6 +125,7 @@ class AuditRunResult:
         }
 
 
+_VALID_ITEM_DECISIONS = {"PASSED", "FAILED", "WARN", "NEEDS_REVIEW"}
 _VALID_UNKNOWN_POLICIES = {"ROUTE_TO_LLM", "NEEDS_REVIEW", "FAIL_CLOSED"}
 
 
@@ -329,11 +330,51 @@ class DualBrainEngine:
                 pass
 
             raw_items = audit_fn(**kwargs)
-            gate_map = {r.id: st for r, st in survivors}
+            survivor_map = {r.id: (r, st) for r, st in survivors}
+            seen_ids: set[str] = set()
+            fallback_dec = "FAILED" if self.unknown_policy == "FAIL_CLOSED" else "NEEDS_REVIEW"
+
             for item in raw_items:
-                item.gate_state = gate_map.get(item.rule_id, "TRUE")
+                if item.rule_id not in survivor_map:
+                    warnings.append(f"Ignored Right-Brain output for non-survivor rule '{item.rule_id}'.")
+                    continue
+                if item.rule_id in seen_ids:
+                    continue
+                seen_ids.add(item.rule_id)
+
+                dec = str(item.decision or "").upper().strip()
+                if dec not in _VALID_ITEM_DECISIONS:
+                    warnings.append(
+                        f"Invalid Right-Brain decision '{item.decision}' for rule '{item.rule_id}'; "
+                        f"reconciled as {fallback_dec}."
+                    )
+                    item.decision = fallback_dec
+                    item.reason = f"{item.reason} [Invalid decision '{dec}' reconciled as {fallback_dec}]".strip()
+                else:
+                    item.decision = dec
+
+                item.gate_state = survivor_map[item.rule_id][1]
                 item.resolved_by = "RIGHT_BRAIN"
                 item_results.append(item)
+
+            for r_id, (rule, st) in survivor_map.items():
+                if r_id in seen_ids:
+                    continue
+                warnings.append(f"Right-Brain omitted survivor rule '{r_id}'; reconciled as {fallback_dec}.")
+                item_results.append(
+                    AuditItemResult(
+                        rule_id=rule.id,
+                        rule_name=rule.name,
+                        decision=fallback_dec,
+                        reason=(
+                            f"Right-Brain omitted rule '{rule.id}'; reconciled as {fallback_dec} "
+                            "(fail-safe: never silently PASS)."
+                        ),
+                        evidence=["right_brain_missing_item"],
+                        gate_state=st,
+                        resolved_by="RIGHT_BRAIN_MISSING_RECONCILED",
+                    )
+                )
         item_results.extend(left_items)
 
         llm_mode = str(getattr(self.llm_port, "llm_mode", "custom"))

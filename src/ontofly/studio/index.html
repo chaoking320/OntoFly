@@ -316,6 +316,7 @@
   <div class="controls">
     <span class="muted" id="domainLabel">业务场景:</span>
     <select id="domainSelect" onchange="switchDomain(this.value)"></select>
+    <button class="secondary" id="btnArchModal" onclick="openArchModal()">🗺 架构原理</button>
     <button class="secondary" id="btnShowCode" onclick="openCodeModal()">&lt;/&gt; 接入代码</button>
     <button class="tour-cta" id="btnStartTour" onclick="startSpotlightTour()">🧭 新手引导</button>
     <button class="secondary" id="btnResetDemo" onclick="resetDemo()">↺ 一键还原</button>
@@ -693,6 +694,21 @@
   </div>
 </div>
 
+<!-- Architecture & Positioning Modal -->
+<div id="archModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('archModal')">
+  <div class="modal-card" style="max-width:880px;">
+    <h3 style="margin:0 0 6px;">
+      <span id="archModalTitle">🗺 OntoFly 核心架构与立命之本</span>
+      <button class="mini-btn" onclick="closeModal('archModal')">✕</button>
+    </h3>
+    <p class="muted" id="archModalSub" style="margin:0 0 10px;"></p>
+    <div id="archModalBody"></div>
+    <div class="row" style="justify-content:flex-end; margin-top:10px; margin-bottom:0;">
+      <button id="btnArchClose" onclick="closeModal('archModal')">关闭</button>
+    </div>
+  </div>
+</div>
+
 <!-- SDK / HTTP / MCP Integration Code Modal -->
 <div id="codeModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('codeModal')">
   <div class="modal-card" style="max-width:680px;">
@@ -719,6 +735,7 @@ const I18N = {
   zh: {
     brandSub: '神经符号知识飞轮中间件 · 零外部依赖',
     domainLabel: '业务场景:',
+    btnArchModal: '🗺 架构原理',
     btnShowCode: '</> 接入代码',
     btnStartTour: '🧭 新手引导',
     btnResetDemo: '↺ 一键还原',
@@ -782,6 +799,9 @@ const I18N = {
     btnCodeCopy: '复制代码',
     btnCodeCopied: '✓ 已复制',
     btnCodeClose: '关闭',
+    archModalTitle: '🗺 OntoFly 核心架构与立命之本',
+    archModalSub: '点击下方架构节点可直接跳转到对应工作台；下方一图看懂为什么 OntoFly 需要「本体桥梁 + 双脑 + 飞轮」。',
+    btnArchClose: '关闭',
     llmModalTitle: '⚙ 配置推理大脑模式',
     llmModeLbl: '运行模式',
     llmBaseLbl: 'Base URL',
@@ -859,6 +879,7 @@ const I18N = {
   en: {
     brandSub: 'Neuro-Symbolic Knowledge Flywheel · Zero Dependencies',
     domainLabel: 'Domain:',
+    btnArchModal: '🗺 Architecture',
     btnShowCode: '</> Integrate SDK',
     btnStartTour: '🧭 Guided Tour',
     btnResetDemo: '↺ Reset Demo',
@@ -922,6 +943,9 @@ const I18N = {
     btnCodeCopy: 'Copy Code',
     btnCodeCopied: '✓ Copied',
     btnCodeClose: 'Close',
+    archModalTitle: '🗺 OntoFly Architecture & Why It Exists',
+    archModalSub: 'Click any block in the closed-loop diagram to jump to that stage, and see when OntoFly beats pure LLMs or traditional rule engines.',
+    btnArchClose: 'Close',
     llmModalTitle: '⚙ Configure Reasoning Brain',
     llmModeLbl: 'Execution Mode',
     llmBaseLbl: 'Base URL',
@@ -1134,31 +1158,7 @@ function setLang(lang) {
   LANG = lang === 'en' ? 'en' : 'zh';
   localStorage.setItem('ontofly_lang', LANG);
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
-  function exportPack() {
-  window.location.href = '/api/pack/export';
-}
-async function importPackFile(inputEl) {
-  const file = inputEl && inputEl.files && inputEl.files[0];
-  if (!file) return;
-  try {
-    const text = await file.text();
-    const parsed = JSON.parse(text);
-    const res = await api('/api/pack/import', parsed);
-    if (res.error) return alert(res.error);
-    SELECTED_INSPECTOR = { type: 'entity', id: null };
-    ACTIVE_SAMPLE_IDX = 0;
-    LAST_AUDIT = null;
-    LAST_AST = null;
-    document.getElementById('recordInput').value = '';
-    render(res);
-  } catch (e) {
-    alert(t('alertInvalidJson'));
-  } finally {
-    inputEl.value = '';
-  }
-}
-
-applyStaticI18n();
+  applyStaticI18n();
   if (STATE) {
     document.getElementById('precondInput').value = (I18N[LANG].defaultPrecond[STATE.current_domain]) || '';
     document.getElementById('fbReason').value = (I18N[LANG].defaultFbReason[STATE.current_domain]) || '';
@@ -1166,6 +1166,7 @@ applyStaticI18n();
   }
   if (LAST_AST) renderAstVisual(LAST_AST);
   if (LAST_AUDIT) renderAuditVisual(LAST_AUDIT);
+  if (!document.getElementById('archModal').classList.contains('hidden')) renderArchModal();
   if (TOUR_IDX >= 0) positionSpotlight();
 }
 
@@ -1173,7 +1174,7 @@ function applyStaticI18n() {
   document.getElementById('btnLangZh').classList.toggle('active', LANG === 'zh');
   document.getElementById('btnLangEn').classList.toggle('active', LANG === 'en');
   const textIds = [
-    'brandSub', 'domainLabel', 'btnShowCode', 'btnStartTour', 'btnResetDemo',
+    'brandSub', 'domainLabel', 'btnArchModal', 'btnShowCode', 'btnStartTour', 'btnResetDemo',
     'navOntology', 'step1Desc', 'navSandbox', 'step2Desc', 'navFlywheel', 'step3Desc',
     't1GraphTitle', 't1GraphHint', 'btnNewEntity', 'btnNewRelation', 'btnNewConstraint',
     'btnExportPack', 'btnImportPack',
@@ -1184,7 +1185,8 @@ function applyStaticI18n() {
     't3FbTitle', 'optTruthFail', 'optTruthPass', 'btnGenProp', 't3ActiveRulesLabel',
     'btnNewRule', 't3RulesRawToggle', 't3PropTitle', 'btnBatchEvolve', 'btnRunDistill',
     'btnVerifySandbox', 't3PrecTitle', 'codeModalTitle', 'codeModalSub', 'btnCodeCopy',
-    'btnCodeClose', 'llmModalTitle', 'llmModeLbl', 'llmBaseLbl', 'llmModelLbl', 'llmKeyLbl',
+    'btnCodeClose', 'archModalTitle', 'archModalSub', 'btnArchClose',
+    'llmModalTitle', 'llmModeLbl', 'llmBaseLbl', 'llmModelLbl', 'llmKeyLbl',
     'btnLlmCancel', 'btnLlmSave', 'btnTourSkip', 'btnTourPrev', 'btnTourAuto', 'btnTourNext'
   ];
   for (const id of textIds) {
@@ -2201,6 +2203,121 @@ async function importPackFile(inputEl) {
   } finally {
     inputEl.value = '';
   }
+}
+
+function openArchModal() {
+  renderArchModal();
+  document.getElementById('archModal').classList.remove('hidden');
+}
+function jumpFromArch(tabName) {
+  closeModal('archModal');
+  showTab(tabName);
+}
+function renderArchModal() {
+  const zh = LANG === 'zh';
+  const svg = `
+  <div class="subcard" style="padding:10px; background:#040710; margin-bottom:10px;">
+    <svg viewBox="0 0 820 265" width="100%" style="display:block; max-height:245px;" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="archArrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+        </marker>
+        <marker id="archArrowCyan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+        </marker>
+      </defs>
+      <!-- Top Row: TBox -> ABox -> Left Brain -> Right Brain -->
+      <g class="graph-node" onclick="jumpFromArch('ontology')">
+        <rect class="node-frame" x="16" y="18" width="170" height="64" rx="11" fill="#0b172c" stroke="#38bdf8" stroke-width="1.5" />
+        <text x="101" y="42" text-anchor="middle" fill="#7dd3fc" font-size="13" font-weight="700">${zh ? 'TBox 轻量本体' : 'TBox Ontology'}</text>
+        <text x="101" y="63" text-anchor="middle" fill="#94a3b8" font-size="10.5">${zh ? '实体 · 别名 · 角色 · 约束' : 'Entities · Aliases · Constraints'}</text>
+      </g>
+      <line x1="186" y1="50" x2="218" y2="50" stroke="#64748b" stroke-width="1.8" marker-end="url(#archArrow)" />
+
+      <g class="graph-node" onclick="jumpFromArch('sandbox')">
+        <rect class="node-frame" x="220" y="18" width="170" height="64" rx="11" fill="#0b172c" stroke="#60a5fa" stroke-width="1.5" />
+        <text x="305" y="42" text-anchor="middle" fill="#93c5fd" font-size="13" font-weight="700">${zh ? 'ABox 事实图' : 'ABox FactGraph'}</text>
+        <text x="305" y="63" text-anchor="middle" fill="#94a3b8" font-size="10.5">${zh ? '异构抽取 + 确定性算账查重' : 'Extraction + Math/Unique Precheck'}</text>
+      </g>
+      <line x1="390" y1="50" x2="422" y2="50" stroke="#64748b" stroke-width="1.8" marker-end="url(#archArrow)" />
+
+      <g class="graph-node" onclick="jumpFromArch('sandbox')">
+        <rect class="node-frame" x="424" y="18" width="170" height="64" rx="11" fill="#071e1a" stroke="#10b981" stroke-width="1.5" />
+        <text x="509" y="42" text-anchor="middle" fill="#34d399" font-size="13" font-weight="700">${zh ? '左脑 3 值门 (0ms)' : 'Left Brain 3-Valued (0ms)'}</text>
+        <text x="509" y="63" text-anchor="middle" fill="#94a3b8" font-size="10.5">${zh ? '剪枝 / UNKNOWN 兜底 / L1 直出' : 'Prune / UNKNOWN Guard / L1'}</text>
+      </g>
+      <line x1="594" y1="50" x2="626" y2="50" stroke="#64748b" stroke-width="1.8" marker-end="url(#archArrow)" />
+
+      <g class="graph-node" onclick="jumpFromArch('sandbox')">
+        <rect class="node-frame" x="628" y="18" width="176" height="64" rx="11" fill="#17132f" stroke="#818cf8" stroke-width="1.5" />
+        <text x="716" y="42" text-anchor="middle" fill="#a5b4fc" font-size="13" font-weight="700">${zh ? '右脑 LLM 精审' : 'Right Brain LLM'}</text>
+        <text x="716" y="63" text-anchor="middle" fill="#94a3b8" font-size="10.5">${zh ? '仅审语义规则与附件上下文' : 'Semantic Rules & Attachments Only'}</text>
+      </g>
+
+      <!-- Right vertical arrow to Verdict -->
+      <line x1="716" y1="82" x2="716" y2="146" stroke="#64748b" stroke-width="1.8" marker-end="url(#archArrow)" />
+
+      <!-- Bottom Row: Flywheel <- Verdict -->
+      <g class="graph-node" onclick="jumpFromArch('sandbox')">
+        <rect class="node-frame" x="608" y="148" width="196" height="64" rx="11" fill="#211608" stroke="#f59e0b" stroke-width="1.5" />
+        <text x="706" y="172" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">${zh ? 'fail-safe 判定聚合' : 'Fail-Safe Verdict'}</text>
+        <text x="706" y="193" text-anchor="middle" fill="#cbd5e1" font-size="10.5">FAIL &gt; NEEDS_REVIEW &gt; WARN &gt; PASS</text>
+      </g>
+
+      <line x1="608" y1="180" x2="504" y2="180" stroke="#64748b" stroke-width="1.8" marker-end="url(#archArrow)" />
+      <text x="556" y="171" text-anchor="middle" fill="#94a3b8" font-size="10.5">${zh ? '人工真值纠偏' : 'Human Override'}</text>
+
+      <g class="graph-node" onclick="jumpFromArch('flywheel')">
+        <rect class="node-frame" x="16" y="148" width="484" height="64" rx="11" fill="#071e1a" stroke="#10b981" stroke-width="1.5" />
+        <text x="258" y="172" text-anchor="middle" fill="#34d399" font-size="13" font-weight="700">${zh ? '知识飞轮闭环（越用越快越省钱）' : '4-Layer Knowledge Flywheel'}</text>
+        <text x="258" y="193" text-anchor="middle" fill="#cbd5e1" font-size="10.5">${zh ? 'L1 别名热修  →  L2 对比批量挖掘  →  L3 语义规则蒸馏为 0ms  →  L4 判例记忆召回' : 'L1 Alias Patch  →  L2 Contrastive Mine  →  L3 L2→L1 Distill (0ms)  →  L4 Precedents'}</text>
+      </g>
+
+      <!-- Feedback arrow back to TBox -->
+      <line x1="101" y1="148" x2="101" y2="85" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#archArrowCyan)" />
+      <text x="110" y="121" fill="#38bdf8" font-size="10.5" font-weight="600">${zh ? '回写别名 / 规则 / 版本' : 'Write Back Alias / Rules / Version'}</text>
+
+      <!-- Bottom SPI Ports Bar -->
+      <text x="410" y="246" text-anchor="middle" fill="#94a3b8" font-size="11">SPI Ports: Storage / Search / LLM / Parser / Lock  →  SQLite · Redis · Postgres · RAGFlow · OpenAI · MCP · Studio</text>
+    </svg>
+  </div>`;
+
+  const pillars = zh ? [
+    ['① 业务语言 ↔ 技术字段解耦', '制度文档写的是“越南住宿不超过 600”，而不是 order.dest_cty。本体把自然语言短语 0ms 编译成 AST，让萃取知识直接可执行。'],
+    ['② 抗多源异构单据 Schema 漂移', '不同系统同一字段常叫 amt / total_fee / 实付金额。只需在本体加别名或 source_keys，几百条业务规则一行不用改。'],
+    ['③ 结构化算账 + 附件语义一体化', '纯代码规则审不了 PDF 附件或备注说明；OntoFly 左脑算账剪枝、右脑读附件精审，同一条规则覆盖两类信息。'],
+    ['④ 渐进式形式化（LLM → 0ms）', '前期允许用模糊自然语言靠 LLM 跑通业务；跑出人工真值后，L3 蒸馏自动将稳定规律下沉成 0ms 左脑校验，Token 越用越省。'],
+  ] : [
+    ['1. Decouple Business Language & JSON Keys', 'Policies say "Country = Vietnam" instead of raw DB paths. Ontology compiles business phrases into safe 3-valued ASTs in 0ms.'],
+    ['2. Survive Multi-Source Schema Drift', 'When upstream payloads rename fields (amt / total_fee), hot-bind an alias in the ontology without touching hundreds of rules.'],
+    ['3. Structured Math + Unstructured Attachments', 'Left Brain handles deterministic math/uniqueness; Right Brain LLM audits attachments & remarks under the exact same rule.'],
+    ['4. Progressive Formalization (LLM → 0ms)', 'Launch fast with natural-language rules on LLM, then let L3 Distillation compile stable patterns into 0ms symbolic checks.'],
+  ];
+
+  const compRows = zh ? [
+    ['传统规则引擎 (如 Drools)', '纯确定性计算（Java 对象图 / Rete-Phreak 网络）', '需要程序员写死代码、审不了附件与语义、无飞轮进化', '百万级纯结构化算账/风控规则'],
+    ['纯 LLM Prompt 审核', '纯语义理解与附件阅读', '算账易幻觉、每条都花高延迟高 Token、规则不可审计', '低频纯文本摘要或开放式问答'],
+    ['OntoFly 神经-符号飞轮', '左脑 0ms 三值门控 + 右脑 LLM + 4 层飞轮', '比纯写代码多一层轻本体映射，不适合纯高并发数值撮合', 'AI Agent 护栏、报销/订单/工单混合审核、知识库规则落地'],
+  ] : [
+    ['Traditional Rule Engine (e.g. Drools)', 'Deterministic Rete/Phreak matching over typed objects', 'Requires code/DRL, cannot audit PDFs/remarks, no LLM flywheel', 'High-throughput pure deterministic rules'],
+    ['Pure LLM Prompting', 'Strong semantic & attachment reading', 'Hallucinates on math, high latency/cost on every rule, hard to audit', 'Open-ended text Q&A without strict math'],
+    ['OntoFly Neuro-Symbolic', '0ms Left-Brain 3-Valued Gate + Right-Brain LLM + Flywheel', 'Needs lightweight ontology mapping; not an ultra-low-latency matching engine', 'AI Agent guardrails, expense/order/work-order hybrid audits'],
+  ];
+
+  const pillarHtml = `<div class="form-grid" style="margin-bottom:10px;">${pillars.map(([title, desc]) =>
+    `<div class="subcard" style="margin-bottom:0;"><div style="font-weight:700; font-size:12.5px; color:#38bdf8; margin-bottom:3px;">${escapeHtml(title)}</div><div class="muted" style="font-size:11.5px; line-height:1.5;">${escapeHtml(desc)}</div></div>`
+  ).join('')}</div>`;
+
+  const tableHtml = `
+  <div class="subcard" style="margin-bottom:0;">
+    <div style="font-weight:700; font-size:12.5px; color:#e2e8f0; margin-bottom:6px;">${zh ? '技术定位对比：什么时候选 OntoFly？' : 'Positioning: When to Choose OntoFly?'}</div>
+    <table class="coll-table" style="margin-top:0;">
+      <thead><tr><th>${zh ? '方案' : 'Approach'}</th><th>${zh ? '核心优势' : 'Strength'}</th><th>${zh ? '局限' : 'Limitation'}</th><th>${zh ? '最适用场景' : 'Best Fit'}</th></tr></thead>
+      <tbody>${compRows.map(r => `<tr><td><strong>${escapeHtml(r[0])}</strong></td><td>${escapeHtml(r[1])}</td><td>${escapeHtml(r[2])}</td><td style="color:#34d399;">${escapeHtml(r[3])}</td></tr>`).join('')}</tbody>
+    </table>
+  </div>`;
+
+  document.getElementById('archModalBody').innerHTML = svg + pillarHtml + tableHtml;
 }
 
 applyStaticI18n();

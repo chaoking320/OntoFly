@@ -24,7 +24,7 @@ from ..adapters.standalone import (
 )
 from ..core.ast_engine import PredicateCompiler, collect_leaves
 from ..core.binding import BindingIndex
-from ..core.dual_brain import AuditRunResult, DualBrainEngine, Rule
+from ..core.dual_brain import AuditItemResult, AuditRunResult, DualBrainEngine, Rule
 from ..core.fact_graph import FactExtractor
 from ..core.flywheel import FlywheelLoop, GroundTruthFeedback, RuleProposal, compute_diff_tag
 from ..core.ontology import ConstraintDef, EntityDef, Ontology, PropertyDef, RelationDef
@@ -47,6 +47,41 @@ MAX_BODY_BYTES = 1_048_576  # 1 MiB request cap
 MAX_HISTORY = 200
 _STUDIO_LOGGER = logging.getLogger("ontofly.studio")
 _METADATA_HOSTS = {"169.254.169.254", "metadata.google.internal", "metadata.goog"}
+
+
+def _audit_run_from_dict(d: dict[str, Any]) -> AuditRunResult:
+    """Rehydrate a persisted AuditRunResult from SQLite JSON."""
+    items = [
+        AuditItemResult(
+            rule_id=str(it.get("rule_id", "")),
+            rule_name=str(it.get("rule_name", "")),
+            decision=str(it.get("decision", "NEEDS_REVIEW")),
+            reason=str(it.get("reason", "")),
+            evidence=list(it.get("evidence", [])),
+            gate_state=str(it.get("gate_state", "TRUE")),
+            resolved_by=str(it.get("resolved_by", "RIGHT_BRAIN")),
+        )
+        for it in d.get("item_results", [])
+        if isinstance(it, dict)
+    ]
+    return AuditRunResult(
+        run_id=str(d.get("run_id", "")),
+        record_id=str(d.get("record_id", "")),
+        domain=str(d.get("domain", "")),
+        overall_decision=str(d.get("overall_decision", "PASS")),
+        precheck_findings=list(d.get("precheck_findings", [])),
+        left_brain_pruned_rules=list(d.get("left_brain_pruned_rules", [])),
+        left_brain_resolved_rules=list(d.get("left_brain_resolved_rules", [])),
+        left_brain_passed_rules=list(d.get("left_brain_passed_rules", [])),
+        left_brain_unknown_rules=list(d.get("left_brain_unknown_rules", [])),
+        item_results=items,
+        metrics=dict(d.get("metrics", {})),
+        elapsed_ms=float(d.get("elapsed_ms", 0.0)),
+        fact_graph=dict(d.get("fact_graph", {})),
+        llm_mode=str(d.get("llm_mode", "unknown")),
+        llm_degraded=bool(d.get("llm_degraded", False)),
+        warnings=list(d.get("warnings", [])),
+    )
 
 
 class _PayloadTooLargeError(Exception):
@@ -109,31 +144,43 @@ class StudioState:
             initial_domain = custom_domain
         self.current_domain = initial_domain if initial_domain in self.domains else "expense"
 
-    def _load_all_domains(self) -> str | None:
+    def _load_all_domains(self, load_existing: bool = True) -> str | None:
         self.domains.clear()
         self.runs.clear()
         self.proposals.clear()
         self.feedbacks.clear()
-        self._register_domain_data(get_expense_demo())
-        self._register_domain_data(get_workorder_demo())
-        self._register_domain_data(get_ecommerce_demo())
+        self._register_domain_data(get_expense_demo(), load_existing=load_existing)
+        self._register_domain_data(get_workorder_demo(), load_existing=load_existing)
+        self._register_domain_data(get_ecommerce_demo(), load_existing=load_existing)
         if _DEFAULT_AGENT_PACK.exists():
-            self._register_domain_data(load_domain_pack(_DEFAULT_AGENT_PACK))
+            self._register_domain_data(load_domain_pack(_DEFAULT_AGENT_PACK), load_existing=load_existing)
         if self._pack_path:
             custom_data = load_domain_pack(self._pack_path)
-            self._register_domain_data(custom_data)
+            self._register_domain_data(custom_data, load_existing=load_existing)
             return str(custom_data["domain"])
         return None
 
-    def _register_domain_data(self, demo: dict[str, Any]) -> None:
+    def _register_domain_data(self, demo: dict[str, Any], load_existing: bool = True) -> None:
         onto = demo["ontology"]
         name = onto.domain
         rules: list[Rule] = demo["rules"]
+        saved_onto = self.storage.load_ontology(name) if load_existing else None
+        if saved_onto is not None:
+            onto = saved_onto
+            saved_rules = self.storage.load_rules(name)
+            if saved_rules:
+                rules = saved_rules
+            restored_proposals = self.storage.list_proposals(name)
+            restored_runs = [_audit_run_from_dict(r) for r in reversed(self.storage.list_audit_runs(name))]
+        else:
+            self.storage.save_ontology(onto)
+            self.storage.save_rules(name, rules)
+            restored_proposals = []
+            restored_runs = []
+
         engine = DualBrainEngine(onto, self.llm, self.parser)
         engine.compile_rules(rules)
         bindings = BindingIndex(rules)
-        self.storage.save_ontology(onto)
-        self.storage.save_rules(name, rules)
         self.domains[name] = {
             "ontology": onto,
             "rules": rules,
@@ -144,8 +191,8 @@ class StudioState:
             "flywheel": FlywheelLoop(onto, self.llm, storage_port=self.storage),
             "bindings": bindings,
         }
-        self.runs[name] = []
-        self.proposals[name] = []
+        self.runs[name] = restored_runs[-MAX_HISTORY:]
+        self.proposals[name] = restored_proposals[-MAX_HISTORY:]
         self.feedbacks[name] = []
 
     def get_snapshot(self) -> dict[str, Any]:
@@ -248,9 +295,10 @@ class StudioState:
         return self.get_snapshot()
 
     def reset(self) -> dict[str, Any]:
-        """Reset all demo domains, runs, and proposals back to initial state."""
+        """Reset all demo domains, persisted storage, runs, and proposals back to initial state."""
         with self._lock:
-            self._load_all_domains()
+            self.storage.clear_domain()
+            self._load_all_domains(load_existing=False)
             if self.current_domain not in self.domains:
                 self.current_domain = "expense"
         return self.get_snapshot()
@@ -481,23 +529,30 @@ class StudioState:
 
     def run_audit(self, record: dict[str, Any]) -> dict[str, Any]:
         with self._lock:
-            d = self.domains[self.current_domain]
-            fg = FactExtractor(d["ontology"]).extract(record)
+            domain = self.current_domain
+            d = self.domains[domain]
+            onto = d["ontology"]
+            rules = list(d["rules"])
+            engine = d["engine"]
+            fg = FactExtractor(onto).extract(record)
             prec_map: dict[str, list[dict[str, Any]]] = {}
-            for r in d["rules"]:
+            for r in rules:
                 if not r.enabled:
                     continue
                 hits = d["flywheel"].retrieve_precedents(fg, rule_id=r.id, top_k=3)
                 if hits:
                     prec_map[r.id] = hits
-            res = d["engine"].audit(record, d["rules"], precedents=prec_map or None)
-            self.runs[self.current_domain].append(res)
-            if len(self.runs[self.current_domain]) > MAX_HISTORY:
-                self.runs[self.current_domain] = self.runs[self.current_domain][-MAX_HISTORY:]
+
+        res = engine.audit(record, rules, precedents=prec_map or None)
+
+        with self._lock:
+            self.runs[domain].append(res)
+            if len(self.runs[domain]) > MAX_HISTORY:
+                self.runs[domain] = self.runs[domain][-MAX_HISTORY:]
             self.storage.save_audit_run(res)
-            out = res.to_dict()
-            out["recalled_precedents_count"] = sum(len(v) for v in prec_map.values())
-            return out
+        out = res.to_dict()
+        out["recalled_precedents_count"] = sum(len(v) for v in prec_map.values())
+        return out
 
     def submit_feedback(self, run_id: str, truth_decision: str, reason: str, hint: str = "") -> dict[str, Any]:
         with self._lock:
@@ -797,6 +852,22 @@ def create_studio_server(
             self._send_json({"error": "Not found"}, status=HTTPStatus.NOT_FOUND)
 
         def do_POST(self) -> None:
+            origin = self.headers.get("Origin")
+            host_hdr = self.headers.get("Host")
+            if origin and host_hdr:
+                origin_host = urlparse(origin).netloc.lower()
+                if origin_host != host_hdr.lower():
+                    self._send_json({"error": "Cross-origin POST forbidden"}, status=HTTPStatus.FORBIDDEN)
+                    return
+
+            ctype = self.headers.get("Content-Type", "")
+            if ctype and not ctype.lower().startswith("application/json"):
+                self._send_json(
+                    {"error": "Unsupported Media Type: expected application/json"},
+                    status=HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
+                )
+                return
+
             try:
                 body = self._read_json()
                 if self.path == "/api/switch-domain":

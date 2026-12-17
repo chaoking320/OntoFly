@@ -268,6 +268,18 @@ class SQLiteStorageAdapter:
                 ).fetchall()
         return [Precedent.from_dict(json.loads(r[0])) for r in rows]
 
+    def clear_domain(self, domain: str | None = None) -> None:
+        """Delete persisted ontology versions, rules, runs, proposals, and precedents."""
+        tables = ("onto_versions", "onto_rules", "onto_runs", "onto_proposals", "onto_precedents")
+        with self._connect() as conn:
+            for tbl in tables:
+                if domain is None:
+                    conn.execute(f"DELETE FROM {tbl}")
+                else:
+                    conn.execute(f"DELETE FROM {tbl} WHERE domain = ?", (domain,))
+            if self._is_memory:
+                conn.commit()
+
 
 class InMemorySearchAdapter:
     """In-memory SearchPort for zero-setup rule indexing and retrieval."""
@@ -518,6 +530,19 @@ class DemoMockLLMAdapter:
 HeuristicLLMAdapter = DemoMockLLMAdapter
 
 
+def _strip_json_fences(content: str) -> str:
+    """Strip optional markdown ```json ... ``` code fences around LLM JSON output."""
+    text = (content or "").strip()
+    if text.startswith("```"):
+        lines = text.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip().startswith("```"):
+            lines = lines[:-1]
+        text = "\n".join(lines).strip()
+    return text
+
+
 class OpenAICompatLLMAdapter:
     """Zero-dependency OpenAI-compatible HTTP LLMPort with retries, logging, and explicit degradation."""
 
@@ -539,9 +564,24 @@ class OpenAICompatLLMAdapter:
         self.retry_backoff = float(retry_backoff)
         self.fallback_to_review = bool(fallback_to_review)
         self.llm_mode = "openai_compat" if self.api_key else "symbolic_only"
-        self.last_degraded = False
-        self.last_error = ""
+        self._tls = threading.local()
         self._symbolic_fallback = SymbolicOnlyLLMAdapter()
+
+    @property
+    def last_degraded(self) -> bool:
+        return bool(getattr(self._tls, "last_degraded", False))
+
+    @last_degraded.setter
+    def last_degraded(self, value: bool) -> None:
+        self._tls.last_degraded = bool(value)
+
+    @property
+    def last_error(self) -> str:
+        return str(getattr(self._tls, "last_error", ""))
+
+    @last_error.setter
+    def last_error(self, value: str) -> None:
+        self._tls.last_error = str(value or "")
 
     def _chat_json(self, system_prompt: str, user_prompt: str) -> dict[str, Any] | None:
         self.last_degraded = False
@@ -576,7 +616,7 @@ class OpenAICompatLLMAdapter:
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                     body = json.loads(resp.read().decode("utf-8"))
-                content = body["choices"][0]["message"]["content"]
+                content = _strip_json_fences(body["choices"][0]["message"]["content"])
                 return json.loads(content)
             except urllib.error.HTTPError as exc:
                 last_exc = exc

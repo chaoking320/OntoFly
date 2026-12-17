@@ -247,11 +247,15 @@ class FlywheelLoop:
 
     def _has_identifier_leaf(self, ast: Any) -> bool:
         for leaf in collect_leaves(ast):
-            if leaf.entity and leaf.prop:
-                ent = self.ontology.entities.get(leaf.entity)
-                prop = ent.properties.get(leaf.prop) if ent else None
-                if prop and prop.effective_role() == "identifier":
-                    return True
+            refs: list[tuple[str | None, str | None]] = [(leaf.entity, leaf.prop)]
+            for _, ref_ent, ref_prop, _ in getattr(leaf, "extra_refs", []) or []:
+                refs.append((ref_ent, ref_prop))
+            for ent_name, prop_name in refs:
+                if ent_name and prop_name:
+                    ent = self.ontology.entities.get(ent_name)
+                    prop = ent.properties.get(prop_name) if ent else None
+                    if prop and prop.effective_role() == "identifier":
+                        return True
         return False
 
     def evolve_batch(
@@ -578,9 +582,13 @@ class FlywheelLoop:
         self,
         proposal: RuleProposal,
         rules: list[Rule],
+        require_backtest: bool = False,
     ) -> list[Rule]:
         """Apply an approved proposal to the active rule list."""
         from .dual_brain import Rule
+
+        if require_backtest and not (proposal.backtest_report and proposal.backtest_report.get("safe_to_adopt")):
+            raise ValueError("Proposal must pass backtest with safe_to_adopt=True before adoption.")
 
         compiler = PredicateCompiler(self.ontology)
         spec = proposal.suggested_rule

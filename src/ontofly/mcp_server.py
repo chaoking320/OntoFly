@@ -100,7 +100,13 @@ class MCPServer:
     ) -> None:
         self.state = StudioState(initial_domain=domain, db_path=db_path, pack_path=pack_path)
 
-    def handle_request(self, req: dict[str, Any]) -> dict[str, Any] | None:
+    def handle_request(self, req: Any) -> dict[str, Any] | None:
+        if not isinstance(req, dict):
+            return {
+                "jsonrpc": "2.0",
+                "id": None,
+                "error": {"code": -32600, "message": "Invalid Request: JSON-RPC payload must be an object"},
+            }
         method = req.get("method", "")
         req_id = req.get("id")
         params = req.get("params") or {}
