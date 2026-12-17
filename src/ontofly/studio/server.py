@@ -26,7 +26,7 @@ from ..core.binding import BindingIndex
 from ..core.dual_brain import AuditRunResult, DualBrainEngine, Rule
 from ..core.fact_graph import FactExtractor
 from ..core.flywheel import FlywheelLoop, GroundTruthFeedback, RuleProposal, compute_diff_tag
-from ..core.ontology import PropertyDef
+from ..core.ontology import ConstraintDef, EntityDef, PropertyDef, RelationDef
 from ..core.pack import load_domain_pack
 from ..demos import get_ecommerce_demo, get_expense_demo, get_workorder_demo
 
@@ -254,15 +254,25 @@ class StudioState:
                 self.current_domain = "expense"
         return self.get_snapshot()
 
+    def _sync_ontology_change(self, d: dict[str, Any]) -> None:
+        onto = d["ontology"]
+        self.storage.save_ontology(onto)
+        d["engine"].update_ontology(onto)
+        d["engine"].compile_rules(d["rules"])
+        d["bindings"].rebuild(d["rules"])
+
     def add_alias(self, entity: str, prop: str, alias: str, value_alias: tuple[str, str] | None = None) -> dict[str, Any]:
         with self._lock:
             d = self.domains[self.current_domain]
-            onto = d["ontology"]
-            onto.add_alias(entity, prop, alias, value_alias=value_alias)
-            self.storage.save_ontology(onto)
-            d["engine"].update_ontology(onto)
-            d["engine"].compile_rules(d["rules"])
-            d["bindings"].rebuild(d["rules"])
+            d["ontology"].add_alias(entity, prop, alias, value_alias=value_alias)
+            self._sync_ontology_change(d)
+        return self.get_snapshot()
+
+    def delete_alias(self, entity: str, prop: str, alias: str) -> dict[str, Any]:
+        with self._lock:
+            d = self.domains[self.current_domain]
+            d["ontology"].delete_alias(entity, prop, alias)
+            self._sync_ontology_change(d)
         return self.get_snapshot()
 
     def add_property(
@@ -280,21 +290,111 @@ class StudioState:
             cleaned_name = prop_name.strip()
             if not cleaned_name:
                 raise ValueError("Property name cannot be empty.")
+            ent = onto.entities.get(entity)
+            existing_prop = ent.properties.get(cleaned_name) if ent else None
+            merged_aliases = [a.strip() for a in (aliases or []) if str(a).strip()]
+            if not merged_aliases and existing_prop is not None:
+                merged_aliases = list(existing_prop.aliases)
             onto.add_property(
                 entity,
                 PropertyDef(
                     name=cleaned_name,
                     type=prop_type,
-                    aliases=[a.strip() for a in (aliases or []) if str(a).strip()],
-                    source_keys=[cleaned_name],
+                    aliases=merged_aliases,
+                    value_aliases=dict(existing_prop.value_aliases) if existing_prop else {},
+                    source_keys=list(existing_prop.source_keys) if existing_prop else [cleaned_name],
                     required=bool(required),
                     role=role.strip(),
                 ),
             )
-            self.storage.save_ontology(onto)
-            d["engine"].update_ontology(onto)
-            d["engine"].compile_rules(d["rules"])
-            d["bindings"].rebuild(d["rules"])
+            self._sync_ontology_change(d)
+        return self.get_snapshot()
+
+    def delete_property(self, entity: str, prop_name: str) -> dict[str, Any]:
+        with self._lock:
+            d = self.domains[self.current_domain]
+            d["ontology"].delete_property(entity, prop_name)
+            self._sync_ontology_change(d)
+        return self.get_snapshot()
+
+    def upsert_entity(
+        self,
+        name: str,
+        aliases: list[str] | None = None,
+        is_collection: bool = False,
+        source_keys: list[str] | None = None,
+    ) -> dict[str, Any]:
+        with self._lock:
+            d = self.domains[self.current_domain]
+            cleaned = name.strip()
+            if not cleaned:
+                raise ValueError("Entity name cannot be empty.")
+            clean_aliases = [a.strip() for a in (aliases or []) if str(a).strip()]
+            clean_sk = [s.strip() for s in (source_keys or []) if str(s).strip()] or [cleaned.lower()]
+            d["ontology"].upsert_entity(
+                EntityDef(
+                    name=cleaned,
+                    aliases=clean_aliases,
+                    is_collection=bool(is_collection),
+                    source_keys=clean_sk,
+                )
+            )
+            self._sync_ontology_change(d)
+        return self.get_snapshot()
+
+    def delete_entity(self, name: str) -> dict[str, Any]:
+        with self._lock:
+            d = self.domains[self.current_domain]
+            d["ontology"].delete_entity(name)
+            self._sync_ontology_change(d)
+        return self.get_snapshot()
+
+    def add_relation(
+        self,
+        name: str,
+        source_entity: str,
+        target_entity: str,
+        description: str = "",
+    ) -> dict[str, Any]:
+        with self._lock:
+            d = self.domains[self.current_domain]
+            d["ontology"].add_relation(
+                RelationDef(
+                    name=name,
+                    source_entity=source_entity,
+                    target_entity=target_entity,
+                    description=description,
+                )
+            )
+            self._sync_ontology_change(d)
+        return self.get_snapshot()
+
+    def delete_relation(self, name: str, source_entity: str, target_entity: str) -> dict[str, Any]:
+        with self._lock:
+            d = self.domains[self.current_domain]
+            d["ontology"].delete_relation(name, source_entity, target_entity)
+            self._sync_ontology_change(d)
+        return self.get_snapshot()
+
+    def add_constraint(self, constraint_data: dict[str, Any]) -> dict[str, Any]:
+        with self._lock:
+            d = self.domains[self.current_domain]
+            cid = str(constraint_data.get("id", "")).strip() or f"C_{uuid.uuid4().hex[:4].upper()}"
+            cname = str(constraint_data.get("name", "")).strip() or cid
+            ckind = str(constraint_data.get("kind", "")).strip()
+            cfg = dict(constraint_data.get("config") or {})
+            msg = str(constraint_data.get("message", "")).strip()
+            d["ontology"].add_constraint(
+                ConstraintDef(id=cid, name=cname, kind=ckind, config=cfg, message=msg)
+            )
+            self._sync_ontology_change(d)
+        return self.get_snapshot()
+
+    def delete_constraint(self, constraint_id: str) -> dict[str, Any]:
+        with self._lock:
+            d = self.domains[self.current_domain]
+            d["ontology"].delete_constraint(constraint_id)
+            self._sync_ontology_change(d)
         return self.get_snapshot()
 
     def suggest_grounding(self, phrase: str) -> dict[str, Any]:
@@ -622,6 +722,8 @@ def create_studio_server(
                 elif self.path == "/api/ontology/alias":
                     va = tuple(body["value_alias"]) if body.get("value_alias") else None
                     self._send_json(state.add_alias(body["entity"], body["prop"], body["alias"], va))
+                elif self.path == "/api/ontology/alias/delete":
+                    self._send_json(state.delete_alias(body["entity"], body["prop"], body["alias"]))
                 elif self.path == "/api/ontology/property":
                     self._send_json(
                         state.add_property(
@@ -633,6 +735,36 @@ def create_studio_server(
                             required=bool(body.get("required", False)),
                         )
                     )
+                elif self.path == "/api/ontology/property/delete":
+                    self._send_json(state.delete_property(body["entity"], body["prop_name"]))
+                elif self.path == "/api/ontology/entity/upsert":
+                    self._send_json(
+                        state.upsert_entity(
+                            body["name"],
+                            aliases=body.get("aliases", []),
+                            is_collection=bool(body.get("is_collection", False)),
+                            source_keys=body.get("source_keys"),
+                        )
+                    )
+                elif self.path == "/api/ontology/entity/delete":
+                    self._send_json(state.delete_entity(body["name"]))
+                elif self.path == "/api/ontology/relation/add":
+                    self._send_json(
+                        state.add_relation(
+                            body["name"],
+                            body["source_entity"],
+                            body["target_entity"],
+                            description=body.get("description", ""),
+                        )
+                    )
+                elif self.path == "/api/ontology/relation/delete":
+                    self._send_json(
+                        state.delete_relation(body["name"], body["source_entity"], body["target_entity"])
+                    )
+                elif self.path == "/api/ontology/constraint/add":
+                    self._send_json(state.add_constraint(body))
+                elif self.path == "/api/ontology/constraint/delete":
+                    self._send_json(state.delete_constraint(body["constraint_id"]))
                 elif self.path == "/api/ontology/suggest":
                     self._send_json(state.suggest_grounding(body.get("phrase", "")))
                 elif self.path == "/api/rules/upsert":

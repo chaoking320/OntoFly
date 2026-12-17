@@ -318,6 +318,120 @@ class Ontology:
         self.version += 1
         return self.version
 
+    def delete_property(self, entity_name: str, prop_name: str) -> int:
+        """Delete a property from an entity and bump ontology version."""
+        ent = self.entities.get(entity_name)
+        if not ent:
+            raise KeyError(f"Unknown entity: {entity_name}")
+        if prop_name not in ent.properties:
+            raise KeyError(f"Unknown property: {entity_name}.{prop_name}")
+        del ent.properties[prop_name]
+        self.version += 1
+        return self.version
+
+    def delete_alias(self, entity_name: str, prop_name: str, alias: str) -> int:
+        """Remove an alias from a property and bump ontology version."""
+        ent = self.entities.get(entity_name)
+        if not ent:
+            raise KeyError(f"Unknown entity: {entity_name}")
+        prop = ent.properties.get(prop_name)
+        if not prop:
+            raise KeyError(f"Unknown property: {entity_name}.{prop_name}")
+        target = alias.strip()
+        prop.aliases = [a for a in prop.aliases if a != target]
+        self.version += 1
+        return self.version
+
+    def upsert_entity(self, entity: EntityDef) -> int:
+        """Create a new entity or update an existing entity's metadata, bumping version."""
+        cleaned_name = entity.name.strip()
+        if not cleaned_name:
+            raise ValueError("Entity name cannot be empty.")
+        existing = self.entities.get(cleaned_name)
+        if existing is not None:
+            existing.aliases = list(entity.aliases)
+            existing.is_collection = bool(entity.is_collection)
+            existing.source_keys = list(entity.source_keys)
+            if entity.properties:
+                existing.properties.update(entity.properties)
+        else:
+            entity.name = cleaned_name
+            self.entities[cleaned_name] = entity
+        self.version += 1
+        return self.version
+
+    def delete_entity(self, entity_name: str) -> int:
+        """Delete an entity and cascade-remove its relations and constraints."""
+        if entity_name not in self.entities:
+            raise KeyError(f"Unknown entity: {entity_name}")
+        del self.entities[entity_name]
+        self.relations = [
+            r for r in self.relations if r.source_entity != entity_name and r.target_entity != entity_name
+        ]
+        ref_keys = ("entity", "left_entity", "right_entity", "if_entity", "require_entity")
+        self.constraints = [
+            c
+            for c in self.constraints
+            if not any(c.config.get(k) == entity_name for k in ref_keys)
+        ]
+        self.version += 1
+        return self.version
+
+    def add_relation(self, relation: RelationDef) -> int:
+        """Add a directed semantic relation between two existing entities."""
+        rel_name = relation.name.strip()
+        if not rel_name:
+            raise ValueError("Relation name cannot be empty.")
+        if relation.source_entity not in self.entities:
+            raise ValueError(f"Unknown source entity: {relation.source_entity}")
+        if relation.target_entity not in self.entities:
+            raise ValueError(f"Unknown target entity: {relation.target_entity}")
+        for existing in self.relations:
+            if (
+                existing.name == rel_name
+                and existing.source_entity == relation.source_entity
+                and existing.target_entity == relation.target_entity
+            ):
+                raise ValueError(
+                    f"Relation '{rel_name}' between {relation.source_entity} and {relation.target_entity} already exists."
+                )
+        relation.name = rel_name
+        self.relations.append(relation)
+        self.version += 1
+        return self.version
+
+    def delete_relation(self, name: str, source_entity: str, target_entity: str) -> int:
+        """Delete a directed semantic relation."""
+        before = len(self.relations)
+        self.relations = [
+            r
+            for r in self.relations
+            if not (r.name == name and r.source_entity == source_entity and r.target_entity == target_entity)
+        ]
+        if len(self.relations) == before:
+            raise KeyError(f"Relation '{name}' ({source_entity} -> {target_entity}) not found.")
+        self.version += 1
+        return self.version
+
+    def add_constraint(self, constraint: ConstraintDef) -> int:
+        """Validate and add or replace a deterministic constraint."""
+        from .fact_graph import ConstraintEngine
+
+        ConstraintEngine.validate_constraint(constraint)
+        self.constraints = [c for c in self.constraints if c.id != constraint.id]
+        self.constraints.append(constraint)
+        self.version += 1
+        return self.version
+
+    def delete_constraint(self, constraint_id: str) -> int:
+        """Delete a deterministic constraint by ID."""
+        before = len(self.constraints)
+        self.constraints = [c for c in self.constraints if c.id != constraint_id]
+        if len(self.constraints) == before:
+            raise KeyError(f"Constraint '{constraint_id}' not found.")
+        self.version += 1
+        return self.version
+
     def to_schema_prompt(self) -> str:
         """Render a concise schema prompt for LLM rule grounding and diagnosis."""
         lines = [f"Domain: {self.domain} (v{self.version})", "Entities:"]
