@@ -1049,8 +1049,20 @@ let TOUR_IDX = -1;
 
 function t(k) { return (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k; }
 function escapeHtml(v) { return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
-function locEntity(n) { const e = DATA_I18N.entities[n]; return e ? (LANG === 'zh' ? `${e.zh} (${n})` : n) : n; }
-function locEntityShort(n) { const e = DATA_I18N.entities[n]; return e ? e[LANG] : n; }
+function locEntity(n) {
+  const e = DATA_I18N.entities[n];
+  if (e) return LANG === 'zh' ? `${e.zh} (${n})` : n;
+  const ent = STATE && STATE.ontology && STATE.ontology.entities && STATE.ontology.entities[n];
+  const alias = ent && ent.aliases && ent.aliases[0];
+  return (LANG === 'zh' && alias) ? `${alias} (${n})` : n;
+}
+function locEntityShort(n) {
+  const e = DATA_I18N.entities[n];
+  if (e) return e[LANG];
+  const ent = STATE && STATE.ontology && STATE.ontology.entities && STATE.ontology.entities[n];
+  const alias = ent && ent.aliases && ent.aliases[0];
+  return (LANG === 'zh' && alias) ? alias : n;
+}
 function locProp(n) {
   const p = DATA_I18N.props[n];
   if (!p) return n;
@@ -1606,7 +1618,12 @@ function positionSpotlight() {
   pop.style.left = left + 'px';
   pop.style.top = top + 'px';
 }
-window.addEventListener('resize', positionSpotlight);
+let _resizeTourTimer = null;
+window.addEventListener('resize', () => {
+  if (TOUR_IDX < 0) return;
+  clearTimeout(_resizeTourTimer);
+  _resizeTourTimer = setTimeout(positionSpotlight, 60);
+});
 
 async function runSpotlightAuto() {
   if (!STATE) await refresh();
