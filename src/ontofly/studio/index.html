@@ -328,7 +328,7 @@
 
 <main>
   <!-- 3-Stage Stepper -->
-  <section class="stepper" role="tablist">
+  <section class="stepper" id="tour-stepper" role="tablist">
     <button class="step-pill active" id="stepBtn1" onclick="showTab('ontology')">
       <span class="step-idx">01</span>
       <div>
@@ -364,6 +364,9 @@
           <button class="mini-btn" id="btnNewEntity" onclick="openEntityModal()">+ 新建实体</button>
           <button class="mini-btn" id="btnNewRelation" onclick="openRelationModal()">+ 连线关系</button>
           <button class="mini-btn" id="btnNewConstraint" onclick="openConstraintModal()">+ 硬约束</button>
+          <button class="mini-btn" id="btnExportPack" onclick="exportPack()">⬇ 导出 Pack</button>
+          <button class="mini-btn" id="btnImportPack" onclick="document.getElementById('packFileInput').click()">⬆ 导入 Pack</button>
+          <input type="file" id="packFileInput" accept=".json,application/json" class="hidden" onchange="importPackFile(this)" />
         </div>
       </div>
 
@@ -606,17 +609,25 @@
       <div class="form-item"><label id="cmLblName">约束名称</label><input id="cmName" placeholder="如：单笔金额上限" /></div>
       <div class="form-item">
         <label id="cmLblKind">约束类型</label>
-        <select id="cmKind">
+        <select id="cmKind" onchange="toggleConstraintKindFields()">
           <option value="max_value">max_value (上限)</option>
           <option value="min_value">min_value (下限)</option>
           <option value="unique_field">unique_field (唯一不重复)</option>
           <option value="count_max">count_max (数量上限)</option>
+          <option value="sum_equals">sum_equals (汇总对账一致)</option>
+          <option value="field_compare">field_compare (跨字段比对)</option>
         </select>
       </div>
-      <div class="form-item"><label id="cmLblEnt">目标实体</label><select id="cmEnt" onchange="populateConstraintProps()"></select></div>
-      <div class="form-item"><label id="cmLblProp">目标字段</label><select id="cmProp"></select></div>
+      <div class="form-item"><label id="cmLblEnt">目标/左侧实体</label><select id="cmEnt" onchange="populateConstraintProps()"></select></div>
+      <div class="form-item"><label id="cmLblProp">目标/左侧字段</label><select id="cmProp"></select></div>
     </div>
-    <div class="form-field"><label id="cmLblLimit">阈值 (max/min/count_max 填写)</label><input id="cmLimit" type="number" value="10000" /></div>
+    <div id="cmPairWrap" class="form-grid hidden">
+      <div class="form-item"><label id="cmLblEnt2">右侧实体</label><select id="cmEnt2" onchange="populateConstraintProps2()"></select></div>
+      <div class="form-item"><label id="cmLblProp2">右侧字段</label><select id="cmProp2"></select></div>
+      <div class="form-item" id="cmOpWrap"><label id="cmLblOp">比较符</label><select id="cmOp"><option value="==">==</option><option value="!=">!=</option><option value="<=">&lt;=</option><option value=">=">&gt;=</option><option value="<">&lt;</option><option value=">">&gt;</option></select></div>
+      <div class="form-item" id="cmTolWrap"><label id="cmLblTol">允许误差 (tolerance)</label><input id="cmTol" type="number" step="0.01" value="0.02" /></div>
+    </div>
+    <div class="form-field" id="cmLimitWrap"><label id="cmLblLimit">阈值 (max/min/count_max 填写)</label><input id="cmLimit" type="number" value="10000" /></div>
     <div class="form-field"><label id="cmLblMsg">拦截提示语</label><input id="cmMsg" placeholder="超出硬约束限制" /></div>
     <div id="cmErr" class="muted" style="color:#fb7185; margin-bottom:8px;"></div>
     <div class="row" style="justify-content:flex-end; margin-bottom:0;">
@@ -731,6 +742,8 @@ const I18N = {
     btnNewEntity: '+ 新建实体',
     btnNewRelation: '+ 连线关系',
     btnNewConstraint: '+ 硬约束',
+    btnExportPack: '⬇ 导出 Pack',
+    btnImportPack: '⬆ 导入 Pack',
     t1CovLabel: 'AST 覆盖率:',
     btnAddAlias: '+ 绑定别名',
     t1InspectorTitle: '实体、字段、关系与约束编辑器',
@@ -834,12 +847,13 @@ const I18N = {
       agent_guardrail: '生产高危调用未附带审批工单，应拦截。',
     },
     tourSteps: [
-      { tab: 'ontology', target: 'tour-onto-graph', title: '第 1 步：轻本体蓝图（一切皆可自由增删改）', body: '这里用图谱展示业务实体（如电商订单、订单商品）、关系连线和硬约束。你可以点右上角「+ 新建实体」「+ 连线关系」「+ 硬约束」自由搭建；万一改乱了，随时点顶部「↺ 一键还原」即可恢复！' },
-      { tab: 'ontology', target: 'tour-inspector', title: '第 2 步：右侧编辑器（增删改字段与别名）', body: '点击左侧任意节点，右侧立刻列出它的全部字段、别名和约束。你可以直接点「+ 新增字段」加新字段，也能随时点字段上的「编辑 / 删除」或别名上的「×」清理不需要的内容。' },
-      { tab: 'sandbox', target: 'tour-sandbox-runner', title: '第 3 步：用可视化表单自由修改单据', body: '不用手敲 JSON！切换上方的样本或直接把表单里的「订单总额」改成 6200、修改「收货城市」，然后点击「▶ 运行双脑审核」。' },
-      { tab: 'sandbox', target: 'tour-audit-trace', title: '第 4 步：看懂左脑 0ms 剪枝与硬算账', body: '这里清楚展示：哪些无关规则被左脑 0ms 剪掉（省下大模型钱）、哪些被 L1 符号直接拦截、哪些算账/查重约束触发。点击「帮我执行这步 →」马上跑一笔给你看！' },
-      { tab: 'flywheel', target: 'tour-flywheel-panel', title: '第 5 步：提交人工纠偏 & 自由编规则', body: '当 AI 判错或漏判时，选一条审核记录（系统会自动反选相反真值），点「提交纠偏并生成提案」；你也可以直接点「+ 新建规则」，点选本体字段标签零拼错写规则！' },
-      { tab: 'flywheel', target: 'tour-proposals-panel', title: '第 6 步：回测、采纳上线并重跑验证', body: '系统会自动剔除订单号防止死记硬背，生成泛化规则提案并沉淀右侧判例库。点「历史回测 → 采纳上线」后，再点「→ 回到审核台重跑验证」即可亲眼看到系统变聪明！' },
+      { tab: 'ontology', target: 'tour-stepper', title: '第 1 步：三段式闭环工作流总览', body: '顶部 01→02→03 是 OntoFly 的核心闭环：先在「01 轻本体工作台」定义业务实体与约束，再去「02 双脑审核沙箱」验证 0ms 左脑拦截，最后在「03 真值进化飞轮」提交人工纠偏让系统越用越聪明。' },
+      { tab: 'ontology', target: 'tour-onto-graph', title: '第 2 步：轻本体蓝图（一切皆可自由增删改）', body: '这里用图谱展示业务实体（如电商订单、订单商品）、关系连线和硬约束。你可以点右上角「+ 新建实体」「+ 连线关系」「+ 硬约束」自由搭建，也能导出/导入 JSON Pack；改乱了随时点顶部「↺ 一键还原」恢复！' },
+      { tab: 'ontology', target: 'tour-inspector', title: '第 3 步：右侧编辑器（增删改字段与别名）', body: '点击左侧任意节点，右侧立刻列出它的全部字段、别名、关联规则和硬约束。你可以直接点「+ 新增字段」加新字段，也能随时点字段上的「编辑 / 删除」或别名上的「×」清理不需要的内容。' },
+      { tab: 'sandbox', target: 'tour-sandbox-runner', title: '第 4 步：用可视化表单自由修改单据', body: '不用手敲 JSON！切换上方的样本或直接把表单里的「订单总额」改成 6200、修改「收货城市」，然后点击「▶ 运行双脑审核」。' },
+      { tab: 'sandbox', target: 'tour-audit-trace', title: '第 5 步：看懂左脑 0ms 剪枝与硬算账', body: '这里清楚展示：哪些无关规则被左脑 0ms 剪掉（省下大模型钱）、哪些被 L1 符号直接拦截、哪些算账/查重约束触发。点击「帮我执行这步 →」马上跑一笔给你看！' },
+      { tab: 'flywheel', target: 'tour-flywheel-panel', title: '第 6 步：提交人工纠偏 & 自由编规则', body: '当 AI 判错或漏判时，选一条审核记录（系统会自动反选相反真值），点「提交纠偏并生成提案」；你也可以直接点「+ 新建规则」，点选本体字段标签零拼错写规则！' },
+      { tab: 'flywheel', target: 'tour-proposals-panel', title: '第 7 步：回测、采纳上线并重跑验证', body: '系统会自动剔除订单号防止死记硬背，生成泛化规则提案并沉淀右侧判例库。点「历史回测 → 采纳上线」后，再点「→ 回到审核台重跑验证」即可亲眼看到系统变聪明！' },
     ],
   },
   en: {
@@ -868,6 +882,8 @@ const I18N = {
     btnNewEntity: '+ Entity',
     btnNewRelation: '+ Relation',
     btnNewConstraint: '+ Constraint',
+    btnExportPack: '⬇ Export Pack',
+    btnImportPack: '⬆ Import Pack',
     t1CovLabel: 'AST Coverage:',
     btnAddAlias: '+ Bind Alias',
     t1InspectorTitle: 'Entity, Field, Relation & Constraint Editor',
@@ -971,12 +987,13 @@ const I18N = {
       agent_guardrail: 'Unapproved production tool call should be blocked.',
     },
     tourSteps: [
-      { tab: 'ontology', target: 'tour-onto-graph', title: 'Step 1: Interactive Ontology Blueprint', body: 'This canvas shows entities, directed relations, and hard constraints. Use "+ Entity", "+ Relation", "+ Constraint" to build freely — and click "↺ Reset Demo" anytime to restore!' },
-      { tab: 'ontology', target: 'tour-inspector', title: 'Step 2: Full Field & Alias Editor', body: 'Click any node on the left to inspect & edit its fields, delete unwanted fields/aliases, or add new fields live.' },
-      { tab: 'sandbox', target: 'tour-sandbox-runner', title: 'Step 3: Edit Records via Visual Form', body: 'No manual JSON typing needed! Edit Total Amount or Shipping City in the form and click "▶ Run Dual-Brain Audit".' },
-      { tab: 'sandbox', target: 'tour-audit-trace', title: 'Step 4: Inspect 0ms Pruning & Math Traps', body: 'See irrelevant rules pruned in 0ms, L1 symbolic checks blocking violations with 0 tokens, and deterministic constraints.' },
-      { tab: 'flywheel', target: 'tour-flywheel-panel', title: 'Step 5: Submit Override & Manage Rules', body: 'Pick a run (truth auto-flips to the opposite verdict) and click Submit Override, or click "+ New Rule" with clickable field chips!' },
-      { tab: 'flywheel', target: 'tour-proposals-panel', title: 'Step 6: Backtest, Adopt & Re-Verify', body: 'Identifiers are excluded to prevent overfitting. Backtest → Adopt a proposal, then click "→ Re-Run in Sandbox" to watch the verdict flip!' },
+      { tab: 'ontology', target: 'tour-stepper', title: 'Step 1: 3-Stage Closed-Loop Workflow', body: 'The 01→02→03 bar is the core loop: model entities & constraints in 01 Ontology Workbench, verify 0ms Left-Brain gating in 02 Dual-Brain Sandbox, then submit overrides in 03 Flywheel to evolve rules.' },
+      { tab: 'ontology', target: 'tour-onto-graph', title: 'Step 2: Interactive Ontology Blueprint', body: 'This canvas shows entities, directed relations, and hard constraints. Use "+ Entity", "+ Relation", "+ Constraint", or Export/Import Pack — and click "↺ Reset Demo" anytime to restore!' },
+      { tab: 'ontology', target: 'tour-inspector', title: 'Step 3: Full Field & Alias Editor', body: 'Click any node on the left to inspect & edit its fields, linked rules/constraints, delete unwanted fields/aliases, or add new fields live.' },
+      { tab: 'sandbox', target: 'tour-sandbox-runner', title: 'Step 4: Edit Records via Visual Form', body: 'No manual JSON typing needed! Edit Total Amount or Shipping City in the form and click "▶ Run Dual-Brain Audit".' },
+      { tab: 'sandbox', target: 'tour-audit-trace', title: 'Step 5: Inspect 0ms Pruning & Math Traps', body: 'See irrelevant rules pruned in 0ms, L1 symbolic checks blocking violations with 0 tokens, and deterministic constraints.' },
+      { tab: 'flywheel', target: 'tour-flywheel-panel', title: 'Step 6: Submit Override & Manage Rules', body: 'Pick a run (truth auto-flips to the opposite verdict) and click Submit Override, or click "+ New Rule" with clickable field chips!' },
+      { tab: 'flywheel', target: 'tour-proposals-panel', title: 'Step 7: Backtest, Adopt & Re-Verify', body: 'Identifiers are excluded to prevent overfitting. Backtest → Adopt a proposal, then click "→ Re-Run in Sandbox" to watch the verdict flip!' },
     ],
   },
 };
@@ -1049,26 +1066,54 @@ let TOUR_IDX = -1;
 
 function t(k) { return (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k; }
 function escapeHtml(v) { return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
-function locEntity(n) {
-  const e = DATA_I18N.entities[n];
-  if (e) return LANG === 'zh' ? `${e.zh} (${n})` : n;
-  const ent = STATE && STATE.ontology && STATE.ontology.entities && STATE.ontology.entities[n];
-  const alias = ent && ent.aliases && ent.aliases[0];
-  return (LANG === 'zh' && alias) ? `${alias} (${n})` : n;
-}
+const _CJK_RE = /[\u4e00-\u9fff]/;
 function locEntityShort(n) {
-  const e = DATA_I18N.entities[n];
-  if (e) return e[LANG];
   const ent = STATE && STATE.ontology && STATE.ontology.entities && STATE.ontology.entities[n];
-  const alias = ent && ent.aliases && ent.aliases[0];
-  return (LANG === 'zh' && alias) ? alias : n;
+  const aliases = (ent && ent.aliases) || [];
+  if (LANG === 'zh') {
+    const zhAlias = aliases.find(a => _CJK_RE.test(a)) || aliases[0];
+    if (zhAlias) return zhAlias;
+  } else {
+    const enAlias = aliases.find(a => !_CJK_RE.test(a));
+    if (enAlias) return enAlias;
+  }
+  const e = DATA_I18N.entities[n];
+  return e ? e[LANG] : n;
 }
-function locProp(n) {
-  const p = DATA_I18N.props[n];
-  if (!p) return n;
+function locEntity(n) {
+  const short = locEntityShort(n);
+  return short && short !== n ? `${short} (${n})` : n;
+}
+function findPropDef(propName, entName) {
+  const ents = (STATE && STATE.ontology && STATE.ontology.entities) || {};
+  if (entName && ents[entName] && ents[entName].properties && ents[entName].properties[propName]) {
+    return ents[entName].properties[propName];
+  }
+  for (const ed of Object.values(ents)) {
+    if (ed.properties && ed.properties[propName]) return ed.properties[propName];
+  }
+  return null;
+}
+function locProp(propName, entName) {
+  const propDef = findPropDef(propName, entName);
+  const aliases = (propDef && propDef.aliases) || [];
+  if (LANG === 'zh') {
+    const zhAlias = aliases.find(a => _CJK_RE.test(a)) || aliases[0];
+    if (zhAlias) return zhAlias;
+  } else {
+    const enAlias = aliases.find(a => !_CJK_RE.test(a));
+    if (enAlias) return enAlias;
+  }
+  const p = DATA_I18N.props[propName];
+  if (!p) return propName;
   const dom = STATE && STATE.current_domain;
-  if (dom && p[dom]) return p[dom][LANG] || n;
-  return p[LANG] || n;
+  if (dom && p[dom]) return p[dom][LANG] || propName;
+  return p[LANG] || propName;
+}
+function locRole(r) {
+  if (LANG !== 'zh') return r;
+  const map = { identifier: '主键 · identifier', dimension: '维度 · dimension', metric: '指标 · metric', text: '文本 · text' };
+  return map[r] || r;
 }
 function locRel(n) { const r = DATA_I18N.relations[n]; return r ? r[LANG] : n; }
 function locConstraint(c) {
@@ -1089,7 +1134,31 @@ function setLang(lang) {
   LANG = lang === 'en' ? 'en' : 'zh';
   localStorage.setItem('ontofly_lang', LANG);
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
-  applyStaticI18n();
+  function exportPack() {
+  window.location.href = '/api/pack/export';
+}
+async function importPackFile(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    const res = await api('/api/pack/import', parsed);
+    if (res.error) return alert(res.error);
+    SELECTED_INSPECTOR = { type: 'entity', id: null };
+    ACTIVE_SAMPLE_IDX = 0;
+    LAST_AUDIT = null;
+    LAST_AST = null;
+    document.getElementById('recordInput').value = '';
+    render(res);
+  } catch (e) {
+    alert(t('alertInvalidJson'));
+  } finally {
+    inputEl.value = '';
+  }
+}
+
+applyStaticI18n();
   if (STATE) {
     document.getElementById('precondInput').value = (I18N[LANG].defaultPrecond[STATE.current_domain]) || '';
     document.getElementById('fbReason').value = (I18N[LANG].defaultFbReason[STATE.current_domain]) || '';
@@ -1107,6 +1176,7 @@ function applyStaticI18n() {
     'brandSub', 'domainLabel', 'btnShowCode', 'btnStartTour', 'btnResetDemo',
     'navOntology', 'step1Desc', 'navSandbox', 'step2Desc', 'navFlywheel', 'step3Desc',
     't1GraphTitle', 't1GraphHint', 'btnNewEntity', 'btnNewRelation', 'btnNewConstraint',
+    'btnExportPack', 'btnImportPack',
     't1CovLabel', 'btnAddAlias', 't1InspectorTitle', 'btnToggleAddProp', 't1RawToggle',
     't2CompTitle', 'btnCompile', 't2AstRawToggle', 't2RunnerTitle', 'btnModeForm', 'btnModeJson',
     'btnRunAudit', 't2TraceTitle', 'kpiLblDecision', 'kpiLblSaved', 'kpiLblLatency',
@@ -1288,7 +1358,7 @@ function renderOntologyGraph(onto) {
     chips.forEach((pn, ci) => {
       const chipX = p.x + 10 + ci * 65;
       svg += `<rect x="${chipX}" y="${p.y + 59}" width="61" height="21" rx="6" fill="#050811" stroke="rgba(148,163,184,0.22)" />`;
-      svg += `<text x="${chipX + 30.5}" y="${p.y + 73}" text-anchor="middle" fill="#cbd5e1" font-size="10">${escapeHtml(locProp(pn).slice(0, 5))}</text>`;
+      svg += `<text x="${chipX + 30.5}" y="${p.y + 73}" text-anchor="middle" fill="#cbd5e1" font-size="10">${escapeHtml(locProp(pn, name).slice(0, 5))}</text>`;
     });
     svg += `</g>`;
   });
@@ -1357,6 +1427,10 @@ function renderInspector(state) {
 
   const kindBadge = ent.is_collection ? `<span class="badge b-info">${escapeHtml(t('collectionBadge'))}</span>` : `<span class="badge b-pass">${escapeHtml(t('scalarBadge'))}</span>`;
   const boundRules = getBoundRulesForEntity(entName, state.rules);
+  const boundConstraints = (constraints || []).filter(c => {
+    const cfg = c.config || {};
+    return cfg.entity === entName || cfg.left_entity === entName || cfg.right_entity === entName;
+  });
 
   let html = `
     <div class="subcard" style="margin-bottom:9px;">
@@ -1371,6 +1445,10 @@ function renderInspector(state) {
         <span class="muted">${LANG === 'zh' ? '关联规则:' : 'Rules:'}</span>
         ${boundRules.length ? boundRules.map(r => `<span class="badge b-info">${escapeHtml(r.id)}</span>`).join('') : `<span class="muted">${escapeHtml(t('noneText'))}</span>`}
       </div>
+      <div class="prop-chips" style="margin-top:4px;">
+        <span class="muted">${LANG === 'zh' ? '关联约束:' : 'Constraints:'}</span>
+        ${boundConstraints.length ? boundConstraints.map(c => `<span class="badge b-warn clickable" onclick="selectConstraints()">⚡ ${escapeHtml(c.id)}</span>`).join('') : `<span class="muted">${escapeHtml(t('noneText'))}</span>`}
+      </div>
     </div>`;
 
   for (const [pName, prop] of Object.entries(ent.properties || {})) {
@@ -1379,12 +1457,14 @@ function renderInspector(state) {
     ).join('');
     const roleStr = prop.role || 'dimension';
     const reqBadge = prop.required ? `<span class="badge b-fail">required</span>` : '';
+    const displayLabel = locProp(pName, entName);
+    const subCode = displayLabel !== pName ? ` <span class="muted">${escapeHtml(pName)}</span>` : '';
     html += `
       <div class="prop-card">
         <div class="prop-top">
-          <div><strong>${escapeHtml(locProp(pName))}</strong> <span class="muted">${escapeHtml(pName)}</span></div>
+          <div><strong>${escapeHtml(displayLabel)}</strong>${subCode}</div>
           <div class="row" style="margin-bottom:0; gap:5px;">
-            <span class="badge ${roleBadgeClass(roleStr)}">${escapeHtml(roleStr)}</span>
+            <span class="badge ${roleBadgeClass(roleStr)}">${escapeHtml(locRole(roleStr))}</span>
             ${reqBadge}
             <span class="badge b-info">${escapeHtml(prop.type)}</span>
             <button class="mini-btn" onclick="openPropModal('${escapeHtml(entName)}','${escapeHtml(pName)}')">${LANG === 'zh' ? '编辑' : 'Edit'}</button>
@@ -1522,7 +1602,7 @@ function renderAstVisual(res) {
   const leaves = res.leaves || [];
   document.getElementById('astVisual').innerHTML = leaves.length
     ? `<div class="row" style="margin-top:5px;">` + leaves.map(l =>
-        l.mapped ? `<span class="badge b-pass">${escapeHtml(l.raw_phrase)} → ${escapeHtml(locEntityShort(l.entity))}.${escapeHtml(locProp(l.prop))} ${escapeHtml(l.op)} ${escapeHtml(l.value)}</span>`
+        l.mapped ? `<span class="badge b-pass">${escapeHtml(l.raw_phrase)} → ${escapeHtml(locEntityShort(l.entity))}.${escapeHtml(locProp(l.prop, l.entity))} ${escapeHtml(l.op)} ${escapeHtml(l.value)}</span>`
                  : `<span class="badge b-warn">${escapeHtml(l.raw_phrase)} → UNKNOWN</span>`
       ).join('') + `</div>`
     : `<div class="muted">${escapeHtml(t('noneText'))}</div>`;
@@ -1613,7 +1693,10 @@ function positionSpotlight() {
   let left = rect.right + 14;
   let top = rect.top + 12;
   if (left + pw > window.innerWidth - 12) left = rect.left - pw - 14;
-  if (left < 12) { left = Math.max(12, Math.min(window.innerWidth - pw - 12, rect.left + 12)); top = rect.bottom + 12; }
+  if (left < 12) {
+    left = Math.max(12, Math.min(window.innerWidth - pw - 12, rect.left + (rect.width - pw) / 2));
+    top = rect.bottom + 12;
+  }
   if (top + ph > window.innerHeight - 12) top = Math.max(12, window.innerHeight - ph - 12);
   pop.style.left = left + 'px';
   pop.style.top = top + 'px';
@@ -1627,15 +1710,15 @@ window.addEventListener('resize', () => {
 
 async function runSpotlightAuto() {
   if (!STATE) await refresh();
-  if (TOUR_IDX === 0 || TOUR_IDX === 1) { nextSpotlightStep(); return; }
-  if (TOUR_IDX === 2) {
+  if (TOUR_IDX === 0 || TOUR_IDX === 1 || TOUR_IDX === 2) { nextSpotlightStep(); return; }
+  if (TOUR_IDX === 3) {
     loadSample(STATE.sample_records.length >= 2 ? 1 : 0);
     await runAudit();
     nextSpotlightStep();
     return;
   }
-  if (TOUR_IDX === 3) { nextSpotlightStep(); return; }
-  if (TOUR_IDX === 4) {
+  if (TOUR_IDX === 4) { nextSpotlightStep(); return; }
+  if (TOUR_IDX === 5) {
     if (!STATE.runs.length) { loadSample(0); await runAudit(); }
     showTab('flywheel');
     autoFlipTruth();
@@ -1643,7 +1726,7 @@ async function runSpotlightAuto() {
     nextSpotlightStep();
     return;
   }
-  if (TOUR_IDX === 5) {
+  if (TOUR_IDX === 6) {
     const pending = (STATE.proposals || []).find(p => p.status !== 'ADOPTED');
     if (pending) {
       if (pending.kind !== 'DISTILL_TO_SYMBOLIC') await backtest(pending.proposal_id);
@@ -1739,8 +1822,13 @@ async function removeRelation(name, source_entity, target_entity) {
 }
 function openConstraintModal() {
   const names = Object.keys((STATE && STATE.ontology && STATE.ontology.entities) || {});
-  document.getElementById('cmEnt').innerHTML = names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(locEntity(n))}</option>`).join('');
+  const opts = names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(locEntity(n))}</option>`).join('');
+  document.getElementById('cmEnt').innerHTML = opts;
+  document.getElementById('cmEnt2').innerHTML = opts;
+  if (names.length > 1) document.getElementById('cmEnt2').selectedIndex = 1;
   populateConstraintProps();
+  populateConstraintProps2();
+  toggleConstraintKindFields();
   document.getElementById('cmName').value = '';
   document.getElementById('cmMsg').value = '';
   document.getElementById('cmErr').textContent = '';
@@ -1749,7 +1837,20 @@ function openConstraintModal() {
 function populateConstraintProps() {
   const ent = document.getElementById('cmEnt').value;
   const props = Object.keys((STATE && STATE.ontology.entities[ent] && STATE.ontology.entities[ent].properties) || {});
-  document.getElementById('cmProp').innerHTML = props.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(locProp(p))} (${escapeHtml(p)})</option>`).join('');
+  document.getElementById('cmProp').innerHTML = props.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(locProp(p, ent))} (${escapeHtml(p)})</option>`).join('');
+}
+function populateConstraintProps2() {
+  const ent = document.getElementById('cmEnt2').value;
+  const props = Object.keys((STATE && STATE.ontology.entities[ent] && STATE.ontology.entities[ent].properties) || {});
+  document.getElementById('cmProp2').innerHTML = props.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(locProp(p, ent))} (${escapeHtml(p)})</option>`).join('');
+}
+function toggleConstraintKindFields() {
+  const kind = document.getElementById('cmKind').value;
+  const isPair = kind === 'sum_equals' || kind === 'field_compare';
+  document.getElementById('cmPairWrap').classList.toggle('hidden', !isPair);
+  document.getElementById('cmOpWrap').classList.toggle('hidden', kind !== 'field_compare');
+  document.getElementById('cmTolWrap').classList.toggle('hidden', kind !== 'sum_equals');
+  document.getElementById('cmLimitWrap').classList.toggle('hidden', isPair || kind === 'unique_field');
 }
 async function saveConstraintModal() {
   const kind = document.getElementById('cmKind').value;
@@ -1758,7 +1859,30 @@ async function saveConstraintModal() {
   const limit = Number(document.getElementById('cmLimit').value || 0);
   const name = document.getElementById('cmName').value.trim() || `${kind}:${entity}.${prop}`;
   const message = document.getElementById('cmMsg').value.trim() || name;
-  const config = kind === 'unique_field' ? { entity, prop } : (kind === 'count_max' ? { entity, limit } : { entity, prop, limit });
+  let config;
+  if (kind === 'sum_equals') {
+    config = {
+      left_entity: entity,
+      left_prop: prop,
+      right_entity: document.getElementById('cmEnt2').value,
+      right_prop: document.getElementById('cmProp2').value,
+      tolerance: Number(document.getElementById('cmTol').value || 0.02),
+    };
+  } else if (kind === 'field_compare') {
+    config = {
+      left_entity: entity,
+      left_prop: prop,
+      op: document.getElementById('cmOp').value,
+      right_entity: document.getElementById('cmEnt2').value,
+      right_prop: document.getElementById('cmProp2').value,
+    };
+  } else if (kind === 'unique_field') {
+    config = { entity, prop };
+  } else if (kind === 'count_max') {
+    config = { entity, limit };
+  } else {
+    config = { entity, prop, limit };
+  }
   const res = await api('/api/ontology/constraint/add', { name, kind, config, message });
   if (res.error) { document.getElementById('cmErr').textContent = res.error; return; }
   closeModal('constraintModal');
@@ -1847,12 +1971,12 @@ function renderRecordForm() {
         let val = bucket[pName];
         if (val === undefined && obj[pName] !== undefined) val = obj[pName];
         if (pDef.type === 'boolean') {
-          html += `<div class="form-item"><label>${escapeHtml(locProp(pName))}</label>
+          html += `<div class="form-item"><label>${escapeHtml(locProp(pName, entName))}</label>
             <select onchange="updateScalarFormField('${escapeHtml(entName)}','${escapeHtml(pName)}',this.value,'boolean')">
               <option value="false" ${val !== true ? 'selected' : ''}>false</option><option value="true" ${val === true ? 'selected' : ''}>true</option>
             </select></div>`;
         } else {
-          html += `<div class="form-item"><label>${escapeHtml(locProp(pName))}</label>
+          html += `<div class="form-item"><label>${escapeHtml(locProp(pName, entName))}</label>
             <input type="${pDef.type === 'number' ? 'number' : 'text'}" value="${escapeHtml(val ?? '')}" oninput="updateScalarFormField('${escapeHtml(entName)}','${escapeHtml(pName)}',this.value,'${escapeHtml(pDef.type)}')" /></div>`;
         }
       }
@@ -1863,7 +1987,7 @@ function renderRecordForm() {
       const propNames = Object.keys(props);
       html += `<div class="subcard"><div class="subcard-head"><strong>${escapeHtml(locEntity(entName))}</strong>
         <button class="mini-btn" onclick="addCollRow('${escapeHtml(entName)}')">+ ${LANG === 'zh' ? '添加一行' : 'Add Row'}</button></div>
-        <table class="coll-table"><thead><tr>${propNames.map(pn => `<th>${escapeHtml(locProp(pn))}</th>`).join('')}<th></th></tr></thead><tbody>`;
+        <table class="coll-table"><thead><tr>${propNames.map(pn => `<th>${escapeHtml(locProp(pn, entName))}</th>`).join('')}<th></th></tr></thead><tbody>`;
       rows.forEach((row, rIdx) => {
         html += `<tr>${propNames.map(pn => `<td><input type="${props[pn].type === 'number' ? 'number' : 'text'}" value="${escapeHtml(row[pn] ?? '')}" oninput="updateCollFormField('${escapeHtml(entName)}',${rIdx},'${escapeHtml(pn)}',this.value,'${escapeHtml(props[pn].type)}')" /></td>`).join('')}
           <td><button class="mini-btn danger-btn" onclick="removeCollRow('${escapeHtml(entName)}',${rIdx})">✕</button></td></tr>`;
@@ -2053,6 +2177,30 @@ function switchCodeTab(tab) {
 }
 async function copyCodeSnippet() {
   try { await navigator.clipboard.writeText(document.getElementById('codeModalPre').textContent); document.getElementById('btnCodeCopy').textContent = t('btnCodeCopied'); setTimeout(() => { document.getElementById('btnCodeCopy').textContent = t('btnCodeCopy'); }, 1500); } catch (e) {}
+}
+
+function exportPack() {
+  window.location.href = '/api/pack/export';
+}
+async function importPackFile(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    const res = await api('/api/pack/import', parsed);
+    if (res.error) return alert(res.error);
+    SELECTED_INSPECTOR = { type: 'entity', id: null };
+    ACTIVE_SAMPLE_IDX = 0;
+    LAST_AUDIT = null;
+    LAST_AST = null;
+    document.getElementById('recordInput').value = '';
+    render(res);
+  } catch (e) {
+    alert(t('alertInvalidJson'));
+  } finally {
+    inputEl.value = '';
+  }
 }
 
 applyStaticI18n();

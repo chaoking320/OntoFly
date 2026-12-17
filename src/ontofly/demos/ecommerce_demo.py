@@ -181,6 +181,15 @@ def get_ecommerce_demo() -> dict[str, Any]:
             body="New user order over 1000 requires identity verification.",
             severity="FAIL",
         ),
+        Rule(
+            id="R_EC_05",
+            name="Ultra-high-value order risk review (L2 Semantic)",
+            domain="ecommerce",
+            precondition="订单总额 > 10000",
+            check="",
+            body="Orders above 10000 require manual approval or written risk justification.",
+            severity="WARN",
+        ),
     ]
 
     records = [
@@ -287,11 +296,79 @@ def get_ecommerce_demo() -> dict[str, Any]:
         missed_rule_hint="",
     )
 
+    distillation_samples = [
+        (
+            {
+                "record_id": "ORD-D1",
+                "order": {
+                    "order_id": "ORD-D1",
+                    "total_amount": 12000,
+                    "user_type": "returning",
+                    "shipping_city": "Shanghai",
+                    "reg_city": "Shanghai",
+                    "has_manual_approval": True,
+                    "id_verified": True,
+                },
+                "items": [{"sku_id": "SKU-D1", "subtotal": 12000}],
+            },
+            "PASS",
+        ),
+        (
+            {
+                "record_id": "ORD-D2",
+                "order": {
+                    "order_id": "ORD-D2",
+                    "total_amount": 15000,
+                    "user_type": "returning",
+                    "shipping_city": "Beijing",
+                    "reg_city": "Beijing",
+                    "has_manual_approval": True,
+                    "id_verified": True,
+                },
+                "items": [{"sku_id": "SKU-D2", "subtotal": 15000}],
+            },
+            "PASS",
+        ),
+        (
+            {
+                "record_id": "ORD-D3",
+                "order": {
+                    "order_id": "ORD-D3",
+                    "total_amount": 13500,
+                    "user_type": "returning",
+                    "shipping_city": "Shanghai",
+                    "reg_city": "Shanghai",
+                    "has_manual_approval": False,
+                    "id_verified": True,
+                },
+                "items": [{"sku_id": "SKU-D3", "subtotal": 13500}],
+            },
+            "FAIL",
+        ),
+        (
+            {
+                "record_id": "ORD-D4",
+                "order": {
+                    "order_id": "ORD-D4",
+                    "total_amount": 18000,
+                    "user_type": "returning",
+                    "shipping_city": "Shenzhen",
+                    "reg_city": "Shenzhen",
+                    "has_manual_approval": False,
+                    "id_verified": True,
+                },
+                "items": [{"sku_id": "SKU-D4", "subtotal": 18000}],
+            },
+            "FAIL",
+        ),
+    ]
+
     return {
         "domain": "ecommerce",
         "ontology": ontology,
         "rules": rules,
         "records": records,
         "labeled_truths": labeled_truths,
+        "distillation_samples": distillation_samples,
         "feedback_sample": feedback_sample,
     }

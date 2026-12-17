@@ -111,3 +111,62 @@ def test_studio_static_i18n_keys_complete():
     missing_en = [k for k in ids if not re.search(rf"\b{re.escape(k)}\s*:", en_block)]
     assert missing_zh == [], f"Missing keys in I18N.zh: {missing_zh}"
     assert missing_en == [], f"Missing keys in I18N.en: {missing_en}"
+    assert "id=\"tour-stepper\"" in src
+    assert "function findPropDef(" in src
+
+
+def test_studio_pack_export_import_and_ecommerce_distillation():
+    server = create_studio_server(host="127.0.0.1", port=0, initial_domain="ecommerce")
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        base = f"http://127.0.0.1:{port}"
+
+        def _post(path: str, payload: dict[str, Any]) -> dict[str, Any]:
+            req = urllib.request.Request(
+                f"{base}{path}",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+
+        # 1. Default ecommerce domain should distill L2 rule R_EC_05
+        dist_res = _post("/api/flywheel/distill", {})
+        assert any(p["target_rule_id"] == "R_EC_05" and p["kind"] == "DISTILL_TO_SYMBOLIC" for p in dist_res["created"])
+
+        # 2. Export pack JSON
+        with urllib.request.urlopen(f"{base}/api/pack/export") as resp:
+            assert "attachment;" in (resp.headers.get("Content-Disposition") or "")
+            exported = json.loads(resp.read().decode("utf-8"))
+        assert exported["domain"] == "ecommerce"
+        assert "Order" in exported["ontology"]["entities"]
+
+        # 3. Modify exported pack as custom domain & import back
+        exported["domain"] = "custom_pack_test"
+        exported["ontology"]["domain"] = "custom_pack_test"
+        exported["ontology"]["entities"]["Customer"] = {
+            "name": "Customer",
+            "aliases": ["客户"],
+            "is_collection": False,
+            "source_keys": ["customer"],
+            "properties": {
+                "code": {
+                    "name": "code",
+                    "type": "string",
+                    "aliases": ["客户编码"],
+                    "value_aliases": {},
+                    "source_keys": ["code"],
+                    "required": False,
+                    "role": "text",
+                }
+            },
+        }
+        snap = _post("/api/pack/import", exported)
+        assert snap["current_domain"] == "custom_pack_test"
+        assert "Customer" in snap["ontology"]["entities"]
+    finally:
+        server.shutdown()
+        server.server_close()

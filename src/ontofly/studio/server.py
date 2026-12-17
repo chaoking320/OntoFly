@@ -6,6 +6,7 @@ import ipaddress
 import json
 import logging
 import os
+import re
 import threading
 import uuid
 from http import HTTPStatus
@@ -26,7 +27,7 @@ from ..core.binding import BindingIndex
 from ..core.dual_brain import AuditRunResult, DualBrainEngine, Rule
 from ..core.fact_graph import FactExtractor
 from ..core.flywheel import FlywheelLoop, GroundTruthFeedback, RuleProposal, compute_diff_tag
-from ..core.ontology import ConstraintDef, EntityDef, PropertyDef, RelationDef
+from ..core.ontology import ConstraintDef, EntityDef, Ontology, PropertyDef, RelationDef
 from ..core.pack import load_domain_pack
 from ..demos import get_ecommerce_demo, get_expense_demo, get_workorder_demo
 
@@ -636,6 +637,78 @@ class StudioState:
             self.storage.save_proposal(self.current_domain, prop)
         return self.get_snapshot()
 
+    def export_pack(self) -> tuple[str, dict[str, Any]]:
+        """Serialize current domain ontology, rules, sample records, and labeled truths."""
+        with self._lock:
+            d = self.domains[self.current_domain]
+            safe_dom = re.sub(r"[^A-Za-z0-9_.-]+", "_", self.current_domain).strip("_") or "domain"
+            payload = {
+                "domain": self.current_domain,
+                "ontology": d["ontology"].to_dict(),
+                "rules": [
+                    {
+                        "id": r.id,
+                        "name": r.name,
+                        "domain": r.domain,
+                        "precondition": r.precondition,
+                        "check": r.check,
+                        "body": r.body,
+                        "severity": r.severity,
+                        "enabled": r.enabled,
+                        "version": r.version,
+                    }
+                    for r in d["rules"]
+                ],
+                "records": list(d.get("records", [])),
+                "labeled_truths": dict(d.get("labeled_truths", {})),
+            }
+            return f"{safe_dom}_pack.json", payload
+
+    def import_pack(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Validate and load a JSON domain pack into StudioState."""
+        if not isinstance(data, dict):
+            raise ValueError("Domain pack must be a JSON object.")
+        raw_onto = data.get("ontology")
+        if not isinstance(raw_onto, dict) or not raw_onto.get("entities"):
+            raise ValueError("Domain pack must include a non-empty 'ontology.entities' object.")
+
+        onto_data = dict(raw_onto)
+        domain = str(data.get("domain") or onto_data.get("domain") or "").strip()
+        if not domain:
+            raise ValueError("Domain pack must specify a non-empty 'domain' name.")
+        onto_data["domain"] = domain
+        ontology = Ontology.from_dict(onto_data)
+
+        rules: list[Rule] = []
+        for item in data.get("rules", []):
+            if not isinstance(item, dict):
+                raise ValueError("Each rule in domain pack must be an object.")
+            rules.append(
+                Rule(
+                    id=str(item["id"]),
+                    name=str(item["name"]),
+                    domain=str(item.get("domain") or domain),
+                    precondition=str(item.get("precondition", "")),
+                    check=str(item.get("check", "")),
+                    body=str(item.get("body", "")),
+                    severity=str(item.get("severity", "FAIL")),
+                    enabled=bool(item.get("enabled", True)),
+                    version=int(item.get("version", 1)),
+                )
+            )
+
+        pack_dict = {
+            "domain": domain,
+            "ontology": ontology,
+            "rules": rules,
+            "records": list(data.get("records", [])),
+            "labeled_truths": {str(k): str(v) for k, v in dict(data.get("labeled_truths", {})).items()},
+        }
+        with self._lock:
+            self._register_domain_data(pack_dict)
+            self.current_domain = domain
+        return self.get_snapshot()
+
 
 def create_studio_server(
     host: str = "127.0.0.1",
@@ -709,6 +782,17 @@ def create_studio_server(
                 return
             if self.path == "/api/state":
                 self._send_json(state.get_snapshot())
+                return
+            if self.path == "/api/pack/export":
+                filename, payload = state.export_pack()
+                body = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+                self.send_header("Content-Length", str(len(body)))
+                self._send_security_headers(no_store=True)
+                self.end_headers()
+                self.wfile.write(body)
                 return
             self._send_json({"error": "Not found"}, status=HTTPStatus.NOT_FOUND)
 
@@ -805,6 +889,8 @@ def create_studio_server(
                     self._send_json(state.backtest_proposal(body["proposal_id"]))
                 elif self.path == "/api/proposals/adopt":
                     self._send_json(state.adopt_proposal(body["proposal_id"]))
+                elif self.path == "/api/pack/import":
+                    self._send_json(state.import_pack(body))
                 else:
                     self._send_json({"error": "Not found"}, status=HTTPStatus.NOT_FOUND)
             except _PayloadTooLargeError as exc:
