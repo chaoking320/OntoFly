@@ -1,5 +1,6 @@
 """Built-in standalone adapters and official RAGFlow adapter."""
 
+from .postgres_adapter import PostgresStorageAdapter
 from .ragflow_adapter import (
     RAGFlowLLMAdapter,
     RAGFlowLockAdapter,
@@ -7,6 +8,7 @@ from .ragflow_adapter import (
     RAGFlowSearchAdapter,
     build_ragflow_engine,
 )
+from .redis_adapter import RedisLockAdapter
 from .standalone import (
     DemoMockLLMAdapter,
     HeuristicLLMAdapter,
@@ -26,10 +28,12 @@ __all__ = [
     "LLMInvocationError",
     "OpenAICompatLLMAdapter",
     "PlainTextParserAdapter",
+    "PostgresStorageAdapter",
     "RAGFlowLLMAdapter",
     "RAGFlowLockAdapter",
     "RAGFlowParserAdapter",
     "RAGFlowSearchAdapter",
+    "RedisLockAdapter",
     "SQLiteStorageAdapter",
     "SymbolicOnlyLLMAdapter",
     "ThreadLockAdapter",

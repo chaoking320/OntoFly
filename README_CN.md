@@ -176,12 +176,29 @@ curl -s -X POST http://127.0.0.1:8765/api/compile \
 
 ---
 
+### 可选生产级插件（`ontofly[redis,postgres]`）
+核心 SDK 保持零外部依赖；需要分布式高并发写锁与 PostgreSQL 持久化时按需安装：
+
+```bash
+pip install "ontofly[prod]"  # 安装 redis>=5.0 与 psycopg[binary]>=3.1
+```
+
+```python
+from ontofly.adapters import PostgresStorageAdapter, RedisLockAdapter
+
+storage = PostgresStorageAdapter(dsn="postgresql://user:pass@localhost:5432/ontofly")
+lock = RedisLockAdapter(url="redis://localhost:6379/0")
+```
+
+---
+
 ## 路线图（Roadmap）
 
 - [x] **v0.1**：轻本体、三值 AST 左脑、双脑引擎、真值飞轮、Studio UI、RAGFlow 适配器
 - [x] **v0.2**：支持括号嵌套的递归下降 AST、L1 符号直出（`0ms / 0 Token`）、带误杀回归检测的回测、JSON 领域包（含 `agent_guardrail` 案例）、`benchmark` CLI
 - [x] **v0.3**：零依赖 **MCP stdio Server（`ontofly mcp`）**、**Dockerfile & Docker Compose 一键部署**、Obsidian 蓝图本体图谱 UI、5 步交互式新手引导、全量中英双语数据本地化
-- [ ] **v0.4**：支持 AST 跨字段算术表达式（如 `住宿费 > 天数 * 500`）、YAML 原生领域包、飞轮自动提议本体别名补全
+- [x] **v0.4**：增强型安全 DSL（字段互比、四则运算、`SUM/COUNT/MAX/MIN`、`IN`）、自动 `required` 校验、`SymbolicOnlyLLMAdapter` / `FAIL_CLOSED` 安全边界、SQLite WAL 并发、异步 `aaudit()`、四层知识飞轮内核、电商订单风控场景
+- [x] **v0.5**：官方可选生产插件（`ontofly[redis,postgres]` — `RedisLockAdapter` 与 `PostgresStorageAdapter`）、Studio 四层知识飞轮控制台（L2 批量对比挖掘、L3 L2→L1 符号蒸馏、L4 判例记忆库）、页面内实时 LLM 模式/Key 配置弹窗
 
 ---
 

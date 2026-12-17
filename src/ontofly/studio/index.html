@@ -460,6 +460,33 @@
     0%, 100% { box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45), 0 0 22px rgba(56, 189, 248, 0.22); }
     50% { box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.50), 0 0 32px rgba(56, 189, 248, 0.38); }
   }
+
+  /* Role & Distill Badges + LLM Config Modal */
+  .b-role-id { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.26); }
+  .b-role-metric { background: rgba(56, 189, 248, 0.14); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.26); }
+  .b-role-dim { background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.26); }
+  .b-role-text { background: rgba(129, 140, 248, 0.14); color: #a5b4fc; border: 1px solid rgba(129, 140, 248, 0.26); }
+  .distill-card {
+    border-color: rgba(16, 185, 129, 0.45) !important;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(56, 189, 248, 0.06)) !important;
+  }
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 90;
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-card {
+    width: 100%; max-width: 460px;
+    background: #0b1120;
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  }
+  .form-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
+  .form-field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .form-field input, .form-field select { width: 100%; }
 </style>
 </head>
 <body>
@@ -504,7 +531,7 @@
     <div>
       <div class="brand-name">
         OntoFly Studio
-        <span class="badge b-pass" id="llmModeBadge"><span class="live-dot"></span> <span id="llmModeText">-</span></span>
+        <span class="badge b-pass clickable" id="llmModeBadge" onclick="openLlmModal()" title="Click to configure LLM mode / API key"><span class="live-dot"></span> <span id="llmModeText">-</span> ⚙</span>
       </div>
       <div class="brand-sub" id="brandSub">神经符号知识飞轮中间件 · 零外部依赖</div>
     </div>
@@ -667,13 +694,43 @@
     </div>
   </section>
 
-  <!-- TAB 3: GROUND-TRUTH FLYWHEEL -->
+  <!-- TAB 3: 4-LAYER KNOWLEDGE FLYWHEEL -->
   <section id="tab-flywheel" class="flywheel-grid hidden">
     <div class="loop-strip">
-      <div class="loop-node"><strong id="fwLoop1">01 人机对账 Diff</strong><span class="muted" id="fwLoop1Desc">对比 AI 裁决与人工终审真值</span></div>
-      <div class="loop-node"><strong id="fwLoop2">02 挖掘规则提案</strong><span class="muted" id="fwLoop2Desc">基于 FactGraph 真实字段生成草稿</span></div>
-      <div class="loop-node"><strong id="fwLoop3">03 历史回归回测</strong><span class="muted" id="fwLoop3Desc">校验命中率与潜在误杀回归数</span></div>
-      <div class="loop-node"><strong id="fwLoop4">04 一键采纳上线</strong><span class="muted" id="fwLoop4Desc">热更新规则库并重编译 AST</span></div>
+      <div class="loop-node">
+        <div class="subcard-head" style="margin-bottom:3px;">
+          <strong id="fwLoop1">L1 词表进化</strong>
+          <span class="badge b-info" id="fwStatL1">0</span>
+        </div>
+        <span class="muted" id="fwLoop1Desc">捕捉未映射词与别名热补丁</span>
+      </div>
+      <div class="loop-node">
+        <div class="subcard-head" style="margin-bottom:3px;">
+          <strong id="fwLoop2">L2 对比式挖掘</strong>
+          <span class="badge b-info" id="fwStatL2">0</span>
+        </div>
+        <div class="muted" id="fwLoop2Desc">剔除主键，正反样本对比挖掘</div>
+        <div style="margin-top:6px;">
+          <button class="mini-btn" id="btnBatchEvolve" onclick="runBatchEvolve()">⚡ 批量对比挖掘</button>
+        </div>
+      </div>
+      <div class="loop-node" style="border-color: rgba(16, 185, 129, 0.35);">
+        <div class="subcard-head" style="margin-bottom:3px;">
+          <strong id="fwLoop3" style="color:#34d399;">L3 语义→符号蒸馏</strong>
+          <span class="badge b-pass" id="fwStatL3">0</span>
+        </div>
+        <div class="muted" id="fwLoop3Desc">将 L2 规则编译为 0ms L1 规则</div>
+        <div style="margin-top:6px;">
+          <button class="mini-btn" style="background:rgba(16,185,129,0.18); border-color:rgba(16,185,129,0.45); color:#34d399;" id="btnRunDistill" onclick="runDistillation()">✨ 扫描 L2→L1 蒸馏</button>
+        </div>
+      </div>
+      <div class="loop-node">
+        <div class="subcard-head" style="margin-bottom:3px;">
+          <strong id="fwLoop4" style="color:#a5b4fc;">L4 判例记忆</strong>
+          <span class="badge b-role-text" id="fwStatL4">0</span>
+        </div>
+        <span class="muted" id="fwLoop4Desc">沉淀人工终审判例并注入右脑</span>
+      </div>
     </div>
 
     <div class="card" id="tour-flywheel-panel">
@@ -699,10 +756,49 @@
 
     <div class="card">
       <h3 id="t3PropTitle">飞轮规则提案与历史回测</h3>
-      <div id="proposalsOut" class="muted">暂无提案。请先在“双脑审核沙箱”运行一次审核，再在此提交不同的人工真值。</div>
+      <div id="proposalsOut" class="muted">暂无提案。请先在“双脑审核沙箱”运行一次审核，再在此提交不同的人工真值；或点击上方「✨ 扫描 L2→L1 蒸馏」。</div>
+      <h3 style="margin-top:16px;" id="t3PrecTitle">L4 判例记忆库（Precedent Memory）</h3>
+      <div id="precedentsOut" class="muted">暂无判例。每次人工终审推翻 AI 结论都会自动沉淀为非主键判例，并在后续右脑审核中召回。</div>
     </div>
   </section>
 </main>
+
+<!-- Live LLM Configuration Modal -->
+<div id="llmModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeLlmModal()">
+  <div class="modal-card">
+    <h3 style="margin:0 0 12px; display:flex; justify-content:space-between; align-items:center;">
+      <span id="llmModalTitle">⚙ 配置推理大脑模式 (LLM Config)</span>
+      <button class="mini-btn" onclick="closeLlmModal()">✕</button>
+    </h3>
+    <div class="form-field">
+      <label id="llmModeLbl">运行模式 (Mode)</label>
+      <select id="cfgLlmMode" onchange="toggleLlmFields()">
+        <option value="demo_stub">Demo Stub (离线演示模式)</option>
+        <option value="symbolic_only">Pure Symbolic (纯符号模式 · 无 Key 标 NEEDS_REVIEW)</option>
+        <option value="openai_compat">OpenAI Compatible LLM (生产真实大模型)</option>
+      </select>
+    </div>
+    <div id="openaiFieldsWrap">
+      <div class="form-field">
+        <label id="llmBaseLbl">Base URL</label>
+        <input id="cfgBaseUrl" placeholder="https://api.openai.com/v1" />
+      </div>
+      <div class="form-field">
+        <label id="llmModelLbl">Model</label>
+        <input id="cfgModel" placeholder="gpt-4o-mini" />
+      </div>
+      <div class="form-field">
+        <label id="llmKeyLbl">API Key (仅驻留当前会话内存，绝不回传前端)</label>
+        <input id="cfgApiKey" type="password" placeholder="sk-..." autocomplete="off" />
+      </div>
+    </div>
+    <div id="llmModalErr" class="muted" style="color:#fb7185; margin-bottom:8px;"></div>
+    <div class="row" style="justify-content:flex-end; margin-bottom:0;">
+      <button class="secondary" id="btnLlmCancel" onclick="closeLlmModal()">取消</button>
+      <button id="btnLlmSave" onclick="saveLlmConfig()">保存并切换</button>
+    </div>
+  </div>
+</div>
 
 <script>
 const I18N = {
@@ -710,12 +806,14 @@ const I18N = {
     brandSub: '神经符号知识飞轮中间件 · 零外部依赖',
     btnStartTour: '🧭 新手引导',
     btnResetDemo: '重置演示',
-    llmHeuristic: '启发式零Key模式',
-    llmOpenAI: 'OpenAI LLM 模式',
+    llmHeuristic: 'Demo Stub 演示模式',
+    llmSymbolic: 'Pure Symbolic 纯符号模式',
+    llmOpenAI: 'OpenAI LLM 生产模式',
     domainLabel: '业务场景:',
     domains: {
       expense: '差旅报销审核 (expense)',
       workorder: '设备维修工单 (workorder)',
+      ecommerce: '电商订单风控 (ecommerce)',
       agent_guardrail: 'AI Agent 工具护栏 (agent_guardrail)',
     },
     navOntology: '轻本体工作台',
@@ -776,14 +874,16 @@ const I18N = {
     semanticBadge: '语义规则',
     checkLabel: 'L1 校验',
     noneText: '无',
-    fwLoop1: '01 人机对账 Diff',
-    fwLoop1Desc: '对比 AI 裁决与人工终审真值',
-    fwLoop2: '02 挖掘规则提案',
-    fwLoop2Desc: '基于 FactGraph 真实字段生成草稿',
-    fwLoop3: '03 历史回归回测',
-    fwLoop3Desc: '校验命中率与潜在误杀回归数',
-    fwLoop4: '04 一键采纳上线',
-    fwLoop4Desc: '热更新规则库并重编译 AST',
+    fwLoop1: 'L1 词表进化',
+    fwLoop1Desc: '捕捉未映射词与别名热补丁',
+    fwLoop2: 'L2 对比式挖掘',
+    fwLoop2Desc: '剔除主键，正反样本对比挖掘',
+    fwLoop3: 'L3 语义→符号蒸馏',
+    fwLoop3Desc: '将 L2 规则编译为 0ms L1 规则',
+    fwLoop4: 'L4 判例记忆',
+    fwLoop4Desc: '沉淀人工终审判例并注入右脑',
+    btnBatchEvolve: '⚡ 批量对比挖掘',
+    btnRunDistill: '✨ 扫描 L2→L1 蒸馏',
     t3FbTitle: '提交业务真值反馈（驱动飞轮）',
     optTruthFail: '人工真值: FAIL (不通过)',
     optTruthPass: '人工真值: PASS (通过)',
@@ -792,7 +892,19 @@ const I18N = {
     t3ActiveRulesLabel: '当前生效规则',
     t3RulesRawToggle: '查看规则原始 JSON',
     t3PropTitle: '飞轮规则提案与历史回测',
-    t3PropEmpty: '暂无提案。请先在“双脑审核沙箱”运行一次审核，再在此提交不同的人工真值。',
+    t3PropEmpty: '暂无提案。请先在“双脑审核沙箱”运行一次审核，再在此提交不同的人工真值；或点击上方「✨ 扫描 L2→L1 蒸馏」。',
+    t3PrecTitle: 'L4 判例记忆库（Precedent Memory）',
+    t3PrecEmpty: '暂无判例。每次人工终审推翻 AI 结论都会自动沉淀为非主键判例，并在后续右脑审核中召回。',
+    btnAdoptDistill: '采纳下沉至左脑 (0ms)',
+    llmModalTitle: '⚙ 配置推理大脑模式 (LLM Config)',
+    llmModeLbl: '运行模式 (Mode)',
+    llmBaseLbl: 'Base URL',
+    llmModelLbl: 'Model',
+    llmKeyLbl: 'API Key (仅驻留当前会话内存，绝不回传前端)',
+    btnLlmCancel: '取消',
+    btnLlmSave: '保存并切换',
+    alertNeedMoreFeedback: '批量对比挖掘至少需要累计 2 条人工纠偏反馈（当前仅 ',
+    alertNoDistill: '当前没有满足 95%+ 一致率且零回归的 L2 语义规则可蒸馏。',
     runFirstOpt: '请先在“双脑审核沙箱”运行一次审核',
     btnBacktest: '历史回测',
     btnAdopt: '采纳上线',
@@ -823,6 +935,14 @@ const I18N = {
         '样本 1: WO-2026-881 (单晶炉大罐挂灰)',
         '样本 2: WO-2026-882 (干泵超温复发)'
       ],
+      ecommerce: [
+        '样本 1: ORD-001 (正常合规)',
+        '样本 2: ORD-002 (大额缺审批)',
+        '样本 3: ORD-003 (跨城市未验证)',
+        '样本 4: ORD-004 (缺必填字段)',
+        '样本 5: ORD-005 (重复SKU+总额不平)',
+        '样本 6: ORD-006 (新客高频大单)'
+      ],
       agent_guardrail: [
         '样本 1: CALL-001 (无审批删生产库)',
         '样本 2: CALL-002 (大额转账缺说明)',
@@ -832,11 +952,13 @@ const I18N = {
     defaultFbReason: {
       expense: '国内餐饮超过 200 元/天且缺少明细发票拆分，应判 FAIL',
       workorder: '单晶炉挂灰仅复位重启未更换滤网，7天内复发，应判 FAIL',
+      ecommerce: '高风险异常订单缺少人工复核，应判 FAIL',
       agent_guardrail: '生产环境高危工具调用未附带审批工单号，应拦截',
     },
     defaultPrecond: {
       expense: '出差国家 = 越南 AND (费用类别 = 住宿 OR 报销总金额 > 5000)',
       workorder: '设备类型 = 单晶炉 AND 故障现象 = 过滤罐挂灰',
+      ecommerce: '收货城市 != 注册城市 AND 订单总额 > 1000',
       agent_guardrail: '工具名称 = db_delete AND 运行环境 = 生产',
     },
     tourSteps: [
@@ -871,12 +993,14 @@ const I18N = {
     brandSub: 'Neuro-Symbolic Knowledge Flywheel · Zero Dependencies',
     btnStartTour: '🧭 Guided Tour',
     btnResetDemo: 'Reset Demo',
-    llmHeuristic: 'Zero-Key Heuristic Mode',
+    llmHeuristic: 'Demo Stub Mode',
+    llmSymbolic: 'Pure Symbolic (Zero-Key)',
     llmOpenAI: 'OpenAI LLM Mode',
     domainLabel: 'Domain:',
     domains: {
       expense: 'Expense Audit (expense)',
       workorder: 'Work-Order Triage (workorder)',
+      ecommerce: 'E-Commerce Risk (ecommerce)',
       agent_guardrail: 'AI Agent Guardrail (agent_guardrail)',
     },
     navOntology: 'Ontology Workbench',
@@ -937,14 +1061,16 @@ const I18N = {
     semanticBadge: 'Semantic',
     checkLabel: 'L1 Check',
     noneText: 'None',
-    fwLoop1: '01 Ground-Truth Diff',
-    fwLoop1Desc: 'Compare AI verdict vs human truth',
-    fwLoop2: '02 Mine Proposal',
-    fwLoop2Desc: 'Draft grounded rule from FactGraph',
-    fwLoop3: '03 Regression Backtest',
-    fwLoop3Desc: 'Check hits & potential regressions',
-    fwLoop4: '04 One-Click Adopt',
-    fwLoop4Desc: 'Hot-update rules & recompile AST',
+    fwLoop1: 'L1 Alias Evolution',
+    fwLoop1Desc: 'Hot-bind unmapped terms',
+    fwLoop2: 'L2 Contrastive Mining',
+    fwLoop2Desc: 'Non-ID contrastive rule mining',
+    fwLoop3: 'L3 Symbolic Distillation',
+    fwLoop3Desc: 'Compile L2 rules into 0ms L1',
+    fwLoop4: 'L4 Precedent Memory',
+    fwLoop4Desc: 'Recall human overrides in LLM',
+    btnBatchEvolve: '⚡ Batch Mine',
+    btnRunDistill: '✨ Scan L2→L1 Distill',
     t3FbTitle: 'Submit Ground-Truth Feedback',
     optTruthFail: 'Truth: FAIL',
     optTruthPass: 'Truth: PASS',
@@ -953,7 +1079,19 @@ const I18N = {
     t3ActiveRulesLabel: 'Active Rules',
     t3RulesRawToggle: 'View Raw Rules JSON',
     t3PropTitle: 'Flywheel Proposals & Historical Backtest',
-    t3PropEmpty: 'No proposals yet. Run an audit in Tab 2 and submit differing ground-truth feedback.',
+    t3PropEmpty: 'No proposals yet. Run an audit in Tab 2 and submit differing truth, or click "Scan L2→L1 Distill" above.',
+    t3PrecTitle: 'L4 Precedent Memory',
+    t3PrecEmpty: 'No precedents yet. Human overrides are automatically captured with non-identifier features for future recall.',
+    btnAdoptDistill: 'Adopt to Left Brain (0ms)',
+    llmModalTitle: '⚙ Configure Reasoning Brain (LLM Config)',
+    llmModeLbl: 'Execution Mode',
+    llmBaseLbl: 'Base URL',
+    llmModelLbl: 'Model',
+    llmKeyLbl: 'API Key (in-memory only, never returned to UI)',
+    btnLlmCancel: 'Cancel',
+    btnLlmSave: 'Save & Switch',
+    alertNeedMoreFeedback: 'Batch mining requires at least 2 human feedback overrides (currently ',
+    alertNoDistill: 'No L2 semantic rules currently meet >=95% agreement with zero regressions for distillation.',
     runFirstOpt: 'Run an audit in Tab 2 first',
     btnBacktest: 'Backtest',
     btnAdopt: 'Adopt Rule',
@@ -984,6 +1122,14 @@ const I18N = {
         'Sample 1: WO-2026-881 (Furnace Ash)',
         'Sample 2: WO-2026-882 (Dry Pump Overheat)'
       ],
+      ecommerce: [
+        'Sample 1: ORD-001 (Clean Pass)',
+        'Sample 2: ORD-002 (High-Value Unapproved)',
+        'Sample 3: ORD-003 (Cross-City Unverified)',
+        'Sample 4: ORD-004 (Missing Required Field)',
+        'Sample 5: ORD-005 (Dup SKU + Math Trap)',
+        'Sample 6: ORD-006 (New User High-Freq)'
+      ],
       agent_guardrail: [
         'Sample 1: CALL-001 (Unapproved Prod Delete)',
         'Sample 2: CALL-002 (High-Value Transfer)',
@@ -993,11 +1139,13 @@ const I18N = {
     defaultFbReason: {
       expense: 'Domestic meal exceeded 200/day without itemized receipt breakdown.',
       workorder: 'Filter mesh was not replaced; reset-only caused 7-day recurrence.',
+      ecommerce: 'High-risk order lacked manual review and should fail.',
       agent_guardrail: 'High-risk production tool call lacked approval ticket.',
     },
     defaultPrecond: {
       expense: 'Country = Vietnam AND (Category = Hotel OR Total Amount > 5000)',
       workorder: 'Equipment Type = 单晶炉 AND Fault Symptom = 过滤罐挂灰',
+      ecommerce: 'Shipping City != Reg City AND Total Amount > 1000',
       agent_guardrail: 'Tool Name = db_delete AND Environment = prod',
     },
     tourSteps: [
@@ -1039,6 +1187,8 @@ const DATA_I18N = {
     Resolution: { zh: '处理措施', en: 'Resolution' },
     ToolCall: { zh: '工具调用', en: 'ToolCall' },
     AgentContext: { zh: '智能体上下文', en: 'AgentContext' },
+    Order: { zh: '电商订单', en: 'Order' },
+    OrderItem: { zh: '订单商品', en: 'OrderItem' },
   },
   props: {
     country: { zh: '出差国家', en: 'Country' },
@@ -1057,12 +1207,22 @@ const DATA_I18N = {
     tool_name: { zh: '工具名称', en: 'Tool Name' },
     env: { zh: '运行环境', en: 'Environment' },
     human_approved: { zh: '人工审批', en: 'Human Approved' },
+    order_id: { zh: '订单号', en: 'Order ID' },
+    user_type: { zh: '用户类型', en: 'User Type' },
+    orders_24h: { zh: '24h下单次数', en: 'Orders 24h' },
+    shipping_city: { zh: '收货城市', en: 'Shipping City' },
+    reg_city: { zh: '注册城市', en: 'Reg City' },
+    has_manual_approval: { zh: '人工审批', en: 'Manual Approval' },
+    id_verified: { zh: '身份验证', en: 'ID Verified' },
+    sku_id: { zh: '商品SKU', en: 'SKU ID' },
+    subtotal: { zh: '小计金额', en: 'Subtotal' },
   },
   relations: {
     has_line: { zh: '包含明细', en: 'has_line' },
     backed_by: { zh: '关联发票', en: 'backed_by' },
     resolved_by: { zh: '由措施处置', en: 'resolved_by' },
     executed_under: { zh: '执行上下文', en: 'executed_under' },
+    contains_items: { zh: '包含商品', en: 'contains_items' },
   },
   constraints: {
     C_INV_SUM: {
@@ -1080,6 +1240,14 @@ const DATA_I18N = {
     C_TRANSFER_CAP: {
       name: { zh: '单次调用转账硬上限', en: 'Transfer <= 50,000 Cap' },
       msg: { zh: '单次工具调用转账金额超过硬上限（50,000）。', en: 'Single tool call transfer exceeded hard ceiling (50,000).' },
+    },
+    C_ORD_SUM: {
+      name: { zh: '订单总额与商品小计一致', en: 'Order Total = Item Subtotals' },
+      msg: { zh: '订单总额必须等于各商品小计之和。', en: 'Order total_amount must equal sum of OrderItem.subtotal.' },
+    },
+    C_SKU_DUP: {
+      name: { zh: '同一订单 SKU 查重', en: 'Unique SKU per Order' },
+      msg: { zh: '检测到同一订单存在重复商品 SKU。', en: 'Duplicate SKU IDs detected in the same order.' },
     },
   },
   rules: {
@@ -1139,6 +1307,30 @@ const DATA_I18N = {
       name: { zh: '未知合规区兜底检查（UNKNOWN 演示）', en: 'Unknown Region Compliance (UNKNOWN Demo)' },
       precondition: { zh: '数据合规区 = EU', en: 'Data Region (unmapped) = EU' },
       body: { zh: '跨境欧盟操作需要附带 GDPR 合规说明。', en: 'Cross-border EU actions require GDPR justification note.' },
+    },
+    R_EC_01: {
+      name: { zh: '大额订单需人工审批（L1 左脑）', en: 'High-Value Order Approval (L1)' },
+      precondition: { zh: '订单总额 > 5000', en: 'Total Amount > 5000' },
+      check: { zh: '人工审批 = true', en: 'Manual Approval = true' },
+      body: { zh: '单笔订单总额超过 5000 必须经过人工审批。', en: 'Orders above 5000 must have manual approval.' },
+    },
+    R_EC_02: {
+      name: { zh: '24小时高频下单风控（L1 左脑）', en: 'High-Frequency 24h Ordering (L1)' },
+      precondition: { zh: '24h下单次数 > 10', en: 'Orders 24h > 10' },
+      check: { zh: '人工审批 = true', en: 'Manual Approval = true' },
+      body: { zh: '24小时内下单超过 10 次触发高频风控复核。', en: 'More than 10 orders in 24h triggers risk review.' },
+    },
+    R_EC_03: {
+      name: { zh: '跨城市收货身份验证（L1 字段互比）', en: 'Cross-City Shipping Verification (L1)' },
+      precondition: { zh: '收货城市 != 注册城市', en: 'Shipping City != Reg City' },
+      check: { zh: '身份验证 = true', en: 'ID Verified = true' },
+      body: { zh: '收货城市与注册城市不一致时必须完成身份验证。', en: 'Shipping city differing from registration city requires ID verification.' },
+    },
+    R_EC_04: {
+      name: { zh: '新客首单大额身份验证（L1 左脑）', en: 'New User High First-Order (L1)' },
+      precondition: { zh: '用户类型 = new AND 订单总额 > 1000', en: 'User Type = new AND Total Amount > 1000' },
+      check: { zh: '身份验证 = true', en: 'ID Verified = true' },
+      body: { zh: '新用户订单超过 1000 必须完成身份验证。', en: 'New user order over 1000 requires identity verification.' },
     },
   },
   phrases: {
@@ -1211,9 +1403,16 @@ function escapeHtml(val) {
 function badgeClassForDecision(dec) {
   const d = String(dec || '').toUpperCase();
   if (d === 'PASS' || d === 'PASSED') return 'b-pass';
-  if (d === 'WARN') return 'b-warn';
+  if (d === 'WARN' || d === 'NEEDS_REVIEW') return 'b-warn';
   if (d === 'FAIL' || d === 'FAILED') return 'b-fail';
   return 'b-info';
+}
+
+function roleBadgeClass(role) {
+  if (role === 'identifier') return 'b-role-id';
+  if (role === 'metric') return 'b-role-metric';
+  if (role === 'dimension') return 'b-role-dim';
+  return 'b-role-text';
 }
 
 function setLang(lang) {
@@ -1244,6 +1443,8 @@ function applyStaticI18n() {
     't2TraceTitle', 'kpiLblDecision', 'kpiLblSaved', 'kpiLblLatency',
     'flowLeftTitle', 'flowLeftDesc', 'flowRightTitle', 'flowRightDesc', 't2TraceRawToggle',
     'fwLoop1', 'fwLoop1Desc', 'fwLoop2', 'fwLoop2Desc', 'fwLoop3', 'fwLoop3Desc', 'fwLoop4', 'fwLoop4Desc',
+    'btnBatchEvolve', 'btnRunDistill', 't3PrecTitle',
+    'llmModalTitle', 'llmModeLbl', 'llmBaseLbl', 'llmModelLbl', 'llmKeyLbl', 'btnLlmCancel', 'btnLlmSave',
     't3FbTitle', 'optTruthFail', 'optTruthPass', 'btnGenProp', 't3ActiveRulesLabel', 't3RulesRawToggle', 't3PropTitle',
     'btnTourPrev', 'btnTourAuto', 'btnTourNext', 'btnTourExit'
   ];
@@ -1320,6 +1521,18 @@ function formatConstraintFormula(c) {
   }
   if (c.kind === 'max_value') {
     return `MAX(${cfg.entity}.${cfg.prop}) <= ${cfg.limit}`;
+  }
+  if (c.kind === 'min_value') {
+    return `MIN(${cfg.entity}.${cfg.prop}) >= ${cfg.limit}`;
+  }
+  if (c.kind === 'field_compare') {
+    return `${cfg.left_entity}.${cfg.left_prop} ${cfg.op} ${cfg.right_entity}.${cfg.right_prop}`;
+  }
+  if (c.kind === 'count_max') {
+    return `COUNT(${cfg.entity}) <= ${cfg.limit}`;
+  }
+  if (c.kind === 'count_min') {
+    return `COUNT(${cfg.entity}) >= ${cfg.limit}`;
   }
   if (c.kind === 'required_if') {
     return `IF ${cfg.if_entity}.${cfg.if_prop} == ${cfg.if_value} THEN REQUIRED(${cfg.require_entity}.${cfg.require_prop})`;
@@ -1492,6 +1705,7 @@ function prefillAlias(phrase) {
   const propInput = document.getElementById('aliasProp');
   if (dom === 'expense') { entInput.value = 'ExpenseLine'; propInput.value = 'taxi_time'; }
   else if (dom === 'workorder') { entInput.value = 'WorkOrder'; propInput.value = 'fault_desc'; }
+  else if (dom === 'ecommerce') { entInput.value = 'Order'; propInput.value = 'shipping_city'; }
   else { entInput.value = 'ToolCall'; propInput.value = 'env'; }
   document.getElementById('aliasText').value = phrase;
   document.getElementById('aliasText').focus();
@@ -1570,6 +1784,8 @@ function renderInspector(state) {
     const vHtml = vEntries.length
       ? vEntries.map(([k, v]) => `<span class="code-pill">${escapeHtml(k)} → ${escapeHtml(v)}</span>`).join('')
       : '';
+    const roleStr = prop.role || 'dimension';
+    const reqBadge = prop.required ? `<span class="badge b-fail">required</span>` : '';
     html += `
       <div class="prop-card">
         <div class="prop-top">
@@ -1578,6 +1794,8 @@ function renderInspector(state) {
             <span class="muted" style="margin-left:4px;">${escapeHtml(pName)}</span>
           </div>
           <div class="row" style="margin-bottom:0; gap:6px;">
+            <span class="badge ${roleBadgeClass(roleStr)}">${escapeHtml(roleStr)}</span>
+            ${reqBadge}
             <span class="badge b-info">${escapeHtml(prop.type)}</span>
             <button class="mini-btn" onclick="quickBindProp('${escapeHtml(entName)}', '${escapeHtml(pName)}')">${escapeHtml(t('btnQuickAlias'))}</button>
           </div>
@@ -1626,7 +1844,18 @@ function renderRulesVisual(rules) {
 
 function render(state) {
   STATE = state;
-  document.getElementById('llmModeText').textContent = state.llm_mode === 'openai' ? t('llmOpenAI') : t('llmHeuristic');
+  const llmMode = state.llm_mode || 'demo_stub';
+  document.getElementById('llmModeText').textContent =
+    (llmMode === 'openai_compat' || llmMode === 'openai') ? t('llmOpenAI') :
+    (llmMode === 'symbolic_only' ? t('llmSymbolic') : t('llmHeuristic'));
+  const llmBadge = document.getElementById('llmModeBadge');
+  llmBadge.className = 'badge clickable ' + (llmMode === 'symbolic_only' ? 'b-warn' : 'b-pass');
+
+  const stats = state.flywheel_stats || {};
+  document.getElementById('fwStatL1').textContent = stats.l1_unmapped ?? (state.coverage ? state.coverage.unmapped_count : 0);
+  document.getElementById('fwStatL2').textContent = stats.l2_proposals ?? 0;
+  document.getElementById('fwStatL3').textContent = stats.l3_distilled ?? 0;
+  document.getElementById('fwStatL4').textContent = stats.l4_precedents ?? (state.precedents ? state.precedents.length : 0);
 
   const domNames = t('domains');
   const sel = document.getElementById('domainSelect');
@@ -1681,35 +1910,64 @@ function render(state) {
   } else {
     propEl.innerHTML = state.proposals.map(p => {
       const bt = p.backtest_report || {};
+      const isDistill = p.kind === 'DISTILL_TO_SYMBOLIC';
+      const sr = p.suggested_rule || {};
       const btHtml = Object.keys(bt).length ? `
         <div class="subcard" style="margin-top:8px;">
           <div class="metric-row">
-            <span>${escapeHtml(t('btMatched'))}: <strong>${escapeHtml(bt.matched_count)}/${escapeHtml(bt.total_historical)}</strong></span>
-            <span>${escapeHtml(t('btUnknown'))}: <strong>${escapeHtml(bt.unknown_count)}</strong></span>
-            <span>${escapeHtml(t('btPruned'))}: <strong>${escapeHtml(bt.pruned_count)}</strong></span>
+            ${bt.matched_count !== undefined ? `<span>${escapeHtml(t('btMatched'))}: <strong>${escapeHtml(bt.matched_count)}/${escapeHtml(bt.total_historical)}</strong></span>` : `<span>Samples: <strong>${escapeHtml(bt.total_historical ?? sr.sample_count ?? 0)}</strong></span>`}
+            ${bt.agreement !== undefined ? `<span>Agreement: <span class="badge b-pass">${escapeHtml((bt.agreement * 100).toFixed(1))}%</span></span>` : ''}
+            ${bt.precision !== undefined ? `<span>Precision: <strong>${escapeHtml((bt.precision * 100).toFixed(0))}%</strong></span>` : ''}
             <span>${escapeHtml(t('btRegress'))}: <span class="badge ${bt.potential_regressions === 0 ? 'b-pass' : 'b-fail'}">${escapeHtml(bt.potential_regressions ?? 0)}</span></span>
-            <span>${escapeHtml(t('btAllMapped'))}: <span class="badge ${bt.all_mapped ? 'b-pass' : 'b-warn'}">${escapeHtml(bt.all_mapped ? t('yes') : t('no'))}</span></span>
+            ${bt.overfitting_warning ? `<span class="badge b-warn">Overfit Guard</span>` : ''}
             <span>${escapeHtml(t('btSafe'))}: <span class="badge ${bt.safe_to_adopt ? 'b-pass' : 'b-warn'}">${escapeHtml(bt.safe_to_adopt ? t('yes') : t('no'))}</span></span>
           </div>
         </div>` : '';
-      const sr = p.suggested_rule || {};
       return `
-      <div class="subcard">
+      <div class="subcard ${isDistill ? 'distill-card' : ''}">
         <div class="subcard-head">
-          <div><strong>${escapeHtml(p.kind)}</strong> <span class="badge b-warn">${escapeHtml(p.status)}</span></div>
+          <div>
+            <strong>${escapeHtml(p.kind)}</strong>
+            <span class="badge ${p.status === 'ADOPTED' ? 'b-pass' : 'b-warn'}">${escapeHtml(p.status)}</span>
+            ${p.mode ? `<span class="badge b-info">${escapeHtml(p.mode)}</span>` : ''}
+          </div>
           <span class="muted">${escapeHtml(p.diff_tag)}</span>
         </div>
         <div style="font-size:12.5px; margin-bottom:6px;">${escapeHtml(locProposalSummary(p))}</div>
         <div class="muted" style="font-size:11.5px;">
           ${sr.name ? `<strong>${escapeHtml(sr.name)}</strong> · ` : ''}
           ${sr.precondition ? `<span class="code-pill">${escapeHtml(sr.precondition)}</span>` : ''}
+          ${sr.check ? `<div>L2 Semantic → L1 0ms Check: <span class="code-pill" style="color:#34d399; border-color:rgba(16,185,129,0.4);">${escapeHtml(sr.check)}</span></div>` : ''}
           ${sr.body ? `<div style="margin-top:4px;">${escapeHtml(sr.body)}</div>` : ''}
         </div>
         ${btHtml}
         <div class="row" style="margin-top:8px; margin-bottom:0;">
-          <button class="secondary" onclick="backtest('${escapeHtml(p.proposal_id)}')">${escapeHtml(t('btnBacktest'))}</button>
-          <button onclick="adopt('${escapeHtml(p.proposal_id)}')">${escapeHtml(t('btnAdopt'))}</button>
+          ${!isDistill ? `<button class="secondary" onclick="backtest('${escapeHtml(p.proposal_id)}')">${escapeHtml(t('btnBacktest'))}</button>` : ''}
+          <button onclick="adopt('${escapeHtml(p.proposal_id)}')" ${p.status === 'ADOPTED' ? 'disabled' : ''}>${escapeHtml(isDistill ? t('btnAdoptDistill') : t('btnAdopt'))}</button>
         </div>
+      </div>`;
+    }).join('');
+  }
+
+  const precEl = document.getElementById('precedentsOut');
+  const precs = state.precedents || [];
+  if (!precs.length) {
+    precEl.innerHTML = `<div class="muted">${escapeHtml(t('t3PrecEmpty'))}</div>`;
+  } else {
+    precEl.innerHTML = precs.slice().reverse().map(pr => {
+      const featChips = Object.entries(pr.features || {}).map(([k, v]) => `<span class="code-pill">${escapeHtml(k)}=${escapeHtml(v)}</span>`).join(' ');
+      return `
+      <div class="subcard">
+        <div class="subcard-head">
+          <div><strong>${escapeHtml(pr.record_id)}</strong> ${pr.rule_id ? `<span class="badge b-info">${escapeHtml(pr.rule_id)}</span>` : ''}</div>
+          <div>
+            <span class="badge ${badgeClassForDecision(pr.ai_decision)}">${escapeHtml(pr.ai_decision)}</span>
+            <span class="muted">→</span>
+            <span class="badge ${badgeClassForDecision(pr.truth_decision)}">${escapeHtml(pr.truth_decision)}</span>
+          </div>
+        </div>
+        <div style="font-size:12px; margin-bottom:4px;">${escapeHtml(pr.reason)}</div>
+        ${featChips ? `<div class="prop-chips">${featChips}</div>` : ''}
       </div>`;
     }).join('');
   }
@@ -1747,10 +2005,13 @@ function renderAuditVisual(res) {
 
   const decEl = document.getElementById('kpiValDecision');
   decEl.textContent = res.overall_decision;
-  decEl.style.color = res.overall_decision === 'PASS' ? '#34d399' : (res.overall_decision === 'WARN' ? '#fbbf24' : '#fb7185');
+  decEl.style.color = res.overall_decision === 'PASS' ? '#34d399' : ((res.overall_decision === 'WARN' || res.overall_decision === 'NEEDS_REVIEW') ? '#fbbf24' : '#fb7185');
   document.getElementById('kpiValSaved').textContent = llmSaved + '%';
   document.getElementById('kpiValLatency').textContent = res.elapsed_ms + ' ms';
-  document.getElementById('auditSummary').innerHTML = `<span class="muted">Record ID: <span class="code-pill">${escapeHtml(res.record_id)}</span></span>`;
+  const recPrec = res.recalled_precedents_count || 0;
+  const precBadge = recPrec > 0 ? ` <span class="badge b-role-text">📚 L4: ${recPrec}</span>` : '';
+  const degBadge = res.llm_degraded ? ` <span class="badge b-warn">LLM Degraded</span>` : '';
+  document.getElementById('auditSummary').innerHTML = `<span class="muted">Record ID: <span class="code-pill">${escapeHtml(res.record_id)}</span>${precBadge}${degBadge}</span>`;
 
   let html = `
     <div class="gate-grid">
@@ -1793,7 +2054,7 @@ function renderAuditVisual(res) {
   if (items.length) {
     html += `<div class="muted" style="margin:8px 0 5px;"><strong>${escapeHtml(t('verdictsTitle'))}</strong></div>`;
     html += items.map(it => {
-      const isLeft = it.resolved_by === 'LEFT_BRAIN_SYMBOLIC';
+      const isLeft = (it.resolved_by || '').startsWith('LEFT_BRAIN_');
       const brainBadge = isLeft
         ? `<span class="badge b-pass">${escapeHtml(t('resolvedLeft'))}</span>`
         : `<span class="badge b-info">${escapeHtml(t('resolvedRight'))}</span>`;
@@ -1953,6 +2214,54 @@ async function submitFeedback() {
 
 async function backtest(proposal_id) { await api('/api/proposals/backtest', {proposal_id}); await refresh(); }
 async function adopt(proposal_id) { render(await api('/api/proposals/adopt', {proposal_id})); }
+
+async function runDistillation() {
+  const res = await api('/api/flywheel/distill', {});
+  if (res.snapshot) render(res.snapshot);
+  if (!res.created || !res.created.length) alert(t('alertNoDistill'));
+}
+
+async function runBatchEvolve() {
+  const res = await api('/api/flywheel/evolve', {});
+  if (res.snapshot) render(res.snapshot);
+  if (!res.created || !res.created.length) {
+    if ((res.feedback_count || 0) < 2) alert(t('alertNeedMoreFeedback') + (res.feedback_count || 0) + ')');
+  }
+}
+
+function toggleLlmFields() {
+  const mode = document.getElementById('cfgLlmMode').value;
+  document.getElementById('openaiFieldsWrap').classList.toggle('hidden', mode !== 'openai_compat');
+}
+
+function openLlmModal() {
+  const cfg = (STATE && STATE.llm_config) || {};
+  document.getElementById('cfgLlmMode').value = cfg.mode || 'demo_stub';
+  document.getElementById('cfgBaseUrl').value = cfg.base_url || 'https://api.openai.com/v1';
+  document.getElementById('cfgModel').value = cfg.model || 'gpt-4o-mini';
+  document.getElementById('cfgApiKey').value = '';
+  document.getElementById('llmModalErr').textContent = '';
+  toggleLlmFields();
+  document.getElementById('llmModal').classList.remove('hidden');
+}
+
+function closeLlmModal() {
+  document.getElementById('llmModal').classList.add('hidden');
+}
+
+async function saveLlmConfig() {
+  const mode = document.getElementById('cfgLlmMode').value;
+  const base_url = document.getElementById('cfgBaseUrl').value.trim();
+  const model = document.getElementById('cfgModel').value.trim();
+  const api_key = document.getElementById('cfgApiKey').value.trim();
+  const res = await api('/api/llm/config', { mode, base_url, model, api_key });
+  if (res.error) {
+    document.getElementById('llmModalErr').textContent = res.error;
+    return;
+  }
+  closeLlmModal();
+  render(res);
+}
 
 applyStaticI18n();
 refresh();

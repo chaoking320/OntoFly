@@ -173,6 +173,20 @@ curl -s -X POST http://127.0.0.1:8765/api/compile \
 +-------------------------------------------------------------------------+
 ```
 
+### Optional Production Plugins (`ontofly[redis,postgres]`)
+Keep the core zero-dependency locally, and opt into distributed locks & PostgreSQL persistence in production:
+
+```bash
+pip install "ontofly[prod]"  # installs redis>=5.0 and psycopg[binary]>=3.1
+```
+
+```python
+from ontofly.adapters import PostgresStorageAdapter, RedisLockAdapter
+
+storage = PostgresStorageAdapter(dsn="postgresql://user:pass@localhost:5432/ontofly")
+lock = RedisLockAdapter(url="redis://localhost:6379/0")
+```
+
 ### Plugging into RAGFlow (First-Class Adapter)
 ```python
 from ontofly.adapters.ragflow_adapter import build_ragflow_engine
@@ -195,7 +209,8 @@ result = engine.audit(record_dict, my_rules)
 - [x] **v0.1**: Lightweight Ontology, 3-Valued AST Left Brain, Dual-Brain Engine, Ground-Truth Flywheel, Studio UI, RAGFlow Adapter
 - [x] **v0.2**: Nested parentheses AST parser, L1 Symbolic-First execution (`0ms / 0 Token`), regression-aware backtest, JSON domain packs (`agent_guardrail`), `benchmark` CLI
 - [x] **v0.3**: Zero-dependency **MCP stdio Server (`ontofly mcp`)**, **Dockerfile & Docker Compose**, Obsidian Blueprint Ontology Graph UI, 5-step interactive Guided Tour, full CN/EN data localization
-- [ ] **v0.4**: Cross-field arithmetic in AST (`amount > days * 500`), YAML-first pack authoring, automatic alias proposals in Studio
+- [x] **v0.4**: Enhanced Safe DSL (field-to-field, arithmetic, `SUM/COUNT/MAX/MIN`, `IN`), auto `required` enforcement, fail-safe `SymbolicOnlyLLMAdapter` & `FAIL_CLOSED`, SQLite WAL concurrency, async `aaudit()`, 4-Layer Flywheel core, E-Commerce risk-control pack
+- [x] **v0.5**: Optional production plugins (`ontofly[redis,postgres]` — `RedisLockAdapter` & `PostgresStorageAdapter`), Studio 4-Layer Flywheel Workbench (L2 Batch Mining, L3 L2→L1 Symbolic Distillation, L4 Precedent Memory), live in-memory LLM Config modal
 
 ---
 

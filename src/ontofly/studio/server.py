@@ -14,10 +14,12 @@ from ..adapters.standalone import (
     OpenAICompatLLMAdapter,
     PlainTextParserAdapter,
     SQLiteStorageAdapter,
+    SymbolicOnlyLLMAdapter,
 )
 from ..core.ast_engine import PredicateCompiler, collect_leaves
 from ..core.binding import BindingIndex
 from ..core.dual_brain import AuditRunResult, DualBrainEngine, Rule
+from ..core.fact_graph import FactExtractor
 from ..core.flywheel import FlywheelLoop, GroundTruthFeedback, RuleProposal
 from ..core.ontology import PropertyDef
 from ..core.pack import load_domain_pack
@@ -49,12 +51,20 @@ class StudioState:
         self._lock = threading.Lock()
         self.storage = SQLiteStorageAdapter(db_path)
         openai_adapter = OpenAICompatLLMAdapter()
-        self.llm_mode = "openai" if openai_adapter.api_key else "demo_stub"
-        self.llm = openai_adapter if openai_adapter.api_key else DemoMockLLMAdapter()
+        self._openai_api_key = openai_adapter.api_key
+        self.llm_mode = "openai_compat" if openai_adapter.api_key else "demo_stub"
+        self.llm: Any = openai_adapter if openai_adapter.api_key else DemoMockLLMAdapter()
+        self.llm_config: dict[str, Any] = {
+            "mode": self.llm_mode,
+            "model": openai_adapter.model,
+            "base_url": openai_adapter.base_url,
+            "api_key_configured": bool(openai_adapter.api_key),
+        }
         self.parser = PlainTextParserAdapter()
         self.domains: dict[str, dict[str, Any]] = {}
         self.runs: dict[str, list[AuditRunResult]] = {}
         self.proposals: dict[str, list[RuleProposal]] = {}
+        self.feedbacks: dict[str, list[GroundTruthFeedback]] = {}
 
         self._pack_path = pack_path
         custom_domain = self._load_all_domains()
@@ -66,6 +76,7 @@ class StudioState:
         self.domains.clear()
         self.runs.clear()
         self.proposals.clear()
+        self.feedbacks.clear()
         self._register_domain_data(get_expense_demo())
         self._register_domain_data(get_workorder_demo())
         self._register_domain_data(get_ecommerce_demo())
@@ -91,30 +102,97 @@ class StudioState:
             "rules": rules,
             "records": demo.get("records", []),
             "labeled_truths": demo.get("labeled_truths", {}),
+            "distillation_samples": demo.get("distillation_samples", []),
             "engine": engine,
-            "flywheel": FlywheelLoop(onto, self.llm),
+            "flywheel": FlywheelLoop(onto, self.llm, storage_port=self.storage),
             "bindings": bindings,
         }
         self.runs[name] = []
         self.proposals[name] = []
+        self.feedbacks[name] = []
 
     def get_snapshot(self) -> dict[str, Any]:
         with self._lock:
             d = self.domains[self.current_domain]
             d["bindings"].rebuild(d["rules"])
+            cov = d["bindings"].coverage_report()
+            props = self.proposals[self.current_domain]
             return {
                 "current_domain": self.current_domain,
                 "available_domains": list(self.domains.keys()),
                 "llm_mode": self.llm_mode,
+                "llm_config": dict(self.llm_config),
                 "ontology": d["ontology"].to_dict(),
                 "ontology_versions": self.storage.list_ontology_versions(self.current_domain),
-                "coverage": d["bindings"].coverage_report(),
+                "coverage": cov,
                 "rules": [r.to_dict() for r in d["rules"]],
                 "sample_records": d["records"],
                 "runs": [r.to_dict() for r in self.runs[self.current_domain][-10:]],
-                "proposals": [p.to_dict() for p in self.proposals[self.current_domain]],
+                "proposals": [p.to_dict() for p in props],
                 "precedents": [p.to_dict() for p in d["flywheel"].precedents[-20:]],
+                "flywheel_stats": {
+                    "l1_unmapped": cov["unmapped_count"],
+                    "l2_proposals": sum(1 for p in props if p.kind in {"NEW_RULE_DRAFT", "RULE_FIX"}),
+                    "l3_distilled": sum(1 for p in props if p.kind == "DISTILL_TO_SYMBOLIC"),
+                    "l4_precedents": len(d["flywheel"].precedents),
+                },
             }
+
+    def configure_llm(
+        self,
+        mode: str,
+        api_key: str = "",
+        base_url: str = "",
+        model: str = "",
+    ) -> dict[str, Any]:
+        """Hot-swap the active LLMPort mode in memory (never exposes raw API keys)."""
+        with self._lock:
+            norm = (mode or "").strip().lower()
+            if norm not in {"demo_stub", "symbolic_only", "openai_compat"}:
+                raise ValueError(f"Unsupported LLM mode '{mode}'. Use demo_stub, symbolic_only, or openai_compat.")
+
+            if norm == "demo_stub":
+                self.llm = DemoMockLLMAdapter()
+                self.llm_mode = "demo_stub"
+                self.llm_config = {
+                    "mode": "demo_stub",
+                    "model": self.llm_config.get("model", "gpt-4o-mini"),
+                    "base_url": self.llm_config.get("base_url", "https://api.openai.com/v1"),
+                    "api_key_configured": bool(self._openai_api_key),
+                }
+            elif norm == "symbolic_only":
+                self.llm = SymbolicOnlyLLMAdapter()
+                self.llm_mode = "symbolic_only"
+                self.llm_config = {
+                    "mode": "symbolic_only",
+                    "model": self.llm_config.get("model", "gpt-4o-mini"),
+                    "base_url": self.llm_config.get("base_url", "https://api.openai.com/v1"),
+                    "api_key_configured": bool(self._openai_api_key),
+                }
+            else:
+                effective_key = api_key.strip() or self._openai_api_key
+                if not effective_key:
+                    raise ValueError("API key is required for openai_compat mode.")
+                self._openai_api_key = effective_key
+                effective_base = base_url.strip() or self.llm_config.get("base_url", "https://api.openai.com/v1")
+                effective_model = model.strip() or self.llm_config.get("model", "gpt-4o-mini")
+                self.llm = OpenAICompatLLMAdapter(
+                    api_key=effective_key,
+                    base_url=effective_base,
+                    model=effective_model,
+                )
+                self.llm_mode = "openai_compat"
+                self.llm_config = {
+                    "mode": "openai_compat",
+                    "model": effective_model,
+                    "base_url": effective_base,
+                    "api_key_configured": True,
+                }
+
+            for dom_data in self.domains.values():
+                dom_data["engine"].llm_port = self.llm
+                dom_data["flywheel"].llm_port = self.llm
+        return self.get_snapshot()
 
     def switch_domain(self, domain: str) -> dict[str, Any]:
         with self._lock:
@@ -177,10 +255,20 @@ class StudioState:
     def run_audit(self, record: dict[str, Any]) -> dict[str, Any]:
         with self._lock:
             d = self.domains[self.current_domain]
-            res = d["engine"].audit(record, d["rules"])
+            fg = FactExtractor(d["ontology"]).extract(record)
+            prec_map: dict[str, list[dict[str, Any]]] = {}
+            for r in d["rules"]:
+                if not r.enabled:
+                    continue
+                hits = d["flywheel"].retrieve_precedents(fg, rule_id=r.id, top_k=3)
+                if hits:
+                    prec_map[r.id] = hits
+            res = d["engine"].audit(record, d["rules"], precedents=prec_map or None)
             self.runs[self.current_domain].append(res)
             self.storage.save_audit_run(res)
-            return res.to_dict()
+            out = res.to_dict()
+            out["recalled_precedents_count"] = sum(len(v) for v in prec_map.values())
+            return out
 
     def submit_feedback(self, run_id: str, truth_decision: str, reason: str, hint: str = "") -> dict[str, Any]:
         with self._lock:
@@ -195,12 +283,86 @@ class StudioState:
                 reason=reason,
                 missed_rule_hint=hint,
             )
+            self.feedbacks[self.current_domain].append(fb)
             prop = d["flywheel"].record_feedback(target_run, fb, d["rules"])
             if prop is None:
                 return {"matched": True, "proposal": None}
             self.proposals[self.current_domain].append(prop)
             self.storage.save_proposal(self.current_domain, prop)
             return {"matched": False, "proposal": prop.to_dict()}
+
+    def run_distillation(self) -> dict[str, Any]:
+        """L3 Flywheel: scan L2 semantic rules and distill high-agreement 0ms L1 check proposals."""
+        with self._lock:
+            d = self.domains[self.current_domain]
+            samples: list[tuple[dict[str, Any], str]] = list(d.get("distillation_samples", []))
+            truth_map = d.get("labeled_truths") or {}
+            for rec in d["records"]:
+                rec_id = str(rec.get("record_id") or rec.get("id") or rec.get("order_id") or "")
+                truth = truth_map.get(rec_id, "").upper()
+                if truth in {"PASS", "FAIL"}:
+                    samples.append((rec, truth))
+
+            existing_targets = {
+                p.target_rule_id
+                for p in self.proposals[self.current_domain]
+                if p.kind == "DISTILL_TO_SYMBOLIC" and p.status != "REJECTED"
+            }
+            created: list[dict[str, Any]] = []
+            for r in d["rules"]:
+                if not r.enabled or r.check.strip() or r.id in existing_targets:
+                    continue
+                prop = d["flywheel"].propose_distillation(r, samples, min_samples=4, min_agreement=0.95)
+                if prop is not None:
+                    self.proposals[self.current_domain].append(prop)
+                    self.storage.save_proposal(self.current_domain, prop)
+                    created.append(prop.to_dict())
+        return {"created": created, "snapshot": self.get_snapshot()}
+
+    def run_alias_scan(self) -> dict[str, Any]:
+        """L1 Flywheel: scan active rules for unmapped terms and propose alias patches."""
+        with self._lock:
+            d = self.domains[self.current_domain]
+            existing_phrases = {
+                p.suggested_rule.get("unmapped_phrase")
+                for p in self.proposals[self.current_domain]
+                if p.kind == "ALIAS_SUGGESTION"
+            }
+            created: list[dict[str, Any]] = []
+            for prop in d["flywheel"].suggest_alias_patches(d["rules"]):
+                phrase = prop.suggested_rule.get("unmapped_phrase")
+                if phrase not in existing_phrases:
+                    self.proposals[self.current_domain].append(prop)
+                    self.storage.save_proposal(self.current_domain, prop)
+                    created.append(prop.to_dict())
+        return {"created": created, "snapshot": self.get_snapshot()}
+
+    def run_batch_evolve(self) -> dict[str, Any]:
+        """L2 Contrastive Batch Mining across accumulated feedbacks & historical PASS records."""
+        with self._lock:
+            d = self.domains[self.current_domain]
+            fbs = self.feedbacks[self.current_domain]
+            mined = d["flywheel"].evolve_batch(
+                self.runs[self.current_domain],
+                fbs,
+                d["rules"],
+                d["records"],
+                labeled_truths=d.get("labeled_truths"),
+                min_support=2,
+            )
+            existing_preconds = {
+                p.suggested_rule.get("precondition")
+                for p in self.proposals[self.current_domain]
+                if p.mode == "CONTRASTIVE_MINED"
+            }
+            created: list[dict[str, Any]] = []
+            for prop in mined:
+                pc = prop.suggested_rule.get("precondition")
+                if pc not in existing_preconds:
+                    self.proposals[self.current_domain].append(prop)
+                    self.storage.save_proposal(self.current_domain, prop)
+                    created.append(prop.to_dict())
+        return {"created": created, "feedback_count": len(fbs), "snapshot": self.get_snapshot()}
 
     def backtest_proposal(self, proposal_id: str) -> dict[str, Any]:
         with self._lock:
@@ -309,6 +471,21 @@ def create_studio_server(
                             body.get("missed_rule_hint", ""),
                         )
                     )
+                elif self.path == "/api/llm/config":
+                    self._send_json(
+                        state.configure_llm(
+                            body.get("mode", ""),
+                            api_key=body.get("api_key", ""),
+                            base_url=body.get("base_url", ""),
+                            model=body.get("model", ""),
+                        )
+                    )
+                elif self.path == "/api/flywheel/distill":
+                    self._send_json(state.run_distillation())
+                elif self.path == "/api/flywheel/alias-scan":
+                    self._send_json(state.run_alias_scan())
+                elif self.path == "/api/flywheel/evolve":
+                    self._send_json(state.run_batch_evolve())
                 elif self.path == "/api/proposals/backtest":
                     self._send_json(state.backtest_proposal(body["proposal_id"]))
                 elif self.path == "/api/proposals/adopt":

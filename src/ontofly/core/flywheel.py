@@ -369,11 +369,33 @@ class FlywheelLoop:
         if len(triggered) < min_samples:
             return None
 
-        # Build candidate check expressions over non-identifier scalar properties
+        # Build candidate check expressions over non-identifier scalar & collection-aggregate properties
         candidate_exprs: list[str] = []
         scalar_props: list[tuple[str, str, Any]] = []
         for ent_name, ent_def in self.ontology.entities.items():
             if ent_def.is_collection:
+                for prop_name, prop_def in ent_def.properties.items():
+                    if prop_def.effective_role() == "metric":
+                        max_vals = sorted(
+                            {
+                                max(float(v) for v in fg.get_values(ent_name, prop_name))
+                                for fg, _ in triggered
+                                if fg.get_values(ent_name, prop_name)
+                            }
+                        )
+                        for i in range(len(max_vals) - 1):
+                            mid = round((max_vals[i] + max_vals[i + 1]) / 2.0, 2)
+                            candidate_exprs.append(f"MAX({ent_name}.{prop_name}) <= {mid}")
+                        sum_vals = sorted(
+                            {
+                                sum(float(v) for v in fg.get_values(ent_name, prop_name))
+                                for fg, _ in triggered
+                                if fg.get_values(ent_name, prop_name)
+                            }
+                        )
+                        for i in range(len(sum_vals) - 1):
+                            mid = round((sum_vals[i] + sum_vals[i + 1]) / 2.0, 2)
+                            candidate_exprs.append(f"SUM({ent_name}.{prop_name}) <= {mid}")
                 continue
             for prop_name, prop_def in ent_def.properties.items():
                 if prop_def.effective_role() in {"identifier", "text"}:

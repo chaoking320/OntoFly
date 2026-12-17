@@ -217,6 +217,45 @@ def get_expense_demo() -> dict[str, Any]:
         missed_rule_hint="Domestic meal > 200 requires itemized receipt",
     )
 
+    distillation_samples = [
+        (
+            {
+                "record_id": "EXP-DIST-1",
+                "header": {"dest_country": "VN", "total_amount": 1000, "trip_days": 2},
+                "lines": [{"category": "lodging", "amount": 500}, {"category": "lodging", "amount": 500}],
+                "invoices": [{"invoice_no": "INV-D1", "amount": 1000}],
+            },
+            "PASS",
+        ),
+        (
+            {
+                "record_id": "EXP-DIST-2",
+                "header": {"dest_country": "VN", "total_amount": 580, "trip_days": 1},
+                "lines": [{"category": "lodging", "amount": 580}],
+                "invoices": [{"invoice_no": "INV-D2", "amount": 580}],
+            },
+            "PASS",
+        ),
+        (
+            {
+                "record_id": "EXP-DIST-3",
+                "header": {"dest_country": "VN", "total_amount": 620, "trip_days": 1},
+                "lines": [{"category": "lodging", "amount": 620}],
+                "invoices": [{"invoice_no": "INV-D3", "amount": 620}],
+            },
+            "FAIL",
+        ),
+        (
+            {
+                "record_id": "EXP-DIST-4",
+                "header": {"dest_country": "VN", "total_amount": 1800, "trip_days": 2},
+                "lines": [{"category": "lodging", "amount": 900}, {"category": "lodging", "amount": 900}],
+                "invoices": [{"invoice_no": "INV-D4", "amount": 1800}],
+            },
+            "FAIL",
+        ),
+    ]
+
     return {
         "domain": "expense",
         "ontology": ontology,
@@ -228,5 +267,6 @@ def get_expense_demo() -> dict[str, Any]:
             "EXP-2026-003": "FAIL",
             "EXP-2026-004": "PASS",
         },
+        "distillation_samples": distillation_samples,
         "feedback_sample": feedback_sample,
     }
