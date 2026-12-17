@@ -505,6 +505,43 @@
   .form-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
   .form-field label { font-size: 12px; color: var(--muted); font-weight: 600; }
   .form-field input, .form-field select { width: 100%; }
+  .story-bar {
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.12), rgba(16, 185, 129, 0.08));
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    border-radius: 12px;
+    padding: 11px 15px;
+    margin-bottom: 12px;
+  }
+  .story-steps-row {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 9px;
+  }
+  @media (max-width: 960px) { .story-steps-row { grid-template-columns: 1fr; } }
+  .story-chip {
+    text-align: left; height: auto; justify-content: flex-start;
+    background: rgba(5, 9, 19, 0.72); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 9px; font-size: 11.5px; color: var(--muted);
+  }
+  .story-chip.active { border-color: var(--accent); color: #fff; background: rgba(56, 189, 248, 0.15); }
+  .story-detail {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    font-size: 12.5px; color: #e2e8f0;
+  }
+  .form-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px;
+  }
+  @media (max-width: 680px) { .form-grid { grid-template-columns: 1fr; } }
+  .form-item { display: flex; flex-direction: column; gap: 3px; }
+  .form-item label { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .coll-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 12px; }
+  .coll-table th, .coll-table td { padding: 4px 5px; border-bottom: 1px solid var(--border); text-align: left; }
+  .coll-table input { width: 100%; height: 27px; font-size: 11.5px; padding: 3px 7px; }
+  .verify-banner {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(56, 189, 248, 0.12));
+    border: 1px solid rgba(16, 185, 129, 0.5);
+    border-radius: 10px; padding: 10px 12px; margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .chip-palette { display: flex; gap: 5px; flex-wrap: wrap; margin: 5px 0 8px; }
 </style>
 </head>
 <body>
@@ -568,21 +605,16 @@
 </header>
 
 <main>
-  <!-- Interactive Tour Coach -->
-  <section id="tourCoach" class="tour-coach hidden">
-    <div class="tour-coach-head">
-      <div>
-        <span class="badge b-pass" id="tourStepBadge">1 / 5</span>
-        <strong id="tourStepTitle" style="margin-left:8px; color:var(--accent); font-size:14px;"></strong>
-      </div>
+  <!-- Collapsible 5-Step Guided Story Bar -->
+  <section id="storyBar" class="story-bar">
+    <div class="story-steps-row" id="storyStepsRow"></div>
+    <div class="story-detail">
+      <div id="storyDetailText" style="flex:1;"></div>
       <div class="row" style="margin-bottom:0;">
-        <button class="secondary" id="btnTourPrev" onclick="prevTourStep()">上一步</button>
-        <button id="btnTourAuto" onclick="runTourAutoAction()">帮我执行并继续 →</button>
-        <button class="secondary" id="btnTourNext" onclick="nextTourStep()">下一步</button>
-        <button class="secondary" id="btnTourExit" onclick="endTour()">结束引导</button>
+        <button id="btnStoryAuto" onclick="runStoryAction()">帮我执行这步 →</button>
+        <button class="secondary" id="btnStoryHide" onclick="toggleStoryBar(false)">收起向导</button>
       </div>
     </div>
-    <div id="tourStepBody" style="font-size:12.5px; color:#e2e8f0;"></div>
   </section>
 
   <!-- Unified 1-to-1 Stepper Navigation -->
@@ -640,12 +672,14 @@
           </div>
           <div class="row" style="margin-bottom:0;" id="unmappedList"></div>
         </div>
+        <div id="suggestBox" class="row hidden" style="margin-bottom:6px;"></div>
         <div class="alias-form-grid">
           <input id="aliasEntity" placeholder="实体名 (如 ExpenseLine)" />
           <input id="aliasProp" placeholder="属性名 (如 taxi_time)" />
           <input id="aliasText" placeholder="新别名 (如 打车时段)" />
           <button id="btnAddAlias" onclick="addAlias()">+ 绑定并重编译</button>
         </div>
+        <div id="aliasErr" class="muted" style="color:#fb7185; margin-top:4px;"></div>
       </div>
     </div>
 
@@ -653,8 +687,22 @@
     <div class="card" id="tour-inspector">
       <h3>
         <span id="t1InspectorTitle">属性与硬约束检视器</span>
-        <span class="muted" id="t1InspectorSub" style="font-weight:400;">与左侧图谱实时联动</span>
+        <div class="row" style="margin-bottom:0;">
+          <button class="mini-btn" id="btnToggleAddProp" onclick="toggleAddPropBox()">+ 新增字段</button>
+        </div>
       </h3>
+      <div id="addPropBox" class="subcard hidden" style="margin-bottom:10px;">
+        <div class="form-grid">
+          <div class="form-item"><label id="lblNewPropName">字段英文名</label><input id="newPropName" placeholder="如 vip_score" /></div>
+          <div class="form-item"><label id="lblNewPropAlias">中文/业务别名</label><input id="newPropAlias" placeholder="如 会员积分" /></div>
+          <div class="form-item"><label id="lblNewPropType">类型</label><select id="newPropType"><option value="string">string</option><option value="number">number</option><option value="boolean">boolean</option></select></div>
+          <div class="form-item"><label id="lblNewPropRole">角色</label><select id="newPropRole"><option value="dimension">dimension</option><option value="metric">metric</option><option value="identifier">identifier</option><option value="text">text</option></select></div>
+        </div>
+        <div class="row" style="margin-bottom:0; justify-content:space-between;">
+          <label class="muted" style="display:flex; align-items:center; gap:6px;"><input type="checkbox" id="newPropReq" style="width:auto; height:auto;" /> <span id="lblNewPropReq">必填 (required)</span></label>
+          <button class="mini-btn" id="btnSaveNewProp" onclick="saveNewProperty()">保存字段</button>
+        </div>
+      </div>
       <div class="inspector-tabs" id="inspectorTabs"></div>
       <div id="inspectorBody"></div>
       <details>
@@ -678,12 +726,19 @@
         <pre id="astOut">...</pre>
       </details>
 
-      <h3 style="margin-top:14px;" id="t2RunnerTitle">单据 JSON 测试台</h3>
+      <h3 style="margin-top:14px;">
+        <span id="t2RunnerTitle">单据测试台（自由改字段）</span>
+        <div class="row" style="margin-bottom:0;">
+          <button class="mini-btn" id="btnModeForm" onclick="setRecordEditorMode('form')">可视化表单</button>
+          <button class="mini-btn" id="btnModeJson" onclick="setRecordEditorMode('json')">原始 JSON</button>
+        </div>
+      </h3>
       <div id="sampleButtons" class="row"></div>
       <div class="row">
         <button id="btnRunAudit" onclick="runAudit()">运行双脑审核</button>
       </div>
-      <textarea id="recordInput"></textarea>
+      <div id="recordFormWrap" style="flex:1; overflow-y:auto; padding-right:4px;"></div>
+      <textarea id="recordInput" class="hidden"></textarea>
     </div>
 
     <div class="card" id="tour-audit-trace">
@@ -713,63 +768,12 @@
     </div>
   </section>
 
-  <!-- TAB 3: 4-LAYER KNOWLEDGE FLYWHEEL -->
+  <!-- TAB 3: GROUND-TRUTH FLYWHEEL -->
   <section id="tab-flywheel" class="flywheel-grid hidden">
-    <div class="loop-strip">
-      <div class="loop-node">
-        <div>
-          <div class="subcard-head" style="margin-bottom:3px;">
-            <strong id="fwLoop1">L1 词表进化</strong>
-            <span class="badge b-info" id="fwStatL1">0</span>
-          </div>
-          <span class="muted" id="fwLoop1Desc">捕捉未映射词与别名热补丁</span>
-        </div>
-        <div>
-          <button class="mini-btn" id="btnGoAlias" onclick="goToUnmappedAlias()">→ 去绑定未映射词</button>
-        </div>
-      </div>
-      <div class="loop-node">
-        <div>
-          <div class="subcard-head" style="margin-bottom:3px;">
-            <strong id="fwLoop2">L2 对比式挖掘</strong>
-            <span class="badge b-info" id="fwStatL2">0/2</span>
-          </div>
-          <span class="muted" id="fwLoop2Desc">累计 2 条人工纠偏即可对比挖掘</span>
-        </div>
-        <div>
-          <button class="mini-btn" id="btnBatchEvolve" onclick="runBatchEvolve()">⚡ 批量对比挖掘</button>
-        </div>
-      </div>
-      <div class="loop-node" style="border-color: rgba(16, 185, 129, 0.35);">
-        <div>
-          <div class="subcard-head" style="margin-bottom:3px;">
-            <strong id="fwLoop3" style="color:#34d399;">L3 语义→符号蒸馏</strong>
-            <span class="badge b-pass" id="fwStatL3">0</span>
-          </div>
-          <span class="muted" id="fwLoop3Desc">一键将 L2 规则编译为 0ms L1 规则</span>
-        </div>
-        <div>
-          <button class="mini-btn" style="background:rgba(16,185,129,0.18); border-color:rgba(16,185,129,0.45); color:#34d399;" id="btnRunDistill" onclick="runDistillation()">✨ 一键蒸馏 L2→L1</button>
-        </div>
-      </div>
-      <div class="loop-node">
-        <div>
-          <div class="subcard-head" style="margin-bottom:3px;">
-            <strong id="fwLoop4" style="color:#a5b4fc;">L4 判例记忆</strong>
-            <span class="badge b-role-text" id="fwStatL4">0</span>
-          </div>
-          <span class="muted" id="fwLoop4Desc">每次人工纠偏自动入库并在右脑召回</span>
-        </div>
-        <div>
-          <button class="mini-btn" id="btnViewPrec" onclick="focusPrecedents()">↓ 查看判例库</button>
-        </div>
-      </div>
-    </div>
-
     <div class="card" id="tour-flywheel-panel">
-      <h3 id="t3FbTitle">提交业务真值反馈（驱动飞轮）</h3>
+      <h3 id="t3FbTitle">1. 人工纠偏反馈（驱动系统变聪明）</h3>
       <div class="row">
-        <select id="runSelect" style="flex:1"></select>
+        <select id="runSelect" style="flex:1" onchange="autoFlipTruth()"></select>
         <select id="truthSelect">
           <option value="FAIL" id="optTruthFail">人工真值: FAIL (不通过)</option>
           <option value="PASS" id="optTruthPass">人工真值: PASS (通过)</option>
@@ -777,9 +781,13 @@
       </div>
       <div class="row">
         <input id="fbReason" style="flex:1" placeholder="人工终审与 AI 结论不一致的原因..." />
-        <button id="btnGenProp" onclick="submitFeedback()">生成规则提案</button>
+        <button id="btnGenProp" onclick="submitFeedback()">提交纠偏并生成提案</button>
       </div>
-      <p class="muted"><span id="t3ActiveRulesLabel">当前生效规则</span> (<span id="ruleCount">0</span>):</p>
+      <div id="fbToast" class="muted" style="margin-bottom:8px;"></div>
+      <h3 style="margin-top:10px;">
+        <span><span id="t3ActiveRulesLabel">2. 业务规则管理</span> (<span id="ruleCount">0</span>)</span>
+        <button class="mini-btn" id="btnNewRule" onclick="openRuleModal()">+ 新建规则</button>
+      </h3>
       <div id="rulesVisual"></div>
       <details>
         <summary id="t3RulesRawToggle">查看规则原始 JSON</summary>
@@ -788,13 +796,56 @@
     </div>
 
     <div class="card">
-      <h3 id="t3PropTitle">飞轮规则提案与历史回测</h3>
-      <div id="proposalsOut" class="muted">暂无提案。请先在“双脑审核沙箱”运行一次审核，再在此提交不同的人工真值；或点击上方「✨ 扫描 L2→L1 蒸馏」。</div>
-      <h3 style="margin-top:16px;" id="t3PrecTitle">L4 判例记忆库（Precedent Memory）</h3>
-      <div id="precedentsOut" class="muted">暂无判例。每次人工终审推翻 AI 结论都会自动沉淀为非主键判例，并在后续右脑审核中召回。</div>
+      <h3>
+        <span id="t3PropTitle">3. 飞轮提案、回测与一键提速</span>
+        <div class="row" style="margin-bottom:0;">
+          <button class="mini-btn" id="btnBatchEvolve" onclick="runBatchEvolve()">⚡ 批量对比挖掘</button>
+          <button class="mini-btn" style="background:rgba(16,185,129,0.18); border-color:rgba(16,185,129,0.45); color:#34d399;" id="btnRunDistill" onclick="runDistillation()">✨ 语义规则提速为 0ms</button>
+        </div>
+      </h3>
+      <div id="verifyBanner" class="verify-banner hidden">
+        <span id="verifyBannerText" style="color:#34d399; font-weight:600; font-size:12.5px;">✓ 新规则已采纳上线！</span>
+        <button id="btnVerifySandbox" onclick="verifyInSandbox()">→ 回到审核台重跑验证</button>
+      </div>
+      <div id="proposalsOut" class="muted">暂无提案。请先在“双脑审核沙箱”跑一笔单据，再在左侧提交相反的人工真值；或点击右上角「✨ 语义规则提速为 0ms」。</div>
+      <h3 style="margin-top:16px;" id="t3PrecTitle">沉淀的判例记忆库（下次自动参考）</h3>
+      <div id="precedentsOut" class="muted">暂无判例。每次提交不同的人工真值，都会把非主键业务特征记入判例库。</div>
     </div>
   </section>
 </main>
+
+<!-- Rule Editor Modal -->
+<div id="ruleModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeRuleModal()">
+  <div class="modal-card" style="max-width:580px;">
+    <h3 style="margin:0 0 10px; display:flex; justify-content:space-between; align-items:center;">
+      <span id="ruleModalTitle">+ 新建 / 编辑业务规则</span>
+      <button class="mini-btn" onclick="closeRuleModal()">✕</button>
+    </h3>
+    <input type="hidden" id="rmRuleId" />
+    <div class="form-grid">
+      <div class="form-item"><label id="rmLblName">规则名称</label><input id="rmName" placeholder="如：高风险城市大额核验" /></div>
+      <div class="form-item"><label id="rmLblSev">严厉度</label><select id="rmSeverity"><option value="FAIL">FAIL (直接拦截)</option><option value="WARN">WARN (风险警告)</option></select></div>
+    </div>
+    <div class="form-field">
+      <label id="rmLblPre">触发条件（点击下方本体字段直接插入，避免手敲出错）</label>
+      <div id="rmFieldChips" class="chip-palette"></div>
+      <input id="rmPrecond" placeholder="如：订单总额 > 3000 AND 收货城市 != 注册城市" />
+    </div>
+    <div class="form-field">
+      <label id="rmLblCheck">可选 0ms 符号校验（留空则交给大模型右脑判断）</label>
+      <input id="rmCheck" placeholder="如：人工审批 = true" />
+    </div>
+    <div class="form-field">
+      <label id="rmLblBody">规则说明（给大模型或人工看的业务解释）</label>
+      <input id="rmBody" placeholder="如：跨城市大额订单必须经过人工审批。" />
+    </div>
+    <div id="rmErr" class="muted" style="color:#fb7185; margin-bottom:8px;"></div>
+    <div class="row" style="justify-content:flex-end; margin-bottom:0;">
+      <button class="secondary" id="btnRmCancel" onclick="closeRuleModal()">取消</button>
+      <button id="btnRmSave" onclick="saveRuleModal()">保存规则</button>
+    </div>
+  </div>
+</div>
 
 <!-- Live LLM Configuration Modal -->
 <div id="llmModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeLlmModal()">
@@ -860,7 +911,7 @@ const I18N = {
   zh: {
     brandSub: '神经符号知识飞轮中间件 · 零外部依赖',
     btnShowCode: '</> 接入代码',
-    btnStartTour: '🧭 新手引导',
+    btnStartTour: '🧭 实战向导',
     btnResetDemo: '重置演示',
     llmHeuristic: 'Demo Stub 演示模式',
     llmSymbolic: 'Pure Symbolic 纯符号模式',
@@ -1057,7 +1108,7 @@ const I18N = {
   en: {
     brandSub: 'Neuro-Symbolic Knowledge Flywheel · Zero Dependencies',
     btnShowCode: '</> Integrate SDK',
-    btnStartTour: '🧭 Guided Tour',
+    btnStartTour: '🧭 Scenario Guide',
     btnResetDemo: 'Reset Demo',
     llmHeuristic: 'Demo Stub Mode',
     llmSymbolic: 'Pure Symbolic (Zero-Key)',
@@ -1513,16 +1564,14 @@ function applyStaticI18n() {
     'brandSub', 'btnShowCode', 'btnStartTour', 'btnResetDemo', 'domainLabel',
     'navOntology', 'step1Desc', 'navSandbox', 'step2Desc', 'navFlywheel', 'step3Desc',
     't1GraphTitle', 't1GraphHint', 'legScalar', 'legColl', 'legRel', 'legConst',
-    't1CovLabel', 't1InspectorTitle', 't1InspectorSub', 'btnAddAlias', 't1RawToggle',
-    't2CompTitle', 'btnCompile', 't2AstRawToggle', 't2RunnerTitle', 'btnRunAudit',
+    't1CovLabel', 't1InspectorTitle', 'btnToggleAddProp', 'btnAddAlias', 't1RawToggle',
+    't2CompTitle', 'btnCompile', 't2AstRawToggle', 't2RunnerTitle', 'btnModeForm', 'btnModeJson', 'btnRunAudit',
     't2TraceTitle', 'kpiLblDecision', 'kpiLblSaved', 'kpiLblLatency',
     'flowLeftTitle', 'flowLeftDesc', 'flowRightTitle', 'flowRightDesc', 't2TraceRawToggle',
-    'fwLoop1', 'fwLoop1Desc', 'fwLoop2', 'fwLoop2Desc', 'fwLoop3', 'fwLoop3Desc', 'fwLoop4', 'fwLoop4Desc',
-    'btnGoAlias', 'btnBatchEvolve', 'btnRunDistill', 'btnViewPrec', 't3PrecTitle',
+    'btnBatchEvolve', 'btnRunDistill', 'btnNewRule', 'btnVerifySandbox', 't3PrecTitle',
     'codeModalTitle', 'codeModalSub', 'btnCodeCopy', 'btnCodeClose',
     'llmModalTitle', 'llmModeLbl', 'llmBaseLbl', 'llmModelLbl', 'llmKeyLbl', 'btnLlmCancel', 'btnLlmSave',
     't3FbTitle', 'optTruthFail', 'optTruthPass', 'btnGenProp', 't3ActiveRulesLabel', 't3RulesRawToggle', 't3PropTitle',
-    'btnTourPrev', 'btnTourAuto', 'btnTourNext', 'btnTourExit'
   ];
   for (const id of textIds) {
     const el = document.getElementById(id);
@@ -1775,7 +1824,7 @@ function quickBindProp(entName, propName) {
   document.getElementById('aliasText').focus();
 }
 
-function prefillAlias(phrase) {
+async function prefillAlias(phrase) {
   const dom = STATE ? STATE.current_domain : 'expense';
   const entInput = document.getElementById('aliasEntity');
   const propInput = document.getElementById('aliasProp');
@@ -1784,7 +1833,27 @@ function prefillAlias(phrase) {
   else if (dom === 'ecommerce') { entInput.value = 'Order'; propInput.value = 'shipping_city'; }
   else { entInput.value = 'ToolCall'; propInput.value = 'env'; }
   document.getElementById('aliasText').value = phrase;
+  document.getElementById('aliasErr').textContent = '';
+  const box = document.getElementById('suggestBox');
+  box.classList.add('hidden');
+  try {
+    const res = await api('/api/ontology/suggest', { phrase });
+    const sugs = res.suggestions || [];
+    if (sugs.length) {
+      box.innerHTML = `<span class="muted">${LANG === 'zh' ? '智能对齐推荐:' : 'Auto-Ground:'}</span> ` + sugs.map(s =>
+        `<button class="mini-btn" onclick="applySuggestedAlias('${escapeHtml(s.entity)}','${escapeHtml(s.prop)}','${escapeHtml(phrase)}')">✓ ${escapeHtml(s.entity)}.${escapeHtml(s.prop)} (${Math.round(s.score * 100)}%)</button>`
+      ).join('');
+      box.classList.remove('hidden');
+    }
+  } catch (e) {}
   document.getElementById('aliasText').focus();
+}
+
+async function applySuggestedAlias(entity, prop, alias) {
+  document.getElementById('aliasEntity').value = entity;
+  document.getElementById('aliasProp').value = prop;
+  document.getElementById('aliasText').value = alias;
+  await addAlias();
 }
 
 function renderInspector(state) {
@@ -1903,11 +1972,18 @@ function renderRulesVisual(rules) {
     const modeBadge = r.execution_mode === 'symbolic'
       ? `<span class="badge b-pass">${escapeHtml(t('symbolicBadge'))}</span>`
       : `<span class="badge b-info">${escapeHtml(t('semanticBadge'))}</span>`;
+    const enLbl = rawR.enabled ? (LANG === 'zh' ? '停用' : 'Disable') : (LANG === 'zh' ? '启用' : 'Enable');
     return `
-    <div class="subcard">
+    <div class="subcard" style="opacity:${rawR.enabled ? '1' : '0.52'};">
       <div class="subcard-head">
         <div><strong>${escapeHtml(r.id)}</strong> · ${escapeHtml(r.name)} <span class="muted">v${escapeHtml(r.version)}</span></div>
-        <div>${modeBadge} <span class="badge ${r.severity === 'FAIL' ? 'b-fail' : 'b-warn'}">${escapeHtml(r.severity)}</span></div>
+        <div class="row" style="margin-bottom:0; gap:5px;">
+          ${modeBadge}
+          <span class="badge ${r.severity === 'FAIL' ? 'b-fail' : 'b-warn'}">${escapeHtml(r.severity)}</span>
+          <button class="mini-btn" onclick="openRuleModal('${escapeHtml(rawR.id)}')">${LANG === 'zh' ? '编辑' : 'Edit'}</button>
+          <button class="mini-btn" onclick="toggleRuleEnabled('${escapeHtml(rawR.id)}', ${!rawR.enabled})">${enLbl}</button>
+          <button class="mini-btn" style="color:#fb7185; border-color:rgba(244,63,94,0.35);" onclick="deleteRuleItem('${escapeHtml(rawR.id)}')">${LANG === 'zh' ? '删除' : 'Del'}</button>
+        </div>
       </div>
       <div class="muted" style="margin-bottom:4px;">
         <span class="code-pill">${escapeHtml(r.precondition)}</span>
@@ -1926,23 +2002,6 @@ function render(state) {
     (llmMode === 'symbolic_only' ? t('llmSymbolic') : t('llmHeuristic'));
   const llmBadge = document.getElementById('llmModeBadge');
   llmBadge.className = 'badge clickable ' + (llmMode === 'symbolic_only' ? 'b-warn' : 'b-pass');
-
-  const stats = state.flywheel_stats || {};
-  const l1Unmapped = stats.l1_unmapped ?? (state.coverage ? state.coverage.unmapped_count : 0);
-  const fbCount = state.feedback_count ?? 0;
-  const l1El = document.getElementById('fwStatL1');
-  l1El.textContent = l1Unmapped === 0 ? '✓ 100%' : String(l1Unmapped);
-  l1El.className = 'badge ' + (l1Unmapped === 0 ? 'b-pass' : 'b-warn');
-  const btnAlias = document.getElementById('btnGoAlias');
-  btnAlias.disabled = l1Unmapped === 0;
-  btnAlias.textContent = l1Unmapped === 0 ? t('btnGoAliasDone') : t('btnGoAlias');
-
-  document.getElementById('fwStatL2').textContent = `${fbCount}/2`;
-  const btnBatch = document.getElementById('btnBatchEvolve');
-  btnBatch.disabled = fbCount < 2;
-
-  document.getElementById('fwStatL3').textContent = stats.l3_distilled ?? 0;
-  document.getElementById('fwStatL4').textContent = stats.l4_precedents ?? (state.precedents ? state.precedents.length : 0);
 
   const domNames = t('domains');
   const sel = document.getElementById('domainSelect');
@@ -1974,6 +2033,8 @@ function render(state) {
   if (!document.getElementById('recordInput').value && state.sample_records.length) {
     document.getElementById('recordInput').value = JSON.stringify(state.sample_records[0], null, 2);
   }
+  renderRecordForm();
+  renderStoryBar();
 
   document.getElementById('ruleCount').textContent = state.rules.length;
   renderRulesVisual(state.rules);
@@ -1984,8 +2045,9 @@ function render(state) {
 
   const runSel = document.getElementById('runSelect');
   runSel.innerHTML = state.runs.length
-    ? state.runs.map(r => `<option value="${escapeHtml(r.run_id)}">${escapeHtml(r.record_id)} (${escapeHtml(r.overall_decision)})</option>`).join('')
+    ? state.runs.slice().reverse().map(r => `<option value="${escapeHtml(r.run_id)}" data-dec="${escapeHtml(r.overall_decision)}" data-rec="${escapeHtml(r.record_id)}">${escapeHtml(r.record_id)} (${escapeHtml(r.overall_decision)})</option>`).join('')
     : `<option value="">${escapeHtml(t('runFirstOpt'))}</option>`;
+  autoFlipTruth();
 
   if (!document.getElementById('fbReason').value) {
     document.getElementById('fbReason').value = (I18N[LANG].defaultFbReason[state.current_domain]) || '';
@@ -2166,53 +2228,146 @@ function renderAuditVisual(res) {
   document.getElementById('auditOut').textContent = JSON.stringify(res, null, 2);
 }
 
-// 5-Step Spotlight Tour
-function clearTourSpotlights() { document.querySelectorAll('.tour-spotlight').forEach(el => el.classList.remove('tour-spotlight')); }
-function renderTourStep() {
-  const steps = t('tourSteps');
-  if (TOUR_IDX < 0 || TOUR_IDX >= steps.length) { endTour(); return; }
-  const s = steps[TOUR_IDX];
-  showTab(s.tab);
-  clearTourSpotlights();
-  document.getElementById('tourCoach').classList.remove('hidden');
-  document.getElementById('tourStepBadge').textContent = `${TOUR_IDX + 1} / ${steps.length}`;
-  document.getElementById('tourStepTitle').textContent = s.title;
-  document.getElementById('tourStepBody').textContent = s.body;
-  document.getElementById('btnTourPrev').disabled = TOUR_IDX === 0;
-  document.getElementById('btnTourNext').disabled = TOUR_IDX === steps.length - 1;
-  const targetEl = document.getElementById(s.target);
-  if (targetEl) {
-    targetEl.classList.add('tour-spotlight');
-    targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
-}
-function startTour() { TOUR_IDX = 0; renderTourStep(); }
-function nextTourStep() { if (TOUR_IDX < t('tourSteps').length - 1) { TOUR_IDX++; renderTourStep(); } }
-function prevTourStep() { if (TOUR_IDX > 0) { TOUR_IDX--; renderTourStep(); } }
-function endTour() { TOUR_IDX = -1; clearTourSpotlights(); document.getElementById('tourCoach').classList.add('hidden'); }
+// 5-Step Guided Story Bar
+let STORY_STEP = 0;
+let STORY_OPEN = localStorage.getItem('ontofly_story_open') !== '0';
+let RECORD_EDITOR_MODE = 'form';
+let LAST_FEEDBACK_RECORD = null;
 
-async function runTourAutoAction() {
+const STORY_DATA = {
+  zh: [
+    {
+      tab: 'ontology',
+      chip: '1. 建模型与规则',
+      detail: '【真实场景】先把业务字段（如订单总额、收货城市）定义在轻本体里。你可以点右侧「+ 新增字段」或去第3步「+ 新建规则」自由修改！',
+      btn: '去第 2 步试跑订单 →',
+    },
+    {
+      tab: 'sandbox',
+      chip: '2. 改单据看 0ms 拦截',
+      detail: '【方法：左脑符号引擎】在下方表单把「订单总额」改成 6200 或改「收货城市 != 注册城市」，点运行审核，看左脑如何 0ms / 0 Token 拦截！',
+      btn: '帮我填高风险单并审核 →',
+    },
+    {
+      tab: 'flywheel',
+      chip: '3. 遇漏判提人工纠偏',
+      detail: '【真实痛点】假设正常订单被放行了，但人工复核发现有问题（或相反）。在下方选一笔单，提交相反的人工真值！',
+      btn: '帮我提交一条人工纠偏 →',
+    },
+    {
+      tab: 'flywheel',
+      chip: '4. 回测并采纳新规则',
+      detail: '【方法：真值飞轮】系统已剔除订单号防止死记硬背，生成泛化规则并沉淀判例。点击「历史回测 → 采纳上线」让新规则生效！',
+      btn: '帮我回测并采纳上线 →',
+    },
+    {
+      tab: 'sandbox',
+      chip: '5. 重跑验证变聪明',
+      detail: '【最终效果】回到审核台重跑刚才那笔漏判单，亲眼见证它从「放行」变成「0ms 精准拦截」！',
+      btn: '重跑原单据验证 →',
+    },
+  ],
+  en: [
+    {
+      tab: 'ontology',
+      chip: '1. Model & Rules',
+      detail: '[Scenario] Define business entities & fields in the Lightweight Ontology. Try "+ Add Field" on the right or "+ New Rule" in Tab 3!',
+      btn: 'Go to Step 2 →',
+    },
+    {
+      tab: 'sandbox',
+      chip: '2. Edit Form & 0ms Gate',
+      detail: '[Method: Left-Brain Symbolic] Change Total Amount to 6200 or Shipping City in the visual form below and run audit to see 0ms / 0-token pruning!',
+      btn: 'Fill High-Risk Order & Audit →',
+    },
+    {
+      tab: 'flywheel',
+      chip: '3. Submit Human Override',
+      detail: '[Pain Point] When AI misses or over-blocks a case, submit the opposite human ground-truth verdict below to drive the flywheel.',
+      btn: 'Submit Sample Override →',
+    },
+    {
+      tab: 'flywheel',
+      chip: '4. Backtest & Adopt',
+      detail: '[Method: Flywheel] Non-ID features prevent overfitting. Click Backtest → Adopt (or Distill L2→L1) to hot-update active rules!',
+      btn: 'Backtest & Adopt →',
+    },
+    {
+      tab: 'sandbox',
+      chip: '5. Re-Run & Verify',
+      detail: '[Outcome] Re-run the exact same record in Sandbox and watch the verdict flip thanks to the newly adopted rule!',
+      btn: 'Re-Run Record to Verify →',
+    },
+  ],
+};
+
+function toggleStoryBar(open) {
+  STORY_OPEN = open;
+  localStorage.setItem('ontofly_story_open', open ? '1' : '0');
+  renderStoryBar();
+}
+function startTour() { toggleStoryBar(true); }
+
+function selectStoryStep(idx) {
+  STORY_STEP = idx;
+  const steps = STORY_DATA[LANG] || STORY_DATA.zh;
+  if (steps[idx]) showTab(steps[idx].tab);
+  renderStoryBar();
+}
+
+function renderStoryBar() {
+  const bar = document.getElementById('storyBar');
+  if (!bar) return;
+  bar.classList.toggle('hidden', !STORY_OPEN);
+  if (!STORY_OPEN) return;
+  const steps = STORY_DATA[LANG] || STORY_DATA.zh;
+  document.getElementById('storyStepsRow').innerHTML = steps.map((s, i) =>
+    `<button class="story-chip ${i === STORY_STEP ? 'active' : ''}" onclick="selectStoryStep(${i})">${escapeHtml(s.chip)}</button>`
+  ).join('');
+  const cur = steps[STORY_STEP] || steps[0];
+  document.getElementById('storyDetailText').textContent = cur.detail;
+  document.getElementById('btnStoryAuto').textContent = cur.btn;
+  document.getElementById('btnStoryHide').textContent = LANG === 'zh' ? '收起向导' : 'Hide Guide';
+}
+
+async function runStoryAction() {
   if (!STATE) await refresh();
-  if (TOUR_IDX === 0) {
-    nextTourStep();
-  } else if (TOUR_IDX === 1) {
-    const unmapped = (STATE.coverage && STATE.coverage.unmapped_phrases) || [];
-    if (unmapped.length) { prefillAlias(unmapped[0]); await addAlias(); }
-    nextTourStep();
-  } else if (TOUR_IDX === 2) {
-    const idx = STATE.sample_records.length >= 3 ? 2 : 0;
+  if (STORY_STEP === 0) {
+    selectStoryStep(1);
+    return;
+  }
+  if (STORY_STEP === 1) {
+    const idx = STATE.sample_records.length >= 2 ? 1 : 0;
     loadSample(idx);
-    await compilePrecond();
     await runAudit();
-    nextTourStep();
-  } else if (TOUR_IDX === 3) {
-    if (STATE.sample_records.length >= 2) { loadSample(1); await runAudit(); }
-    nextTourStep();
-  } else if (TOUR_IDX === 4) {
-    const runs = STATE.runs || [];
-    if (runs.length) document.getElementById('runSelect').value = runs[runs.length - 1].run_id;
-    document.getElementById('fbReason').value = (I18N[LANG].defaultFbReason[STATE.current_domain]) || '';
+    selectStoryStep(2);
+    return;
+  }
+  if (STORY_STEP === 2) {
+    // Run sample 0 (usually PASS) and submit opposite FAIL feedback so user sees real diff + proposal
+    showTab('sandbox');
+    loadSample(0);
+    const rec = JSON.parse(document.getElementById('recordInput').value);
+    LAST_FEEDBACK_RECORD = rec;
+    await runAudit();
+    showTab('flywheel');
+    autoFlipTruth();
     await submitFeedback();
+    selectStoryStep(3);
+    return;
+  }
+  if (STORY_STEP === 3) {
+    const props = (STATE && STATE.proposals) || [];
+    const pending = props.find(p => p.status !== 'ADOPTED');
+    if (pending) {
+      if (pending.kind !== 'DISTILL_TO_SYMBOLIC') await backtest(pending.proposal_id);
+      await adopt(pending.proposal_id);
+    }
+    selectStoryStep(4);
+    return;
+  }
+  if (STORY_STEP === 4) {
+    await verifyInSandbox();
   }
 }
 
@@ -2221,8 +2376,13 @@ async function refresh() { render(await api('/api/state')); }
 async function switchDomain(domain) {
   SELECTED_INSPECTOR = { type: 'entity', id: null };
   ACTIVE_SAMPLE_IDX = 0;
+  LAST_FEEDBACK_RECORD = null;
   document.getElementById('recordInput').value = '';
   document.getElementById('fbReason').value = '';
+  document.getElementById('fbToast').textContent = '';
+  document.getElementById('aliasErr').textContent = '';
+  document.getElementById('suggestBox').classList.add('hidden');
+  document.getElementById('verifyBanner').classList.add('hidden');
   document.getElementById('precondInput').value = (I18N[LANG].defaultPrecond[domain]) || '';
   LAST_AUDIT = null; LAST_AST = null;
   document.getElementById('kpiValDecision').textContent = '-';
@@ -2238,13 +2398,17 @@ async function switchDomain(domain) {
 }
 
 async function resetDemo() {
-  endTour();
   SELECTED_INSPECTOR = { type: 'entity', id: null };
   ACTIVE_SAMPLE_IDX = 0;
+  LAST_FEEDBACK_RECORD = null;
   const res = await api('/api/reset', {});
   document.getElementById('recordInput').value = '';
   document.getElementById('fbReason').value = '';
+  document.getElementById('fbToast').textContent = '';
   document.getElementById('aliasText').value = '';
+  document.getElementById('aliasErr').textContent = '';
+  document.getElementById('suggestBox').classList.add('hidden');
+  document.getElementById('verifyBanner').classList.add('hidden');
   document.getElementById('precondInput').value = (I18N[LANG].defaultPrecond[res.current_domain]) || '';
   LAST_AUDIT = null; LAST_AST = null;
   document.getElementById('kpiValDecision').textContent = '-';
@@ -2267,12 +2431,184 @@ function loadSample(idx) {
   }
 }
 
+// Dual-mode Visual Form + Raw JSON Record Editor
+function setRecordEditorMode(mode) {
+  RECORD_EDITOR_MODE = mode;
+  document.getElementById('recordFormWrap').classList.toggle('hidden', mode !== 'form');
+  document.getElementById('recordInput').classList.toggle('hidden', mode !== 'json');
+  document.getElementById('btnModeForm').style.borderColor = mode === 'form' ? 'var(--accent)' : '';
+  document.getElementById('btnModeJson').style.borderColor = mode === 'json' ? 'var(--accent)' : '';
+  if (mode === 'form') renderRecordForm();
+}
+
+function _getEditorJson() {
+  try { return JSON.parse(document.getElementById('recordInput').value || '{}'); }
+  catch (e) { return null; }
+}
+
+function _setEditorJson(obj) {
+  document.getElementById('recordInput').value = JSON.stringify(obj, null, 2);
+}
+
+function _scalarBucket(obj, entName, entDef) {
+  if (obj[entName] && typeof obj[entName] === 'object' && !Array.isArray(obj[entName])) return obj[entName];
+  for (const sk of (entDef.source_keys || [])) {
+    if (obj[sk] && typeof obj[sk] === 'object' && !Array.isArray(obj[sk])) return obj[sk];
+  }
+  const key = (entDef.source_keys && entDef.source_keys[0]) || entName;
+  if (!obj[key] || typeof obj[key] !== 'object') obj[key] = {};
+  return obj[key];
+}
+
+function _collKey(obj, entName, entDef) {
+  if (Array.isArray(obj[entName])) return entName;
+  for (const sk of (entDef.source_keys || [])) {
+    if (Array.isArray(obj[sk])) return sk;
+  }
+  const key = (entDef.source_keys && entDef.source_keys[0]) || entName;
+  if (!Array.isArray(obj[key])) obj[key] = [];
+  return key;
+}
+
+function renderRecordForm() {
+  const wrap = document.getElementById('recordFormWrap');
+  if (!wrap || !STATE || !STATE.ontology) return;
+  const obj = _getEditorJson();
+  if (!obj) {
+    wrap.innerHTML = `<div class="muted">${escapeHtml(t('alertInvalidJson'))}</div>`;
+    return;
+  }
+  const entities = STATE.ontology.entities || {};
+  let html = '';
+  for (const [entName, entDef] of Object.entries(entities)) {
+    const props = entDef.properties || {};
+    if (!entDef.is_collection) {
+      const bucket = _scalarBucket(obj, entName, entDef);
+      html += `<div class="subcard"><div class="subcard-head"><strong>${escapeHtml(locEntity(entName))}</strong></div><div class="form-grid">`;
+      for (const [pName, pDef] of Object.entries(props)) {
+        let val = bucket[pName];
+        if (val === undefined && obj[pName] !== undefined) val = obj[pName];
+        if (pDef.type === 'boolean') {
+          html += `<div class="form-item"><label>${escapeHtml(locProp(pName))}</label>
+            <select onchange="updateScalarFormField('${escapeHtml(entName)}','${escapeHtml(pName)}',this.value,'boolean')">
+              <option value="false" ${val !== true ? 'selected' : ''}>false</option>
+              <option value="true" ${val === true ? 'selected' : ''}>true</option>
+            </select></div>`;
+        } else {
+          const inpType = pDef.type === 'number' ? 'number' : 'text';
+          html += `<div class="form-item"><label>${escapeHtml(locProp(pName))}</label>
+            <input type="${inpType}" value="${escapeHtml(val ?? '')}" oninput="updateScalarFormField('${escapeHtml(entName)}','${escapeHtml(pName)}',this.value,'${escapeHtml(pDef.type)}')" /></div>`;
+        }
+      }
+      html += `</div></div>`;
+    } else {
+      const cKey = _collKey(obj, entName, entDef);
+      const rows = obj[cKey] || [];
+      const propNames = Object.keys(props);
+      html += `<div class="subcard"><div class="subcard-head"><strong>${escapeHtml(locEntity(entName))}</strong>
+        <button class="mini-btn" onclick="addCollRow('${escapeHtml(entName)}')">+ ${LANG === 'zh' ? '添加一行' : 'Add Row'}</button></div>
+        <table class="coll-table"><thead><tr>${propNames.map(pn => `<th>${escapeHtml(locProp(pn))}</th>`).join('')}<th></th></tr></thead><tbody>`;
+      rows.forEach((row, rIdx) => {
+        html += `<tr>${propNames.map(pn => {
+          const pDef = props[pn];
+          const inpType = pDef.type === 'number' ? 'number' : 'text';
+          return `<td><input type="${inpType}" value="${escapeHtml(row[pn] ?? '')}" oninput="updateCollFormField('${escapeHtml(entName)}',${rIdx},'${escapeHtml(pn)}',this.value,'${escapeHtml(pDef.type)}')" /></td>`;
+        }).join('')}<td><button class="mini-btn" style="color:#fb7185;" onclick="removeCollRow('${escapeHtml(entName)}',${rIdx})">✕</button></td></tr>`;
+      });
+      html += `</tbody></table></div>`;
+    }
+  }
+  wrap.innerHTML = html;
+}
+
+function updateScalarFormField(entName, propName, rawVal, propType) {
+  const obj = _getEditorJson();
+  if (!obj || !STATE) return;
+  const entDef = STATE.ontology.entities[entName];
+  const bucket = _scalarBucket(obj, entName, entDef);
+  if (propType === 'boolean') bucket[propName] = rawVal === 'true';
+  else if (propType === 'number') bucket[propName] = rawVal === '' ? null : Number(rawVal);
+  else bucket[propName] = rawVal;
+  _setEditorJson(obj);
+}
+
+function updateCollFormField(entName, rowIdx, propName, rawVal, propType) {
+  const obj = _getEditorJson();
+  if (!obj || !STATE) return;
+  const entDef = STATE.ontology.entities[entName];
+  const cKey = _collKey(obj, entName, entDef);
+  const row = obj[cKey][rowIdx];
+  if (!row) return;
+  row[propName] = propType === 'number' ? (rawVal === '' ? 0 : Number(rawVal)) : rawVal;
+  _setEditorJson(obj);
+}
+
+function addCollRow(entName) {
+  const obj = _getEditorJson();
+  if (!obj || !STATE) return;
+  const entDef = STATE.ontology.entities[entName];
+  const cKey = _collKey(obj, entName, entDef);
+  const blank = {};
+  for (const [pn, pd] of Object.entries(entDef.properties || {})) {
+    blank[pn] = pd.type === 'number' ? 0 : '';
+  }
+  obj[cKey].push(blank);
+  _setEditorJson(obj);
+  renderRecordForm();
+}
+
+function removeCollRow(entName, rowIdx) {
+  const obj = _getEditorJson();
+  if (!obj || !STATE) return;
+  const entDef = STATE.ontology.entities[entName];
+  const cKey = _collKey(obj, entName, entDef);
+  obj[cKey].splice(rowIdx, 1);
+  _setEditorJson(obj);
+  renderRecordForm();
+}
+
+function toggleAddPropBox() {
+  document.getElementById('addPropBox').classList.toggle('hidden');
+}
+
+async function saveNewProperty() {
+  const entity = (SELECTED_INSPECTOR.type === 'entity' && SELECTED_INSPECTOR.id) || Object.keys(STATE.ontology.entities)[0];
+  const prop_name = document.getElementById('newPropName').value.trim();
+  const alias = document.getElementById('newPropAlias').value.trim();
+  const prop_type = document.getElementById('newPropType').value;
+  const role = document.getElementById('newPropRole').value;
+  const required = document.getElementById('newPropReq').checked;
+  if (!prop_name) return;
+  const res = await api('/api/ontology/property', {
+    entity,
+    prop_name,
+    prop_type,
+    aliases: alias ? [alias] : [],
+    role,
+    required,
+  });
+  if (res.error) return alert(res.error);
+  document.getElementById('newPropName').value = '';
+  document.getElementById('newPropAlias').value = '';
+  document.getElementById('addPropBox').classList.add('hidden');
+  render(res);
+}
+
 async function addAlias() {
   const entity = document.getElementById('aliasEntity').value.trim();
   const prop = document.getElementById('aliasProp').value.trim();
   const alias = document.getElementById('aliasText').value.trim();
+  const errEl = document.getElementById('aliasErr');
+  errEl.textContent = '';
   if (!entity || !prop || !alias) return alert(t('alertFillAlias'));
-  render(await api('/api/ontology/alias', {entity, prop, alias}));
+  const res = await api('/api/ontology/alias', {entity, prop, alias});
+  if (res.error) {
+    errEl.textContent = res.error;
+    return;
+  }
+  document.getElementById('suggestBox').classList.add('hidden');
+  document.getElementById('aliasText').value = '';
+  render(res);
 }
 
 async function compilePrecond() {
@@ -2289,18 +2625,107 @@ async function runAudit() {
   await refresh();
 }
 
+function autoFlipTruth() {
+  const sel = document.getElementById('runSelect');
+  const opt = sel.options[sel.selectedIndex];
+  if (!opt) return;
+  const dec = (opt.getAttribute('data-dec') || '').toUpperCase();
+  document.getElementById('truthSelect').value = dec === 'FAIL' ? 'PASS' : 'FAIL';
+}
+
 async function submitFeedback() {
   const run_id = document.getElementById('runSelect').value;
   if (!run_id) return alert(t('alertRunFirst'));
   const truth_decision = document.getElementById('truthSelect').value;
   const reason = document.getElementById('fbReason').value;
+  try { LAST_FEEDBACK_RECORD = JSON.parse(document.getElementById('recordInput').value); } catch (e) {}
   const res = await api('/api/feedback', {run_id, truth_decision, reason, missed_rule_hint: reason});
-  if (res.matched) alert(t('alertMatched'));
+  const toast = document.getElementById('fbToast');
+  if (res.matched) {
+    toast.style.color = '#fbbf24';
+    toast.textContent = t('alertMatched');
+  } else {
+    toast.style.color = '#34d399';
+    toast.textContent = LANG === 'zh' ? '✓ 已生成规则提案并沉淀至右侧判例库！' : '✓ Generated proposal & captured precedent!';
+  }
   await refresh();
 }
 
 async function backtest(proposal_id) { await api('/api/proposals/backtest', {proposal_id}); await refresh(); }
-async function adopt(proposal_id) { render(await api('/api/proposals/adopt', {proposal_id})); }
+async function adopt(proposal_id) {
+  render(await api('/api/proposals/adopt', {proposal_id}));
+  document.getElementById('verifyBanner').classList.remove('hidden');
+}
+
+async function verifyInSandbox() {
+  showTab('sandbox');
+  if (LAST_FEEDBACK_RECORD) {
+    _setEditorJson(LAST_FEEDBACK_RECORD);
+    renderRecordForm();
+  }
+  await runAudit();
+}
+
+// Rules CRUD Modal
+function openRuleModal(ruleId) {
+  const r = ruleId && STATE ? (STATE.rules || []).find(x => x.id === ruleId) : null;
+  document.getElementById('rmRuleId').value = r ? r.id : '';
+  document.getElementById('rmName').value = r ? r.name : '';
+  document.getElementById('rmSeverity').value = r ? r.severity : 'FAIL';
+  document.getElementById('rmPrecond').value = r ? r.precondition : '';
+  document.getElementById('rmCheck').value = r ? (r.check || '') : '';
+  document.getElementById('rmBody').value = r ? r.body : '';
+  document.getElementById('rmErr').textContent = '';
+
+  // Render clickable Ontology Field Chips
+  const chipsEl = document.getElementById('rmFieldChips');
+  const entities = (STATE && STATE.ontology && STATE.ontology.entities) || {};
+  const chips = [];
+  for (const [eName, eDef] of Object.entries(entities)) {
+    for (const [pName, pDef] of Object.entries(eDef.properties || {})) {
+      const label = (pDef.aliases && pDef.aliases[0]) || pName;
+      chips.push(`<button type="button" class="mini-btn" onclick="insertRuleFieldChip('${escapeHtml(label)}')">+ ${escapeHtml(label)}</button>`);
+    }
+  }
+  chipsEl.innerHTML = chips.join('');
+  document.getElementById('ruleModal').classList.remove('hidden');
+}
+
+function closeRuleModal() {
+  document.getElementById('ruleModal').classList.add('hidden');
+}
+
+function insertRuleFieldChip(label) {
+  const inp = document.getElementById('rmPrecond');
+  inp.value = inp.value.trim() ? `${inp.value.trim()} AND ${label} = ` : `${label} = `;
+  inp.focus();
+}
+
+async function saveRuleModal() {
+  const payload = {
+    id: document.getElementById('rmRuleId').value.trim(),
+    name: document.getElementById('rmName').value.trim(),
+    severity: document.getElementById('rmSeverity').value,
+    precondition: document.getElementById('rmPrecond').value.trim(),
+    check: document.getElementById('rmCheck').value.trim(),
+    body: document.getElementById('rmBody').value.trim(),
+  };
+  const res = await api('/api/rules/upsert', payload);
+  if (res.error) {
+    document.getElementById('rmErr').textContent = res.error;
+    return;
+  }
+  closeRuleModal();
+  render(res);
+}
+
+async function toggleRuleEnabled(rule_id, enabled) {
+  render(await api('/api/rules/toggle', { rule_id, enabled }));
+}
+
+async function deleteRuleItem(rule_id) {
+  render(await api('/api/rules/delete', { rule_id }));
+}
 
 async function runDistillation() {
   const res = await api('/api/flywheel/distill', {});
@@ -2314,6 +2739,7 @@ async function runDistillation() {
   el.classList.add('tour-spotlight');
   setTimeout(() => el.classList.remove('tour-spotlight'), 2200);
 }
+
 
 function goToUnmappedAlias() {
   const unmapped = (STATE && STATE.coverage && STATE.coverage.unmapped_phrases) || [];
@@ -2434,7 +2860,12 @@ async function saveLlmConfig() {
 }
 
 applyStaticI18n();
-refresh();
+setRecordEditorMode('form');
+refresh().then(() => {
+  if (STATE) {
+    document.getElementById('precondInput').value = (I18N[LANG].defaultPrecond[STATE.current_domain]) || '';
+  }
+});
 </script>
 </body>
 </html>

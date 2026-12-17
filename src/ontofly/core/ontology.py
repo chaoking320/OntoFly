@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 from typing import Any
 
 
@@ -210,7 +211,7 @@ class Ontology:
                         ]:
                             return (ent_name, prop_name)
 
-        # Longest alias match across all properties
+        # Exact match across property names, aliases, and source_keys (longest wins if tie)
         best_match: tuple[int, str, str] | None = None
         for ent_name, ent in self.entities.items():
             for prop_name, prop in ent.properties.items():
@@ -219,13 +220,48 @@ class Ontology:
                     c_low = cand.strip().lower()
                     if not c_low:
                         continue
-                    if norm == c_low or c_low in norm:
+                    if norm == c_low:
                         score = len(c_low)
                         if best_match is None or score > best_match[0]:
                             best_match = (score, ent_name, prop_name)
         if best_match:
             return (best_match[1], best_match[2])
         return None
+
+    def suggest_alias_matches(self, phrase: str, top_k: int = 3) -> list[dict[str, Any]]:
+        """Recommend candidate ontology properties for an unmapped phrase using similarity."""
+        norm = phrase.strip().lower()
+        if not norm:
+            return []
+        norm_chars = set(norm)
+        ranked: list[dict[str, Any]] = []
+        for ent_name, ent in self.entities.items():
+            for prop_name, prop in ent.properties.items():
+                candidates = [prop_name, *prop.aliases, *prop.source_keys]
+                best_score = 0.0
+                best_term = prop_name
+                for cand in candidates:
+                    c_low = cand.strip().lower()
+                    if not c_low:
+                        continue
+                    seq = SequenceMatcher(None, norm, c_low).ratio()
+                    c_chars = set(c_low)
+                    jacc = len(norm_chars & c_chars) / max(1, len(norm_chars | c_chars))
+                    score = 0.65 * seq + 0.35 * jacc
+                    if score > best_score:
+                        best_score = score
+                        best_term = cand.strip()
+                if best_score >= 0.25:
+                    ranked.append(
+                        {
+                            "entity": ent_name,
+                            "prop": prop_name,
+                            "matched_term": best_term,
+                            "score": round(best_score, 2),
+                        }
+                    )
+        ranked.sort(key=lambda item: item["score"], reverse=True)
+        return ranked[:top_k]
 
     def normalize_value(self, entity_name: str, prop_name: str, raw_value: Any) -> Any:
         """Normalize raw codes/slang using property value_aliases."""
@@ -254,8 +290,19 @@ class Ontology:
             raise KeyError(f"Unknown property: {entity_name}.{prop_name}")
 
         cleaned = alias.strip()
-        if cleaned and cleaned not in prop.aliases:
-            prop.aliases.append(cleaned)
+        if cleaned:
+            c_low = cleaned.lower()
+            for other_ent_name, other_ent in self.entities.items():
+                for other_prop_name, other_prop in other_ent.properties.items():
+                    if other_ent_name == entity_name and other_prop_name == prop_name:
+                        continue
+                    existing_terms = [other_prop_name, *other_prop.aliases, *other_prop.source_keys]
+                    if any(c_low == t.strip().lower() for t in existing_terms if t.strip()):
+                        raise ValueError(
+                            f"Alias '{cleaned}' already belongs to {other_ent_name}.{other_prop_name}"
+                        )
+            if cleaned not in prop.aliases:
+                prop.aliases.append(cleaned)
         if value_alias is not None:
             raw_k, canon_v = value_alias
             prop.value_aliases[raw_k.strip()] = canon_v.strip()

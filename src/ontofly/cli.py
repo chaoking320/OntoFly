@@ -120,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
     p_demo.add_argument("--pack", default=None, help="Path to a JSON/YAML domain pack")
 
     p_serve = sub.add_parser("serve", help="Launch the built-in OntoFly Studio Web UI")
-    p_serve.add_argument("--domain", default="expense")
+    p_serve.add_argument("--domain", default="ecommerce")
     p_serve.add_argument("--pack", default=None, help="Optional JSON/YAML domain pack to load")
     p_serve.add_argument("--db", default=":memory:", help="SQLite DB path (default :memory:)")
     p_serve.add_argument("--host", default="127.0.0.1")

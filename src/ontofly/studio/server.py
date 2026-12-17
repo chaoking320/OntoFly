@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import threading
+import uuid
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -24,7 +25,7 @@ from ..core.ast_engine import PredicateCompiler, collect_leaves
 from ..core.binding import BindingIndex
 from ..core.dual_brain import AuditRunResult, DualBrainEngine, Rule
 from ..core.fact_graph import FactExtractor
-from ..core.flywheel import FlywheelLoop, GroundTruthFeedback, RuleProposal
+from ..core.flywheel import FlywheelLoop, GroundTruthFeedback, RuleProposal, compute_diff_tag
 from ..core.ontology import PropertyDef
 from ..core.pack import load_domain_pack
 from ..demos import get_ecommerce_demo, get_expense_demo, get_workorder_demo
@@ -270,23 +271,104 @@ class StudioState:
         prop_name: str,
         prop_type: str = "string",
         aliases: list[str] | None = None,
+        role: str = "",
+        required: bool = False,
     ) -> dict[str, Any]:
         with self._lock:
             d = self.domains[self.current_domain]
             onto = d["ontology"]
+            cleaned_name = prop_name.strip()
+            if not cleaned_name:
+                raise ValueError("Property name cannot be empty.")
             onto.add_property(
                 entity,
                 PropertyDef(
-                    name=prop_name,
+                    name=cleaned_name,
                     type=prop_type,
-                    aliases=list(aliases or []),
-                    source_keys=[prop_name],
+                    aliases=[a.strip() for a in (aliases or []) if str(a).strip()],
+                    source_keys=[cleaned_name],
+                    required=bool(required),
+                    role=role.strip(),
                 ),
             )
             self.storage.save_ontology(onto)
             d["engine"].update_ontology(onto)
             d["engine"].compile_rules(d["rules"])
             d["bindings"].rebuild(d["rules"])
+        return self.get_snapshot()
+
+    def suggest_grounding(self, phrase: str) -> dict[str, Any]:
+        with self._lock:
+            onto = self.domains[self.current_domain]["ontology"]
+            return {"phrase": phrase, "suggestions": onto.suggest_alias_matches(phrase, top_k=3)}
+
+    def upsert_rule(self, rule_data: dict[str, Any]) -> dict[str, Any]:
+        """Create or update a business rule and recompile AST + bindings."""
+        with self._lock:
+            d = self.domains[self.current_domain]
+            onto = d["ontology"]
+            name = str(rule_data.get("name", "")).strip()
+            precondition = str(rule_data.get("precondition", "")).strip()
+            if not name or not precondition:
+                raise ValueError("Rule 'name' and 'precondition' are required.")
+            check = str(rule_data.get("check", "")).strip()
+            body = str(rule_data.get("body", "")).strip() or name
+            severity = str(rule_data.get("severity", "FAIL")).upper()
+            if severity not in {"FAIL", "WARN"}:
+                severity = "FAIL"
+            enabled = bool(rule_data.get("enabled", True))
+            rule_id = str(rule_data.get("id", "")).strip()
+
+            compiler = PredicateCompiler(onto)
+            existing = next((r for r in d["rules"] if r.id == rule_id), None) if rule_id else None
+            if existing is not None:
+                existing.name = name
+                existing.precondition = precondition
+                existing.check = check
+                existing.body = body
+                existing.severity = severity
+                existing.enabled = enabled
+                existing.version += 1
+                existing.compile(compiler)
+            else:
+                new_id = rule_id or f"R_USR_{uuid.uuid4().hex[:4].upper()}"
+                new_rule = Rule(
+                    id=new_id,
+                    name=name,
+                    domain=self.current_domain,
+                    precondition=precondition,
+                    check=check,
+                    body=body,
+                    severity=severity,
+                    enabled=enabled,
+                    version=1,
+                )
+                new_rule.compile(compiler)
+                d["rules"].append(new_rule)
+
+            d["bindings"].rebuild(d["rules"])
+            self.storage.save_rules(self.current_domain, d["rules"])
+        return self.get_snapshot()
+
+    def toggle_rule(self, rule_id: str, enabled: bool) -> dict[str, Any]:
+        with self._lock:
+            d = self.domains[self.current_domain]
+            target = next((r for r in d["rules"] if r.id == rule_id), None)
+            if target is None:
+                raise ValueError(f"Rule not found: {rule_id}")
+            target.enabled = bool(enabled)
+            self.storage.save_rules(self.current_domain, d["rules"])
+        return self.get_snapshot()
+
+    def delete_rule(self, rule_id: str) -> dict[str, Any]:
+        with self._lock:
+            d = self.domains[self.current_domain]
+            before = len(d["rules"])
+            d["rules"] = [r for r in d["rules"] if r.id != rule_id]
+            if len(d["rules"]) == before:
+                raise ValueError(f"Rule not found: {rule_id}")
+            d["bindings"].rebuild(d["rules"])
+            self.storage.save_rules(self.current_domain, d["rules"])
         return self.get_snapshot()
 
     def compile_precondition(self, precondition: str) -> dict[str, Any]:
@@ -322,6 +404,7 @@ class StudioState:
             target_run = next((r for r in self.runs[self.current_domain] if r.run_id == run_id), None)
             if target_run is None:
                 raise ValueError(f"Audit run not found: {run_id}")
+            diff_tag = compute_diff_tag(target_run.overall_decision, truth_decision)
             fb = GroundTruthFeedback(
                 run_id=run_id,
                 record_id=target_run.record_id,
@@ -329,19 +412,30 @@ class StudioState:
                 reason=reason,
                 missed_rule_hint=hint,
             )
-            self.feedbacks[self.current_domain].append(fb)
-            if len(self.feedbacks[self.current_domain]) > MAX_HISTORY:
-                self.feedbacks[self.current_domain] = self.feedbacks[self.current_domain][-MAX_HISTORY:]
+            if diff_tag != "MATCH":
+                self.feedbacks[self.current_domain].append(fb)
+                if len(self.feedbacks[self.current_domain]) > MAX_HISTORY:
+                    self.feedbacks[self.current_domain] = self.feedbacks[self.current_domain][-MAX_HISTORY:]
             prop = d["flywheel"].record_feedback(target_run, fb, d["rules"])
             if len(d["flywheel"].precedents) > MAX_HISTORY:
                 d["flywheel"].precedents = d["flywheel"].precedents[-MAX_HISTORY:]
             if prop is None:
-                return {"matched": True, "proposal": None}
+                return {
+                    "matched": diff_tag == "MATCH",
+                    "diff_tag": diff_tag,
+                    "precedent_captured": diff_tag != "MATCH",
+                    "proposal": None,
+                }
             self.proposals[self.current_domain].append(prop)
             if len(self.proposals[self.current_domain]) > MAX_HISTORY:
                 self.proposals[self.current_domain] = self.proposals[self.current_domain][-MAX_HISTORY:]
             self.storage.save_proposal(self.current_domain, prop)
-            return {"matched": False, "proposal": prop.to_dict()}
+            return {
+                "matched": False,
+                "diff_tag": diff_tag,
+                "precedent_captured": True,
+                "proposal": prop.to_dict(),
+            }
 
     def run_distillation(self) -> dict[str, Any]:
         """L3 Flywheel: scan L2 semantic rules and distill high-agreement 0ms L1 check proposals."""
@@ -535,8 +629,18 @@ def create_studio_server(
                             body["prop_name"],
                             body.get("prop_type", "string"),
                             body.get("aliases", []),
+                            role=body.get("role", ""),
+                            required=bool(body.get("required", False)),
                         )
                     )
+                elif self.path == "/api/ontology/suggest":
+                    self._send_json(state.suggest_grounding(body.get("phrase", "")))
+                elif self.path == "/api/rules/upsert":
+                    self._send_json(state.upsert_rule(body))
+                elif self.path == "/api/rules/toggle":
+                    self._send_json(state.toggle_rule(body["rule_id"], bool(body.get("enabled", True))))
+                elif self.path == "/api/rules/delete":
+                    self._send_json(state.delete_rule(body["rule_id"]))
                 elif self.path == "/api/compile":
                     self._send_json(state.compile_precondition(body.get("precondition", "")))
                 elif self.path == "/api/audit":
