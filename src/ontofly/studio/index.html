@@ -188,6 +188,7 @@
     padding-bottom: 8px; margin-bottom: 9px; border-bottom: 1px solid var(--border); flex-shrink: 0;
   }
   .graph-wrap {
+    position: relative;
     flex: 1; min-height: 0;
     display: flex; align-items: center; justify-content: center; overflow: hidden;
     background-color: #040710;
@@ -195,10 +196,23 @@
     background-size: 18px 18px;
     border: 1px solid var(--border); border-radius: 10px; padding: 8px;
   }
-  .graph-wrap svg { width: 100%; height: 100%; max-height: 100%; display: block; }
-  .graph-node, .graph-constraint { cursor: pointer; }
+  .graph-wrap svg { width: 100%; height: 100%; max-height: 100%; display: block; user-select: none; }
+  .graph-node { cursor: grab; }
+  .graph-node.dragging { cursor: grabbing; }
+  .graph-constraint { cursor: pointer; }
   .graph-node:hover rect.node-frame { stroke: #38bdf8; stroke-width: 2; }
   .graph-constraint:hover rect { stroke: #fbbf24; fill: rgba(245,158,11,0.18); }
+  .graph-hover-tip {
+    position: absolute; z-index: 60; pointer-events: none; width: 310px;
+    background: rgba(9, 14, 28, 0.96); backdrop-filter: blur(12px);
+    border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 10px;
+    padding: 9px 11px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+  }
+  .tip-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }
+  .tip-item {
+    background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 6px; padding: 4px 6px; font-size: 11px; display: flex; justify-content: space-between; align-items: center; gap: 4px;
+  }
   .flow-line { stroke-dasharray: 7 5; animation: dashFlow 1.8s linear infinite; }
   @keyframes dashFlow { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
 
@@ -317,6 +331,7 @@
     <span class="muted" id="domainLabel">业务场景:</span>
     <select id="domainSelect" onchange="switchDomain(this.value)"></select>
     <button class="secondary" id="btnArchModal" onclick="openArchModal()">🗺 架构原理</button>
+    <button class="secondary" id="btnCommunity" onclick="openCommunityModal()">💬 交流群</button>
     <button class="secondary" id="btnShowCode" onclick="openCodeModal()">&lt;/&gt; 接入代码</button>
     <button class="tour-cta" id="btnStartTour" onclick="startSpotlightTour()">🧭 新手引导</button>
     <button class="secondary" id="btnResetDemo" onclick="resetDemo()">↺ 一键还原</button>
@@ -355,16 +370,17 @@
 
   <!-- TAB 1: ONTOLOGY WORKBENCH -->
   <section id="tab-ontology" class="workbench">
-    <div class="card" id="tour-onto-graph">
+    <div class="card" id="tour-onto-graph" style="position:relative;">
       <div class="graph-toolbar">
         <div>
           <strong style="font-size:13.5px; color:#f8fafc;" id="t1GraphTitle">轻本体蓝图拓扑</strong>
-          <span class="muted" id="t1GraphHint" style="margin-left:6px;">点击节点/关系/约束，右侧联动编辑</span>
+          <span class="muted" id="t1GraphHint" style="margin-left:6px;">支持拖拽排布 · 悬停看全字段 · 点击联动编辑</span>
         </div>
         <div class="row" style="margin-bottom:0; gap:6px;">
           <button class="mini-btn" id="btnNewEntity" onclick="openEntityModal()">+ 新建实体</button>
           <button class="mini-btn" id="btnNewRelation" onclick="openRelationModal()">+ 连线关系</button>
           <button class="mini-btn" id="btnNewConstraint" onclick="openConstraintModal()">+ 硬约束</button>
+          <button class="mini-btn" id="btnResetLayout" onclick="resetGraphLayout()">↺ 重置布局</button>
           <button class="mini-btn" id="btnExportPack" onclick="exportPack()">⬇ 导出 Pack</button>
           <button class="mini-btn" id="btnImportPack" onclick="document.getElementById('packFileInput').click()">⬆ 导入 Pack</button>
           <input type="file" id="packFileInput" accept=".json,application/json" class="hidden" onchange="importPackFile(this)" />
@@ -372,6 +388,7 @@
       </div>
 
       <div class="graph-wrap" id="ontoGraphWrap"></div>
+      <div id="graphHoverTip" class="graph-hover-tip hidden"></div>
 
       <div class="hot-dock" id="tour-hot-alias">
         <div class="dock-top">
@@ -699,6 +716,21 @@
   </div>
 </div>
 
+<!-- Community & WeChat QR Modal -->
+<div id="communityModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('communityModal')">
+  <div class="modal-card" style="max-width:540px;">
+    <h3 style="margin:0 0 6px;">
+      <span id="commModalTitle">💬 加入 OntoFly 本体飞轮交流群</span>
+      <button class="mini-btn" onclick="closeModal('communityModal')">✕</button>
+    </h3>
+    <p class="muted" id="commModalSub" style="margin:0 0 12px;"></p>
+    <div id="commModalBody"></div>
+    <div class="row" style="justify-content:flex-end; margin-top:12px; margin-bottom:0;">
+      <button id="btnCommClose" onclick="closeModal('communityModal')">关闭</button>
+    </div>
+  </div>
+</div>
+
 <!-- Architecture & Positioning Modal -->
 <div id="archModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('archModal')">
   <div class="modal-card" style="max-width:900px;">
@@ -745,6 +777,7 @@ const I18N = {
     brandSub: '神经符号知识飞轮中间件 · 零外部依赖',
     domainLabel: '业务场景:',
     btnArchModal: '🗺 架构原理',
+    btnCommunity: '💬 交流群',
     btnShowCode: '</> 接入代码',
     btnStartTour: '🧭 新手引导',
     btnResetDemo: '↺ 一键还原',
@@ -764,10 +797,11 @@ const I18N = {
     navFlywheel: '真值进化飞轮',
     step3Desc: '提交人工纠偏、自由编规则、回测采纳并重跑验证',
     t1GraphTitle: '轻本体蓝图拓扑',
-    t1GraphHint: '点击节点/关系/约束，右侧联动编辑',
+    t1GraphHint: '支持拖拽排布 · 悬停看全字段 · 点击联动编辑',
     btnNewEntity: '+ 新建实体',
     btnNewRelation: '+ 连线关系',
     btnNewConstraint: '+ 硬约束',
+    btnResetLayout: '↺ 重置布局',
     btnExportPack: '⬇ 导出 Pack',
     btnImportPack: '⬆ 导入 Pack',
     t1CovLabel: 'AST 覆盖率:',
@@ -813,6 +847,9 @@ const I18N = {
     archTabDiagram: '🗺 核心架构闭环',
     archTabPosition: '💡 立命之本 & 选型对比',
     btnArchClose: '关闭',
+    commModalTitle: '💬 加入 OntoFly 本体飞轮交流群',
+    commModalSub: '欢迎对轻量本体、神经符号护栏与知识飞轮感兴趣的朋友一起交流实战经验：',
+    btnCommClose: '关闭',
     llmModalTitle: '⚙ 配置推理大脑模式',
     llmModeLbl: '运行模式',
     llmBaseLbl: 'Base URL',
@@ -891,6 +928,7 @@ const I18N = {
     brandSub: 'Neuro-Symbolic Knowledge Flywheel · Zero Dependencies',
     domainLabel: 'Domain:',
     btnArchModal: '🗺 Architecture',
+    btnCommunity: '💬 Community',
     btnShowCode: '</> Integrate SDK',
     btnStartTour: '🧭 Guided Tour',
     btnResetDemo: '↺ Reset Demo',
@@ -910,10 +948,11 @@ const I18N = {
     navFlywheel: 'Ground-Truth Flywheel',
     step3Desc: 'Submit overrides, edit rules, backtest, adopt & re-verify',
     t1GraphTitle: 'Lightweight Ontology Blueprint',
-    t1GraphHint: 'Click any node, relation, or constraint to inspect & edit',
+    t1GraphHint: 'Drag nodes to arrange · Hover for all fields · Click to edit',
     btnNewEntity: '+ Entity',
     btnNewRelation: '+ Relation',
     btnNewConstraint: '+ Constraint',
+    btnResetLayout: '↺ Reset Layout',
     btnExportPack: '⬇ Export Pack',
     btnImportPack: '⬆ Import Pack',
     t1CovLabel: 'AST Coverage:',
@@ -959,6 +998,9 @@ const I18N = {
     archTabDiagram: '🗺 Architecture Loop',
     archTabPosition: '💡 Why OntoFly & Comparison',
     btnArchClose: 'Close',
+    commModalTitle: '💬 Join the OntoFly Community',
+    commModalSub: 'Connect with builders working on lightweight ontologies, neuro-symbolic guardrails, and knowledge flywheels:',
+    btnCommClose: 'Close',
     llmModalTitle: '⚙ Configure Reasoning Brain',
     llmModeLbl: 'Execution Mode',
     llmBaseLbl: 'Base URL',
@@ -1187,10 +1229,10 @@ function applyStaticI18n() {
   document.getElementById('btnLangZh').classList.toggle('active', LANG === 'zh');
   document.getElementById('btnLangEn').classList.toggle('active', LANG === 'en');
   const textIds = [
-    'brandSub', 'domainLabel', 'btnArchModal', 'btnShowCode', 'btnStartTour', 'btnResetDemo',
+    'brandSub', 'domainLabel', 'btnArchModal', 'btnCommunity', 'btnShowCode', 'btnStartTour', 'btnResetDemo',
     'navOntology', 'step1Desc', 'navSandbox', 'step2Desc', 'navFlywheel', 'step3Desc',
     't1GraphTitle', 't1GraphHint', 'btnNewEntity', 'btnNewRelation', 'btnNewConstraint',
-    'btnExportPack', 'btnImportPack',
+    'btnResetLayout', 'btnExportPack', 'btnImportPack',
     't1CovLabel', 'btnAddAlias', 't1InspectorTitle', 'btnToggleAddProp', 't1RawToggle',
     't2CompTitle', 'btnCompile', 't2AstRawToggle', 't2RunnerTitle', 'btnModeForm', 'btnModeJson',
     'btnRunAudit', 't2TraceTitle', 'kpiLblDecision', 'kpiLblSaved', 'kpiLblLatency',
@@ -1199,6 +1241,7 @@ function applyStaticI18n() {
     'btnNewRule', 't3RulesRawToggle', 't3PropTitle', 'btnBatchEvolve', 'btnRunDistill',
     'btnVerifySandbox', 't3PrecTitle', 'codeModalTitle', 'codeModalSub', 'btnCodeCopy',
     'btnCodeClose', 'archModalTitle', 'archModalSub', 'archTabDiagram', 'archTabPosition', 'btnArchClose',
+    'commModalTitle', 'commModalSub', 'btnCommClose',
     'llmModalTitle', 'llmModeLbl', 'llmBaseLbl', 'llmModelLbl', 'llmKeyLbl',
     'btnLlmCancel', 'btnLlmSave', 'btnTourSkip', 'btnTourPrev', 'btnTourAuto', 'btnTourNext'
   ];
@@ -1251,6 +1294,97 @@ function formatConstraintFormula(c) {
   return c.kind;
 }
 
+const NODE_POS_OVERRIDES = {};
+let _DRAG_STATE = null;
+
+function resetGraphLayout() {
+  if (STATE && STATE.current_domain) delete NODE_POS_OVERRIDES[STATE.current_domain];
+  hideGraphHoverTip();
+  if (STATE) renderOntologyGraph(STATE.ontology);
+}
+
+function showGraphHoverTip(entName, clientX, clientY) {
+  if (_DRAG_STATE && _DRAG_STATE.moved) return;
+  const tip = document.getElementById('graphHoverTip');
+  const card = document.getElementById('tour-onto-graph');
+  if (!tip || !card || !STATE || !STATE.ontology || !STATE.ontology.entities[entName]) return;
+  const ent = STATE.ontology.entities[entName];
+  const props = Object.entries(ent.properties || {});
+  const itemsHtml = props.map(([pn, pd]) => {
+    const reqDot = pd.required ? '<span style="color:#fb7185;" title="required">*</span>' : '';
+    const strictDot = pd.strict_values ? '<span style="color:#fbbf24;" title="strict enum">◆</span>' : '';
+    return `<div class="tip-item"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${reqDot}${strictDot}<strong>${escapeHtml(locProp(pn, entName))}</strong></span><span class="muted" style="font-size:10px; flex-shrink:0;">${escapeHtml(pd.type)}</span></div>`;
+  }).join('');
+  tip.innerHTML = `<div class="subcard-head" style="margin-bottom:2px;"><strong style="color:#38bdf8; font-size:12px;">${escapeHtml(locEntity(entName))}</strong><span class="badge b-info">${props.length} ${LANG === 'zh' ? '字段' : 'fields'}</span></div><div class="tip-grid">${itemsHtml}</div>`;
+  const cRect = card.getBoundingClientRect();
+  let left = clientX - cRect.left + 14;
+  let top = clientY - cRect.top + 14;
+  if (left + 318 > cRect.width) left = Math.max(8, clientX - cRect.left - 324);
+  if (top + 220 > cRect.height) top = Math.max(8, cRect.height - 230);
+  tip.style.left = left + 'px';
+  tip.style.top = top + 'px';
+  tip.classList.remove('hidden');
+}
+
+function hideGraphHoverTip() {
+  const tip = document.getElementById('graphHoverTip');
+  if (tip) tip.classList.add('hidden');
+}
+
+function startNodeDrag(ev, entName) {
+  if (ev.button !== 0 || !STATE) return;
+  ev.preventDefault();
+  const svg = document.querySelector('#ontoGraphWrap svg');
+  if (!svg) return;
+  const pt = svg.createSVGPoint();
+  pt.x = ev.clientX; pt.y = ev.clientY;
+  const svgPt = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const dom = STATE.current_domain;
+  const posMap = NODE_POS_OVERRIDES[dom] || {};
+  const cur = posMap[entName] || _LAST_NODE_POS[entName] || { x: 24, y: 24 };
+  _DRAG_STATE = {
+    entName,
+    startSvgX: svgPt.x,
+    startSvgY: svgPt.y,
+    origX: cur.x,
+    origY: cur.y,
+    moved: false,
+  };
+}
+
+let _LAST_NODE_POS = {};
+window.addEventListener('pointermove', (ev) => {
+  if (!_DRAG_STATE || !STATE) return;
+  const svg = document.querySelector('#ontoGraphWrap svg');
+  if (!svg) return;
+  const pt = svg.createSVGPoint();
+  pt.x = ev.clientX; pt.y = ev.clientY;
+  const svgPt = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const dx = svgPt.x - _DRAG_STATE.startSvgX;
+  const dy = svgPt.y - _DRAG_STATE.startSvgY;
+  if (!_DRAG_STATE.moved && Math.hypot(dx, dy) > 4) {
+    _DRAG_STATE.moved = true;
+    hideGraphHoverTip();
+  }
+  if (_DRAG_STATE.moved) {
+    const dom = STATE.current_domain;
+    if (!NODE_POS_OVERRIDES[dom]) NODE_POS_OVERRIDES[dom] = {};
+    NODE_POS_OVERRIDES[dom][_DRAG_STATE.entName] = {
+      x: Math.max(8, Math.round(_DRAG_STATE.origX + dx)),
+      y: Math.max(8, Math.round(_DRAG_STATE.origY + dy)),
+    };
+    renderOntologyGraph(STATE.ontology);
+  }
+});
+window.addEventListener('pointerup', () => {
+  if (!_DRAG_STATE) return;
+  const st = _DRAG_STATE;
+  _DRAG_STATE = null;
+  if (!st.moved) {
+    selectEntity(st.entName);
+  }
+});
+
 function renderOntologyGraph(onto) {
   const entities = Object.entries(onto.entities || {});
   const relations = onto.relations || [];
@@ -1260,21 +1394,27 @@ function renderOntologyGraph(onto) {
     return;
   }
 
-  const nodeW = 212, nodeH = 100;
+  const nodeW = 236, nodeH = 112;
   const pos = {};
   if (entities.length === 1) {
     pos[entities[0][0]] = { x: 40, y: 40 };
   } else {
     const rightCount = entities.length - 1;
-    const gapY = 22;
+    const gapY = 28;
     const colH = rightCount * nodeH + (rightCount - 1) * gapY;
-    pos[entities[0][0]] = { x: 24, y: Math.max(24, Math.round((colH - nodeH) / 2) + 20) };
+    pos[entities[0][0]] = { x: 28, y: Math.max(28, Math.round((colH - nodeH) / 2) + 24) };
     entities.slice(1).forEach(([name], idx) => {
       const col = Math.floor(idx / 3);
       const row = idx % 3;
-      pos[name] = { x: 335 + col * 270, y: 20 + row * (nodeH + gapY) };
+      pos[name] = { x: 420 + col * 290, y: 24 + row * (nodeH + gapY) };
     });
   }
+
+  const domOverrides = (STATE && NODE_POS_OVERRIDES[STATE.current_domain]) || {};
+  Object.keys(pos).forEach(k => {
+    if (domOverrides[k]) pos[k] = { ...domOverrides[k] };
+  });
+  _LAST_NODE_POS = pos;
 
   let maxRight = 0, maxBottom = 0;
   Object.values(pos).forEach(p => {
@@ -1283,26 +1423,26 @@ function renderOntologyGraph(onto) {
   });
 
   // Compute constraint pill positions & exact bounding box so NOTHING is ever clipped
-  const pillW = 248, pillH = 28;
+  const pillW = 258, pillH = 30;
   const cLayouts = [];
-  const rightPillX = maxRight + 28;
-  let nextPillY = 24;
+  const rightPillX = maxRight + 46;
+  let nextPillY = 28;
   constraints.forEach((rawC) => {
     const cfg = rawC.config || {};
     if (rawC.kind === 'sum_equals' && pos[cfg.left_entity] && pos[cfg.right_entity]) {
       const p1 = pos[cfg.left_entity], p2 = pos[cfg.right_entity];
       const y1 = p1.y + nodeH / 2, y2 = p2.y + nodeH / 2;
-      const midY = Math.max(20, (y1 + y2) / 2 - pillH / 2);
+      const midY = Math.max(24, (y1 + y2) / 2 - pillH / 2);
       cLayouts.push({ rawC, x: rightPillX, y: midY, p1, p2, kind: 'bridge' });
-      if (midY + pillH > nextPillY) nextPillY = midY + pillH + 14;
+      if (midY + pillH > nextPillY) nextPillY = midY + pillH + 16;
     } else if (entities.length === 1) {
       const p0 = pos[entities[0][0]];
-      const py = maxBottom + 24 + cLayouts.length * 36;
+      const py = maxBottom + 28 + cLayouts.length * 40;
       cLayouts.push({ rawC, x: p0.x, y: py, p1: p0, kind: 'below' });
     } else {
       const target = pos[cfg.entity] || pos[cfg.left_entity] || pos[entities[0][0]];
       const py = nextPillY;
-      nextPillY += 38;
+      nextPillY += 42;
       cLayouts.push({ rawC, x: rightPillX, y: py, p1: target, kind: 'side' });
     }
   });
@@ -1312,12 +1452,13 @@ function renderOntologyGraph(onto) {
     if (cl.y + pillH > maxBottom) maxBottom = cl.y + pillH;
   });
 
-  const totalW = Math.max(720, maxRight + 28);
-  const totalH = Math.max(250, maxBottom + 28);
+  const totalW = Math.max(880, maxRight + 32);
+  const totalH = Math.max(280, maxBottom + 32);
 
   let svg = `<svg viewBox="0 0 ${totalW} ${totalH}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="edgeGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#38bdf8" /><stop offset="100%" stop-color="#818cf8" /></linearGradient>
+      <linearGradient id="nodeBodyGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#101a32" /><stop offset="100%" stop-color="#090f1e" /></linearGradient>
       <marker id="arrowCyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#818cf8" /></marker>
     </defs>`;
 
@@ -1330,8 +1471,8 @@ function renderOntologyGraph(onto) {
     const midX = (x1 + x2) / 2, midY = (y1 + y2) / 2;
     svg += `<g class="graph-constraint" onclick="selectRelations()">
       <path class="flow-line" d="M ${x1} ${y1} C ${cx1} ${y1}, ${cx2} ${y2}, ${x2} ${y2}" fill="none" stroke="url(#edgeGrad)" stroke-width="2" marker-end="url(#arrowCyan)" />
-      <rect x="${midX - 46}" y="${midY - 10}" width="92" height="20" rx="10" fill="#0b1324" stroke="#38bdf8" stroke-width="1" />
-      <text x="${midX}" y="${midY + 3.5}" text-anchor="middle" fill="#e0f2fe" font-size="10" font-weight="600">${escapeHtml(locRel(rel.name).slice(0, 12))}</text>
+      <rect x="${midX - 50}" y="${midY - 11}" width="100" height="22" rx="11" fill="#0b1324" stroke="#38bdf8" stroke-width="1.1" />
+      <text x="${midX}" y="${midY + 3.5}" text-anchor="middle" fill="#e0f2fe" font-size="10.5" font-weight="600">${escapeHtml(locRel(rel.name).slice(0, 12))}</text>
     </g>`;
   });
 
@@ -1339,17 +1480,22 @@ function renderOntologyGraph(onto) {
   cLayouts.forEach(cl => {
     const c = locConstraint(cl.rawC);
     const strokeCol = constSelected ? '#fcd34d' : '#f59e0b';
-    const label = `⚡ ${c.id} · ${c.name}`.slice(0, 28);
+    const label = `⚡ ${c.id} · ${c.name}`.slice(0, 29);
     if (cl.kind === 'bridge') {
-      svg += `<path d="M ${cl.p1.x + nodeW} ${cl.p1.y + nodeH / 2} L ${cl.x} ${cl.y + pillH / 2} M ${cl.p2.x + nodeW} ${cl.p2.y + nodeH / 2} L ${cl.x} ${cl.y + pillH / 2}" fill="none" stroke="${strokeCol}" stroke-width="1.4" stroke-dasharray="4 3" />`;
+      const sx1 = cl.p1.x + nodeW, sy1 = cl.p1.y + nodeH / 2;
+      const sx2 = cl.p2.x + nodeW, sy2 = cl.p2.y + nodeH / 2;
+      const tx = cl.x, ty = cl.y + pillH / 2;
+      svg += `<path d="M ${sx1} ${sy1} C ${sx1 + 26} ${sy1}, ${tx - 26} ${ty}, ${tx} ${ty} M ${sx2} ${sy2} C ${sx2 + 26} ${sy2}, ${tx - 26} ${ty}, ${tx} ${ty}" fill="none" stroke="${strokeCol}" stroke-width="1.4" stroke-dasharray="4 3" />`;
     } else if (cl.kind === 'side') {
-      svg += `<line x1="${cl.p1.x + nodeW}" y1="${cl.p1.y + nodeH / 2}" x2="${cl.x}" y2="${cl.y + pillH / 2}" stroke="${strokeCol}" stroke-width="1.4" stroke-dasharray="4 3" />`;
+      const sx = cl.p1.x + nodeW, sy = cl.p1.y + nodeH / 2;
+      const tx = cl.x, ty = cl.y + pillH / 2;
+      svg += `<path d="M ${sx} ${sy} C ${sx + 24} ${sy}, ${tx - 24} ${ty}, ${tx} ${ty}" fill="none" stroke="${strokeCol}" stroke-width="1.4" stroke-dasharray="4 3" />`;
     } else {
       svg += `<line x1="${cl.p1.x + nodeW / 2}" y1="${cl.p1.y + nodeH}" x2="${cl.x + pillW / 2}" y2="${cl.y}" stroke="${strokeCol}" stroke-width="1.4" stroke-dasharray="4 3" />`;
     }
     svg += `<g class="graph-constraint" onclick="selectConstraints()">
-      <rect x="${cl.x}" y="${cl.y}" width="${pillW}" height="${pillH}" rx="8" fill="#181207" stroke="${strokeCol}" stroke-width="${constSelected ? '2' : '1.2'}" />
-      <text x="${cl.x + pillW / 2}" y="${cl.y + 18}" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="600">${escapeHtml(label)}</text>
+      <rect x="${cl.x}" y="${cl.y}" width="${pillW}" height="${pillH}" rx="9" fill="#181207" stroke="${strokeCol}" stroke-width="${constSelected ? '2' : '1.2'}" />
+      <text x="${cl.x + pillW / 2}" y="${cl.y + 19}" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="600">${escapeHtml(label)}</text>
     </g>`;
   });
 
@@ -1361,20 +1507,27 @@ function renderOntologyGraph(onto) {
     const accent = isColl ? '#38bdf8' : '#10b981';
     const kindTxt = isColl ? t('collectionBadge') : t('scalarBadge');
     const chips = props.slice(0, 3);
-    svg += `<g class="graph-node" onclick="selectEntity('${escapeHtml(name)}')">`;
-    if (isSelected) svg += `<rect x="${p.x - 4}" y="${p.y - 4}" width="${nodeW + 8}" height="${nodeH + 8}" rx="14" fill="none" stroke="${accent}" stroke-width="2" stroke-dasharray="6 3" />`;
-    svg += `<rect class="node-frame" x="${p.x}" y="${p.y}" width="${nodeW}" height="${nodeH}" rx="11" fill="${isSelected ? '#121d34' : '#0b1120'}" stroke="${accent}" stroke-width="${isSelected ? '2' : '1.3'}" />
-      <rect x="${p.x + 1}" y="${p.y + 1}" width="${nodeW - 2}" height="28" rx="10" fill="#131e36" />
-      <circle cx="${p.x + 14}" cy="${p.y + 15}" r="4" fill="${accent}" />
-      <text x="${p.x + 24}" y="${p.y + 19}" fill="#f8fafc" font-size="12.5" font-weight="700">${escapeHtml(locEntityShort(name).slice(0, 12))}</text>
-      <rect x="${p.x + nodeW - 50}" y="${p.y + 6}" width="42" height="17" rx="8.5" fill="rgba(56,189,248,0.12)" />
-      <text x="${p.x + nodeW - 29}" y="${p.y + 18}" text-anchor="middle" fill="${accent}" font-size="9.5" font-weight="700">${escapeHtml(kindTxt)}</text>
-      <text x="${p.x + 11}" y="${p.y + 46}" fill="#94a3b8" font-size="10.5">${escapeHtml(name)} · ${props.length} ${LANG === 'zh' ? '字段' : 'fields'}</text>`;
+    const extraCount = props.length - chips.length;
+    svg += `<g class="graph-node" onpointerdown="startNodeDrag(event,'${escapeHtml(name)}')" onmousemove="showGraphHoverTip('${escapeHtml(name)}',event.clientX,event.clientY)" onmouseleave="hideGraphHoverTip()">`;
+    if (isSelected) svg += `<rect x="${p.x - 4}" y="${p.y - 4}" width="${nodeW + 8}" height="${nodeH + 8}" rx="15" fill="none" stroke="${accent}" stroke-width="2" stroke-dasharray="6 3" />`;
+    svg += `<rect class="node-frame" x="${p.x}" y="${p.y}" width="${nodeW}" height="${nodeH}" rx="12" fill="url(#nodeBodyGrad)" stroke="${accent}" stroke-width="${isSelected ? '2' : '1.4'}" />
+      <rect x="${p.x + 1}" y="${p.y + 1}" width="${nodeW - 2}" height="30" rx="11" fill="#131f39" />
+      <circle cx="${p.x + 15}" cy="${p.y + 16}" r="4.5" fill="${accent}" />
+      <text x="${p.x + 26}" y="${p.y + 20}" fill="#f8fafc" font-size="13" font-weight="700">${escapeHtml(locEntityShort(name).slice(0, 13))}</text>
+      <rect x="${p.x + nodeW - 52}" y="${p.y + 7}" width="43" height="18" rx="9" fill="rgba(56,189,248,0.12)" />
+      <text x="${p.x + nodeW - 30.5}" y="${p.y + 19.5}" text-anchor="middle" fill="${accent}" font-size="9.5" font-weight="700">${escapeHtml(kindTxt)}</text>
+      <text x="${p.x + 12}" y="${p.y + 49}" fill="#94a3b8" font-size="10.5">${escapeHtml(name)} · ${props.length} ${LANG === 'zh' ? '字段' : 'fields'}</text>`;
+    const chipW = extraCount > 0 ? 54 : 67;
     chips.forEach((pn, ci) => {
-      const chipX = p.x + 10 + ci * 65;
-      svg += `<rect x="${chipX}" y="${p.y + 59}" width="61" height="21" rx="6" fill="#050811" stroke="rgba(148,163,184,0.22)" />`;
-      svg += `<text x="${chipX + 30.5}" y="${p.y + 73}" text-anchor="middle" fill="#cbd5e1" font-size="10">${escapeHtml(locProp(pn, name).slice(0, 5))}</text>`;
+      const chipX = p.x + 11 + ci * (chipW + 5);
+      svg += `<rect x="${chipX}" y="${p.y + 64}" width="${chipW}" height="24" rx="6" fill="#060a14" stroke="rgba(148,163,184,0.24)" />`;
+      svg += `<text x="${chipX + chipW / 2}" y="${p.y + 79.5}" text-anchor="middle" fill="#cbd5e1" font-size="10">${escapeHtml(locProp(pn, name).slice(0, 4))}</text>`;
     });
+    if (extraCount > 0) {
+      const bx = p.x + 11 + 3 * (chipW + 5);
+      svg += `<rect x="${bx}" y="${p.y + 64}" width="36" height="24" rx="6" fill="rgba(56,189,248,0.14)" stroke="rgba(56,189,248,0.4)" />`;
+      svg += `<text x="${bx + 18}" y="${p.y + 79.5}" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700">+${extraCount}</text>`;
+    }
     svg += `</g>`;
   });
 
@@ -2077,6 +2230,8 @@ async function switchDomain(domain) {
 }
 async function resetDemo() {
   endSpotlightTour();
+  Object.keys(NODE_POS_OVERRIDES).forEach(k => delete NODE_POS_OVERRIDES[k]);
+  hideGraphHoverTip();
   SELECTED_INSPECTOR = { type: 'entity', id: null }; ACTIVE_SAMPLE_IDX = 0; LAST_FEEDBACK_RECORD = null;
   const res = await api('/api/reset', {});
   document.getElementById('recordInput').value = ''; document.getElementById('fbReason').value = '';
@@ -2241,6 +2396,35 @@ async function importPackFile(inputEl) {
   } finally {
     inputEl.value = '';
   }
+}
+
+function openCommunityModal() {
+  renderCommunityModal();
+  document.getElementById('communityModal').classList.remove('hidden');
+}
+function renderCommunityModal() {
+  const zh = LANG === 'zh';
+  document.getElementById('commModalBody').innerHTML = `
+    <div class="form-grid" style="align-items:stretch;">
+      <div class="subcard" style="display:flex; flex-direction:column; align-items:center; text-align:center; margin-bottom:0; padding:14px;">
+        <div style="background:#fff; padding:8px; border-radius:12px; margin-bottom:10px; box-shadow:0 8px 24px rgba(0,0,0,0.4);">
+          <img src="/assets/community-qr.png" alt="WeChat QR" style="width:176px; height:176px; display:block; border-radius:6px;" />
+        </div>
+        <strong style="color:#34d399; font-size:13px; margin-bottom:4px;">${zh ? '微信交流群（实时讨论）' : 'WeChat Group (Live Chat)'}</strong>
+        <div class="muted" style="font-size:11.5px; line-height:1.5;">${zh ? '扫码添加作者微信 · 备注「OntoFly」拉你入群<br/>（避免群码 7 天过期与广告刷屏）' : 'Scan WeChat QR & note "OntoFly" to join the group'}</div>
+      </div>
+      <div class="subcard" style="display:flex; flex-direction:column; justify-content:space-between; margin-bottom:0; padding:14px;">
+        <div>
+          <strong style="color:#38bdf8; font-size:13px; display:block; margin-bottom:6px;">${zh ? 'GitHub Discussions（沉淀精华）' : 'GitHub Discussions (Long-Term Q&A)'}</strong>
+          <div class="muted" style="font-size:11.5px; line-height:1.6;">
+            ${zh ? '• <strong>微信群</strong>：适合快速碰撞本体建模灵感、业务落地踩坑、源码即时交流。<br/>• <strong>GitHub Discussions / Issues</strong>：适合沉淀经典 Domain Pack 案例、提交架构 RFC 与 Bug 追踪，全球开发者可直接检索参考。' : '• <strong>WeChat</strong>: Fast real-time discussion on ontology modeling & real-world adoption.<br/>• <strong>GitHub Discussions</strong>: Searchable RFCs, Domain Packs, and reproducible issue tracking.'}
+          </div>
+        </div>
+        <a href="https://github.com/chaoking320/OntoFly/discussions" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; justify-content:center; margin-top:12px; padding:8px 12px; border-radius:8px; background:linear-gradient(135deg,#0ea5e9,#2563eb); color:#fff; font-weight:600; font-size:12.5px; text-decoration:none;">
+          ${zh ? '前往 GitHub Discussions →' : 'Open GitHub Discussions →'}
+        </a>
+      </div>
+    </div>`;
 }
 
 let ACTIVE_ARCH_TAB = 'diagram';

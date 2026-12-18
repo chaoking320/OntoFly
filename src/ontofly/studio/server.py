@@ -32,6 +32,7 @@ from ..core.pack import load_domain_pack
 from ..demos import get_ecommerce_demo, get_expense_demo, get_workorder_demo
 
 _HTML_PATH = Path(__file__).parent / "index.html"
+_COMMUNITY_QR_PATH = Path(__file__).parent / "assets" / "community-qr.png"
 _FAVICON_SVG = (
     b"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'>"
     b"<rect x='4' y='4' width='120' height='120' rx='28' fill='#060913' stroke='#38bdf8' stroke-width='3'/>"
@@ -859,6 +860,18 @@ def create_studio_server(
                 self._send_security_headers()
                 self.end_headers()
                 self.wfile.write(_FAVICON_SVG)
+                return
+            if self.path == "/assets/community-qr.png":
+                if not _COMMUNITY_QR_PATH.exists():
+                    self._send_json({"error": "Not found"}, status=HTTPStatus.NOT_FOUND)
+                    return
+                img = _COMMUNITY_QR_PATH.read_bytes()
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(len(img)))
+                self._send_security_headers()
+                self.end_headers()
+                self.wfile.write(img)
                 return
             if self.path == "/api/state":
                 self._send_json(state.get_snapshot())

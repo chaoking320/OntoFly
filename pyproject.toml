@@ -37,7 +37,7 @@ ontofly = "ontofly.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-ontofly = ["studio/*.html"]
+ontofly = ["studio/*.html", "studio/assets/*.png"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
