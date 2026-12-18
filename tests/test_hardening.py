@@ -211,3 +211,64 @@ def test_mcp_non_dict_json_does_not_crash_and_flywheel_rhs_id_check():
     )
     with pytest.raises(ValueError, match="safe_to_adopt"):
         fw.adopt_proposal(prop, ec["rules"], require_backtest=True)
+
+
+def test_value_normalization_chained_strict_enum_unknown_and_numeric_cleaning():
+    from ontofly.core.ast_engine import PredicateCompiler, TriState, evaluate_ast
+    from ontofly.demos import get_expense_demo
+
+    # 1. Chained value_aliases ("越南" -> "VN" -> "Vietnam") & numeric cleaning ("¥1,200.50" -> 1200.5)
+    onto = Ontology(
+        domain="norm_test",
+        entities={
+            "Doc": EntityDef(
+                name="Doc",
+                properties={
+                    "country": PropertyDef(
+                        name="country",
+                        type="string",
+                        aliases=["出差国家"],
+                        value_aliases={"越南": "VN", "VN": "Vietnam"},
+                        strict_values=True,
+                    ),
+                    "amount": PropertyDef(name="amount", type="number", aliases=["金额"]),
+                },
+            )
+        },
+    )
+    assert onto.normalize_value("Doc", "country", "越南") == "Vietnam"
+
+    fg_ok = FactExtractor(onto).extract({"Doc": {"country": "越南", "amount": "¥1,200.50"}})
+    assert fg_ok.get_values("Doc", "country") == ["Vietnam"]
+    assert fg_ok.get_values("Doc", "amount") == [1200.5]
+    assert not fg_ok.unknown_enum_values
+
+    # 2. Strict-enum unknown value ("VNM") -> TriState.UNKNOWN (never FALSE) + warning in audit
+    exp = get_expense_demo()
+    exp_onto = exp["ontology"]
+    fg_unk = FactExtractor(exp_onto).extract({"header": {"dest_country": "VNM", "total_amount": 900}})
+    assert "ExpenseReport.country" in fg_unk.unknown_enum_values
+    ast_vn = PredicateCompiler(exp_onto).compile("出差国家 = 越南")
+    assert evaluate_ast(ast_vn, fg_unk) is TriState.UNKNOWN
+
+    eng = DualBrainEngine(exp_onto, _PartialOrBadLLMAdapter([]))
+    r1 = Rule(id="R_VN", name="VN", domain="expense", precondition="出差国家 = 越南", body="Check VN")
+    eng.compile_rules([r1])
+    res = eng.audit({"record_id": "X-VNM", "header": {"dest_country": "VNM", "total_amount": 900}}, [r1])
+    assert res.overall_decision == "NEEDS_REVIEW"
+    assert any("strict-enum" in w for w in res.warnings)
+
+    # 3. Studio API value_aliases upsert & delete
+    st = StudioState(initial_domain="ecommerce")
+    snap = st.add_property(
+        "Order",
+        "user_type",
+        prop_type="string",
+        aliases=["用户类型"],
+        role="dimension",
+        value_aliases={"新用户": "new", "VIP新客": "new"},
+        strict_values=True,
+    )
+    assert snap["ontology"]["entities"]["Order"]["properties"]["user_type"]["value_aliases"]["VIP新客"] == "new"
+    snap2 = st.delete_value_alias("Order", "user_type", "VIP新客")
+    assert "VIP新客" not in snap2["ontology"]["entities"]["Order"]["properties"]["user_type"]["value_aliases"]

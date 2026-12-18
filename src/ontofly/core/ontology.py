@@ -18,6 +18,11 @@ class PropertyDef:
     source_keys: list[str] = field(default_factory=list)
     required: bool = False
     role: str = ""  # "identifier" | "dimension" | "metric" | "text"
+    strict_values: bool = False
+
+    def canonical_values(self) -> set[str]:
+        """Return lower-cased canonical values defined by value_aliases."""
+        return {v.strip().lower() for v in self.value_aliases.values() if v.strip()}
 
     def effective_role(self) -> str:
         """Return explicit property role or infer a safe default."""
@@ -66,6 +71,7 @@ class PropertyDef:
             "source_keys": list(self.source_keys),
             "required": self.required,
             "role": self.effective_role(),
+            "strict_values": self.strict_values,
         }
 
     @classmethod
@@ -78,6 +84,7 @@ class PropertyDef:
             source_keys=list(data.get("source_keys", [])),
             required=bool(data.get("required", False)),
             role=str(data.get("role", "")),
+            strict_values=bool(data.get("strict_values", False)),
         )
 
 
@@ -264,7 +271,7 @@ class Ontology:
         return ranked[:top_k]
 
     def normalize_value(self, entity_name: str, prop_name: str, raw_value: Any) -> Any:
-        """Normalize raw codes/slang using property value_aliases."""
+        """Normalize raw codes/slang using property value_aliases (up to 5 chained hops)."""
         ent = self.entities.get(entity_name)
         if not ent:
             return raw_value
@@ -273,12 +280,35 @@ class Ontology:
             return raw_value
 
         if isinstance(raw_value, str):
-            stripped = raw_value.strip()
-            for alias_key, canonical in prop.value_aliases.items():
-                if stripped.lower() == alias_key.strip().lower():
-                    return canonical
-            return stripped
+            curr = raw_value.strip()
+            visited: set[str] = set()
+            for _ in range(5):
+                low = curr.lower()
+                if low in visited:
+                    break
+                visited.add(low)
+                matched = next(
+                    (canonical for alias_key, canonical in prop.value_aliases.items() if low == alias_key.strip().lower()),
+                    None,
+                )
+                if matched is None:
+                    break
+                curr = matched.strip()
+            return curr
         return raw_value
+
+    def delete_value_alias(self, entity_name: str, prop_name: str, alias_key: str) -> int:
+        """Remove a value_alias entry and bump ontology version."""
+        ent = self.entities.get(entity_name)
+        if not ent:
+            raise KeyError(f"Unknown entity: {entity_name}")
+        prop = ent.properties.get(prop_name)
+        if not prop:
+            raise KeyError(f"Unknown property: {entity_name}.{prop_name}")
+        target = alias_key.strip().lower()
+        prop.value_aliases = {k: v for k, v in prop.value_aliases.items() if k.strip().lower() != target}
+        self.version += 1
+        return self.version
 
     def add_alias(self, entity_name: str, prop_name: str, alias: str, value_alias: tuple[str, str] | None = None) -> int:
         """Hot-patch a phrase alias or value alias and bump ontology version."""

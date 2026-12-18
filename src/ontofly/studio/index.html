@@ -572,7 +572,12 @@
       <div class="form-item"><label id="pmLblType">类型</label><select id="pmType"><option value="string">string</option><option value="number">number</option><option value="boolean">boolean</option></select></div>
       <div class="form-item"><label id="pmLblRole">角色</label><select id="pmRole"><option value="dimension">dimension</option><option value="metric">metric</option><option value="identifier">identifier</option><option value="text">text</option></select></div>
     </div>
-    <label class="muted" style="display:flex; align-items:center; gap:6px; margin-bottom:10px;"><input type="checkbox" id="pmReq" style="width:auto; height:auto;" /> <span id="pmLblReq">必填字段 (required，缺失直接拦截)</span></label>
+    <label class="muted" style="display:flex; align-items:center; gap:6px; margin-bottom:8px;"><input type="checkbox" id="pmReq" style="width:auto; height:auto;" /> <span id="pmLblReq">必填字段 (required，缺失直接拦截)</span></label>
+    <div class="form-field">
+      <label id="pmLblValAliases">值归一化映射 (每行 原始值=标准值，如 新用户=new)</label>
+      <textarea id="pmValAliases" style="min-height:68px; flex:none;" placeholder="新用户=new&#10;老用户=returning"></textarea>
+    </div>
+    <label class="muted" style="display:flex; align-items:center; gap:6px; margin-bottom:10px;"><input type="checkbox" id="pmStrictVals" style="width:auto; height:auto;" /> <span id="pmLblStrictVals">严格枚举 (strict_values，未知值转交 UNKNOWN 不静默放行)</span></label>
     <div id="pmErr" class="muted" style="color:#fb7185; margin-bottom:8px;"></div>
     <div class="row" style="justify-content:flex-end; margin-bottom:0;">
       <button class="secondary" onclick="closeModal('propModal')" id="pmCancel">取消</button>
@@ -702,6 +707,10 @@
       <button class="mini-btn" onclick="closeModal('archModal')">✕</button>
     </h3>
     <p class="muted" id="archModalSub" style="margin:0 0 10px;"></p>
+    <div class="code-tab-bar" style="margin-bottom:10px;">
+      <button class="insp-pill active" id="archTabDiagram" onclick="switchArchTab('diagram')">🗺 核心架构闭环</button>
+      <button class="insp-pill" id="archTabPosition" onclick="switchArchTab('position')">💡 立命之本 &amp; 选型对比</button>
+    </div>
     <div id="archModalBody"></div>
     <div class="row" style="justify-content:flex-end; margin-top:10px; margin-bottom:0;">
       <button id="btnArchClose" onclick="closeModal('archModal')">关闭</button>
@@ -801,6 +810,8 @@ const I18N = {
     btnCodeClose: '关闭',
     archModalTitle: '🗺 OntoFly 核心架构与立命之本',
     archModalSub: '点击下方架构节点可直接跳转到对应工作台；下方一图看懂为什么 OntoFly 需要「本体桥梁 + 双脑 + 飞轮」。',
+    archTabDiagram: '🗺 核心架构闭环',
+    archTabPosition: '💡 立命之本 & 选型对比',
     btnArchClose: '关闭',
     llmModalTitle: '⚙ 配置推理大脑模式',
     llmModeLbl: '运行模式',
@@ -945,6 +956,8 @@ const I18N = {
     btnCodeClose: 'Close',
     archModalTitle: '🗺 OntoFly Architecture & Why It Exists',
     archModalSub: 'Click any block in the closed-loop diagram to jump to that stage, and see when OntoFly beats pure LLMs or traditional rule engines.',
+    archTabDiagram: '🗺 Architecture Loop',
+    archTabPosition: '💡 Why OntoFly & Comparison',
     btnArchClose: 'Close',
     llmModalTitle: '⚙ Configure Reasoning Brain',
     llmModeLbl: 'Execution Mode',
@@ -1185,7 +1198,7 @@ function applyStaticI18n() {
     't3FbTitle', 'optTruthFail', 'optTruthPass', 'btnGenProp', 't3ActiveRulesLabel',
     'btnNewRule', 't3RulesRawToggle', 't3PropTitle', 'btnBatchEvolve', 'btnRunDistill',
     'btnVerifySandbox', 't3PrecTitle', 'codeModalTitle', 'codeModalSub', 'btnCodeCopy',
-    'btnCodeClose', 'archModalTitle', 'archModalSub', 'btnArchClose',
+    'btnCodeClose', 'archModalTitle', 'archModalSub', 'archTabDiagram', 'archTabPosition', 'btnArchClose',
     'llmModalTitle', 'llmModeLbl', 'llmBaseLbl', 'llmModelLbl', 'llmKeyLbl',
     'btnLlmCancel', 'btnLlmSave', 'btnTourSkip', 'btnTourPrev', 'btnTourAuto', 'btnTourNext'
   ];
@@ -1457,8 +1470,13 @@ function renderInspector(state) {
     const pAliases = (prop.aliases || []).map(a =>
       `<span class="code-pill">${escapeHtml(a)} <span class="chip-x" title="Remove alias" onclick="removeAlias('${escapeHtml(entName)}','${escapeHtml(pName)}','${escapeHtml(a)}')">×</span></span>`
     ).join('');
+    const valAliasEntries = Object.entries(prop.value_aliases || {});
+    const pValAliases = valAliasEntries.map(([k, v]) =>
+      `<span class="code-pill">${escapeHtml(k)} → ${escapeHtml(v)} <span class="chip-x" title="Remove value alias" onclick="removeValueAlias('${escapeHtml(entName)}','${escapeHtml(pName)}','${escapeHtml(k)}')">×</span></span>`
+    ).join('');
     const roleStr = prop.role || 'dimension';
     const reqBadge = prop.required ? `<span class="badge b-fail">required</span>` : '';
+    const strictBadge = prop.strict_values ? `<span class="badge b-warn">${LANG === 'zh' ? '严格枚举' : 'strict enum'}</span>` : '';
     const displayLabel = locProp(pName, entName);
     const subCode = displayLabel !== pName ? ` <span class="muted">${escapeHtml(pName)}</span>` : '';
     html += `
@@ -1468,12 +1486,14 @@ function renderInspector(state) {
           <div class="row" style="margin-bottom:0; gap:5px;">
             <span class="badge ${roleBadgeClass(roleStr)}">${escapeHtml(locRole(roleStr))}</span>
             ${reqBadge}
+            ${strictBadge}
             <span class="badge b-info">${escapeHtml(prop.type)}</span>
             <button class="mini-btn" onclick="openPropModal('${escapeHtml(entName)}','${escapeHtml(pName)}')">${LANG === 'zh' ? '编辑' : 'Edit'}</button>
             <button class="mini-btn danger-btn" onclick="removeProperty('${escapeHtml(entName)}','${escapeHtml(pName)}')">${LANG === 'zh' ? '删除' : 'Del'}</button>
           </div>
         </div>
         <div class="prop-chips"><span class="muted">${LANG === 'zh' ? '别名:' : 'Aliases:'}</span> ${pAliases || `<span class="muted">-</span>`}</div>
+        ${pValAliases ? `<div class="prop-chips" style="margin-top:4px;"><span class="muted">${LANG === 'zh' ? '值归一化:' : 'Values:'}</span> ${pValAliases}</div>` : ''}
       </div>`;
   }
   bodyEl.innerHTML = html;
@@ -1775,6 +1795,9 @@ function openPropModal(entName, propName) {
   document.getElementById('pmType').value = prop ? prop.type : 'string';
   document.getElementById('pmRole').value = prop ? (prop.role || 'dimension') : 'dimension';
   document.getElementById('pmReq').checked = !!(prop && prop.required);
+  const vaLines = prop && prop.value_aliases ? Object.entries(prop.value_aliases).map(([k, v]) => `${k}=${v}`).join('\n') : '';
+  document.getElementById('pmValAliases').value = vaLines;
+  document.getElementById('pmStrictVals').checked = !!(prop && prop.strict_values);
   document.getElementById('pmErr').textContent = '';
   document.getElementById('propModal').classList.remove('hidden');
 }
@@ -1785,7 +1808,17 @@ async function savePropModal() {
   const prop_type = document.getElementById('pmType').value;
   const role = document.getElementById('pmRole').value;
   const required = document.getElementById('pmReq').checked;
-  const res = await api('/api/ontology/property', { entity, prop_name, prop_type, aliases, role, required });
+  const strict_values = document.getElementById('pmStrictVals').checked;
+  const value_aliases = {};
+  document.getElementById('pmValAliases').value.split('\n').forEach(line => {
+    const idx = line.indexOf('=');
+    if (idx > 0) {
+      const k = line.slice(0, idx).trim();
+      const v = line.slice(idx + 1).trim();
+      if (k && v) value_aliases[k] = v;
+    }
+  });
+  const res = await api('/api/ontology/property', { entity, prop_name, prop_type, aliases, role, required, value_aliases, strict_values });
   if (res.error) { document.getElementById('pmErr').textContent = res.error; return; }
   closeModal('propModal');
   render(res);
@@ -1797,6 +1830,11 @@ async function removeProperty(entity, prop_name) {
 }
 async function removeAlias(entity, prop, alias) {
   const res = await api('/api/ontology/alias/delete', { entity, prop, alias });
+  if (res.error) return alert(res.error);
+  render(res);
+}
+async function removeValueAlias(entity, prop, alias_key) {
+  const res = await api('/api/ontology/value-alias/delete', { entity, prop, alias_key });
   if (res.error) return alert(res.error);
   render(res);
 }
@@ -2205,9 +2243,16 @@ async function importPackFile(inputEl) {
   }
 }
 
+let ACTIVE_ARCH_TAB = 'diagram';
 function openArchModal() {
-  renderArchModal();
+  switchArchTab(ACTIVE_ARCH_TAB);
   document.getElementById('archModal').classList.remove('hidden');
+}
+function switchArchTab(tab) {
+  ACTIVE_ARCH_TAB = tab === 'position' ? 'position' : 'diagram';
+  document.getElementById('archTabDiagram').classList.toggle('active', ACTIVE_ARCH_TAB === 'diagram');
+  document.getElementById('archTabPosition').classList.toggle('active', ACTIVE_ARCH_TAB === 'position');
+  renderArchModal();
 }
 function jumpFromArch(tabName) {
   closeModal('archModal');
@@ -2368,7 +2413,7 @@ function renderArchModal() {
     </table>
   </div>`;
 
-  document.getElementById('archModalBody').innerHTML = svg + pillarHtml + tableHtml;
+  document.getElementById('archModalBody').innerHTML = ACTIVE_ARCH_TAB === 'diagram' ? svg : (pillarHtml + tableHtml);
 }
 
 applyStaticI18n();

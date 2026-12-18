@@ -15,6 +15,7 @@ class FactGraph:
     domain: str
     entities: dict[str, dict[str, Any] | list[dict[str, Any]]] = field(default_factory=dict)
     precheck_results: list[dict[str, Any]] = field(default_factory=list)
+    unknown_enum_values: dict[str, list[Any]] = field(default_factory=dict)
 
     def get_values(self, entity_name: str, prop_name: str) -> list[Any]:
         """Return all extracted values for (entity_name, prop_name)."""
@@ -30,11 +31,14 @@ class FactGraph:
         return []
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "domain": self.domain,
             "entities": self.entities,
             "precheck_results": self.precheck_results,
         }
+        if self.unknown_enum_values:
+            out["unknown_enum_values"] = self.unknown_enum_values
+        return out
 
 
 def _lookup_key(payload: dict[str, Any], candidates: list[str]) -> Any:
@@ -53,8 +57,11 @@ def _coerce_prop_value(prop: PropertyDef, raw: Any, ontology: Ontology, ent_name
     if val is None:
         return None
     if prop.type == "number":
+        if isinstance(val, bool):
+            return val
+        cleaned = val.strip().replace(",", "").lstrip("¥￥$€£").strip() if isinstance(val, str) else val
         try:
-            return float(val)
+            return float(cleaned)
         except (TypeError, ValueError):
             return val
     if prop.type == "boolean":
@@ -76,15 +83,39 @@ class FactExtractor:
 
     def extract(self, record: dict[str, Any]) -> FactGraph:
         entities_out: dict[str, dict[str, Any] | list[dict[str, Any]]] = {}
+        unknown_enums: dict[str, list[Any]] = {}
         for ent_name, ent_def in self.ontology.entities.items():
             if ent_def.is_collection:
-                entities_out[ent_name] = self._extract_collection(ent_name, ent_def, record)
+                entities_out[ent_name] = self._extract_collection(ent_name, ent_def, record, unknown_enums)
             else:
-                entities_out[ent_name] = self._extract_scalar(ent_name, ent_def, record)
-        return FactGraph(domain=self.ontology.domain, entities=entities_out)
+                entities_out[ent_name] = self._extract_scalar(ent_name, ent_def, record, unknown_enums)
+        return FactGraph(
+            domain=self.ontology.domain,
+            entities=entities_out,
+            unknown_enum_values=unknown_enums,
+        )
+
+    def _record_if_unknown_enum(
+        self,
+        ent_name: str,
+        prop_def: PropertyDef,
+        coerced: Any,
+        unknown_enums: dict[str, list[Any]],
+    ) -> None:
+        if prop_def.strict_values and prop_def.value_aliases and isinstance(coerced, str):
+            norm_v = coerced.strip().lower()
+            if norm_v and norm_v not in prop_def.canonical_values():
+                key = f"{ent_name}.{prop_def.name}"
+                bucket = unknown_enums.setdefault(key, [])
+                if coerced not in bucket:
+                    bucket.append(coerced)
 
     def _extract_scalar(
-        self, ent_name: str, ent_def: EntityDef, record: dict[str, Any]
+        self,
+        ent_name: str,
+        ent_def: EntityDef,
+        record: dict[str, Any],
+        unknown_enums: dict[str, list[Any]],
     ) -> dict[str, Any]:
         # Try nested sub-dict first, then top-level record
         sub = _lookup_key(record, [ent_name, *ent_def.source_keys, *ent_def.aliases])
@@ -97,13 +128,17 @@ class FactExtractor:
             if raw is None and source_dict is not record:
                 raw = _lookup_key(record, candidates)
             if raw is not None:
-                extracted[prop_name] = _coerce_prop_value(
-                    prop_def, raw, self.ontology, ent_name
-                )
+                coerced = _coerce_prop_value(prop_def, raw, self.ontology, ent_name)
+                extracted[prop_name] = coerced
+                self._record_if_unknown_enum(ent_name, prop_def, coerced, unknown_enums)
         return extracted
 
     def _extract_collection(
-        self, ent_name: str, ent_def: EntityDef, record: dict[str, Any]
+        self,
+        ent_name: str,
+        ent_def: EntityDef,
+        record: dict[str, Any],
+        unknown_enums: dict[str, list[Any]],
     ) -> list[dict[str, Any]]:
         raw_list = _lookup_key(record, [ent_name, *ent_def.source_keys, *ent_def.aliases])
         if not isinstance(raw_list, list):
@@ -118,9 +153,9 @@ class FactExtractor:
                 candidates = [prop_name, *prop_def.source_keys, *prop_def.aliases]
                 raw = _lookup_key(row, candidates)
                 if raw is not None:
-                    item_dict[prop_name] = _coerce_prop_value(
-                        prop_def, raw, self.ontology, ent_name
-                    )
+                    coerced = _coerce_prop_value(prop_def, raw, self.ontology, ent_name)
+                    item_dict[prop_name] = coerced
+                    self._record_if_unknown_enum(ent_name, prop_def, coerced, unknown_enums)
             if item_dict:
                 items_out.append(item_dict)
         return items_out

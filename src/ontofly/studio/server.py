@@ -324,6 +324,13 @@ class StudioState:
             self._sync_ontology_change(d)
         return self.get_snapshot()
 
+    def delete_value_alias(self, entity: str, prop: str, alias_key: str) -> dict[str, Any]:
+        with self._lock:
+            d = self.domains[self.current_domain]
+            d["ontology"].delete_value_alias(entity, prop, alias_key)
+            self._sync_ontology_change(d)
+        return self.get_snapshot()
+
     def add_property(
         self,
         entity: str,
@@ -332,6 +339,8 @@ class StudioState:
         aliases: list[str] | None = None,
         role: str = "",
         required: bool = False,
+        value_aliases: dict[str, str] | None = None,
+        strict_values: bool | None = None,
     ) -> dict[str, Any]:
         with self._lock:
             d = self.domains[self.current_domain]
@@ -344,16 +353,32 @@ class StudioState:
             merged_aliases = [a.strip() for a in (aliases or []) if str(a).strip()]
             if not merged_aliases and existing_prop is not None:
                 merged_aliases = list(existing_prop.aliases)
+            if value_aliases is not None:
+                merged_val_aliases = {
+                    str(k).strip(): str(v).strip()
+                    for k, v in value_aliases.items()
+                    if str(k).strip() and str(v).strip()
+                }
+            elif existing_prop is not None:
+                merged_val_aliases = dict(existing_prop.value_aliases)
+            else:
+                merged_val_aliases = {}
+            resolved_strict = (
+                bool(strict_values)
+                if strict_values is not None
+                else (existing_prop.strict_values if existing_prop else False)
+            )
             onto.add_property(
                 entity,
                 PropertyDef(
                     name=cleaned_name,
                     type=prop_type,
                     aliases=merged_aliases,
-                    value_aliases=dict(existing_prop.value_aliases) if existing_prop else {},
+                    value_aliases=merged_val_aliases,
                     source_keys=list(existing_prop.source_keys) if existing_prop else [cleaned_name],
                     required=bool(required),
                     role=role.strip(),
+                    strict_values=resolved_strict,
                 ),
             )
             self._sync_ontology_change(d)
@@ -879,6 +904,8 @@ def create_studio_server(
                     self._send_json(state.add_alias(body["entity"], body["prop"], body["alias"], va))
                 elif self.path == "/api/ontology/alias/delete":
                     self._send_json(state.delete_alias(body["entity"], body["prop"], body["alias"]))
+                elif self.path == "/api/ontology/value-alias/delete":
+                    self._send_json(state.delete_value_alias(body["entity"], body["prop"], body["alias_key"]))
                 elif self.path == "/api/ontology/property":
                     self._send_json(
                         state.add_property(
@@ -888,6 +915,8 @@ def create_studio_server(
                             body.get("aliases", []),
                             role=body.get("role", ""),
                             required=bool(body.get("required", False)),
+                            value_aliases=body.get("value_aliases"),
+                            strict_values=body.get("strict_values"),
                         )
                     )
                 elif self.path == "/api/ontology/property/delete":

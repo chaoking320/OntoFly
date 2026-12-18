@@ -313,6 +313,10 @@ class DualBrainEngine:
         # 4. Right-Brain LLM audit on surviving rules (append L1 results afterwards)
         item_results: list[AuditItemResult] = []
         warnings: list[str] = []
+        if getattr(fact_graph, "unknown_enum_values", None):
+            warnings.append(
+                f"Unrecognized strict-enum value(s): {fact_graph.unknown_enum_values}; routed via UNKNOWN policy."
+            )
         if survivors:
             audit_fn = self.llm_port.audit_rules
             kwargs: dict[str, Any] = {

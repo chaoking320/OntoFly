@@ -692,8 +692,22 @@ def evaluate_ast(node: ASTNode | None, fact_graph: FactGraph) -> TriState:
             return TriState.UNKNOWN
         rhs_scalar = rhs_res[0] if isinstance(rhs_res, list) and node.op != "in" else rhs_res
         lhs_list = lhs_res if isinstance(lhs_res, list) else [lhs_res]
+        unk_set: set[str] = set()
+        if (
+            node.op in {"==", "!=", "in"}
+            and isinstance(node.lhs_expr, FieldRef)
+            and node.lhs_expr.entity
+            and node.lhs_expr.prop
+        ):
+            unk_raw = getattr(fact_graph, "unknown_enum_values", {}).get(
+                f"{node.lhs_expr.entity}.{node.lhs_expr.prop}", []
+            )
+            unk_set = {str(x).strip().lower() for x in unk_raw}
         saw_unknown = False
         for val in lhs_list:
+            if unk_set and str(val).strip().lower() in unk_set:
+                saw_unknown = True
+                continue
             res = _compare(val, node.op, rhs_scalar)
             if res is TriState.TRUE:
                 return TriState.TRUE
@@ -709,9 +723,19 @@ def evaluate_ast(node: ASTNode | None, fact_graph: FactGraph) -> TriState:
     if not values:
         return TriState.UNKNOWN
 
+    unk_set = set()
+    if node.op in {"==", "!=", "in"}:
+        unk_raw = getattr(fact_graph, "unknown_enum_values", {}).get(
+            f"{node.entity}.{node.prop}", []
+        )
+        unk_set = {str(x).strip().lower() for x in unk_raw}
+
     # For collection entities, return TRUE if any item matches; FALSE if all are FALSE; else UNKNOWN
     saw_unknown = False
     for val in values:
+        if unk_set and str(val).strip().lower() in unk_set:
+            saw_unknown = True
+            continue
         res = _compare(val, node.op, node.value)
         if res is TriState.TRUE:
             return TriState.TRUE

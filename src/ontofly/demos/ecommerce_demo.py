@@ -44,6 +44,7 @@ def get_ecommerce_demo() -> dict[str, Any]:
                         source_keys=["user_type"],
                         required=True,
                         role="dimension",
+                        strict_values=True,
                     ),
                     "orders_24h": PropertyDef(
                         name="orders_24h",

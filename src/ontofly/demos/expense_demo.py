@@ -26,6 +26,7 @@ def get_expense_demo() -> dict[str, Any]:
                         aliases=["出差国家", "国家", "destination", "Country", "Trip Country"],
                         value_aliases={"VN": "Vietnam", "越南": "Vietnam", "CN": "China", "中国": "China"},
                         source_keys=["country", "dest_country"],
+                        strict_values=True,
                     ),
                     "total_amount": PropertyDef(
                         name="total_amount",
@@ -59,6 +60,7 @@ def get_expense_demo() -> dict[str, Any]:
                         aliases=["费用类别", "类目", "Category", "Expense Category"],
                         value_aliases={"lodging": "Hotel", "住宿": "Hotel", "meal": "Meal", "餐饮": "Meal"},
                         source_keys=["category", "type"],
+                        strict_values=True,
                     ),
                     "amount": PropertyDef(
                         name="amount",
